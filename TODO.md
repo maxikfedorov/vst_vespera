@@ -1,13 +1,14 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 1B (каркас C++20/JUCE 7 `v0.1.0`). Следующий шаг — `2A`: Python-прототип `WARMTH + CHAMBER` на синтетике, 7 DI `user/gtr_audio/BaritoneGuitar_DI_Kasper/` и пользовательских DI.
+Открытые задачи после завершения Итерации 2A (Python-прототип `WARMTH + CHAMBER`, RFC 2B, 14/14 PASS). Следующий шаг — `2B`: боевая реализация Полюса A ч.1 в C++20/SSE2 по `docs/iterations/iter_2a/iter_2a_rfc_2b.md`.
 
-## Итерация 2A / 2B — Полюс A, часть 1: `WARMTH` + `CHAMBER`
+## Итерация 2B — Боевой C++20 / SSE2 Полюс A ч.1: `WARMTH` + `CHAMBER`
 
-- [ ] **2A:** Python-прототип `WARMTH`: Hammer Contact Dynamic LPF (1.8–9 kHz, attack 1.5 ms/release 35 ms), Class-A triode ADAA1 (`g∈[1.2,2.8]`, `b∈[0.15,0.28]`) с 2x SSE2 HIIR half-band oversampling, DC-blocker `fc=15 Hz`.
-- [ ] **2A:** Python-прототип `CHAMBER`: 16-mode parallel TPT/ZDF SVF, `PIANO/CELLO/ORGAN` морфинг (`K`/форманты), резонанс эф `A_0`, контролируемый semi-hollow feedback (`220 Hz–1.4 kHz`, delay 4–8 ms, loop `G<0.92`), защита баритона от «волчьих» пиков (`180–400 Hz` разброс RMS `<= 4.5 dB`), нормировка энергии по `Q`.
-- [ ] **2A:** аудио-гейты и графики (Тристимулус, АЧХ корпуса, перегрузка/DC, NaN/Inf); RFC 2B.
-- [ ] **2B:** боевая реализация `WARMTH` + `CHAMBER` в `src/dsp/`, прогон `vespera_cli`, инварианты #2, #3, #4, #8, #11 в пределах Полюса A, Windows VST3 деплой.
+- [ ] **2B.1:** `src/dsp/warmth_stage.h`: перенести `Hammer Felt` (matched-pole 1-pole LPF `a=1-exp(-2π fc/sr)`, attack/release 1.5/35 ms, micro-comp 0.3/12 ms, `g_comp=1/(1+0.60*ha*env_pk)`), 2× HIIR `<10>` 125 dB (`hiir::Upsampler2xSse` / `Downsampler2xSse`) + Class-A triode ADAA1 (`g=1+1.8*x^1.5*r_w`, `b=(0.15+0.13*bias^0.75)*r_w`, `F1` stable form, clamp ±16, eps 1e-5), RMS gain comp, DC blocker 15 Hz, fade-to-unity `r_w`; `Opto T4B` (depth `6*x^1.5*r_w*opto`, attack 10 ms, release 60/800 ms, knee 8 dB, makeup 0.45·depth, stereo link, `Pre/Post-Chamber`).
+- [ ] **2B.2:** `src/dsp/chamber_stage.h`: 16 parallel TPT/ZDF SVF в `4×__m128` (`s1,s2,g,r,b1,b2,b3,cL,cR`), точные `constexpr` таблицы `PIANO/CELLO/ORGAN` из RFC §3.2, `Q_DSP`-формулы, `K=ADV_BODY_SIZE`, `a0_gain`/`ADV_FHOLE_AIR`, rotation `c_k=a_k/sqrt(Q_k)`, positive panning `gL=cosθ/gR=sinθ` (`θ∈[27°,63°]`, `<220 Hz` center), voicing formant EQ (RBJ biquads), mono-mid direct + HPF 55 Hz, `CORE_CHAMBER` fade-to-zero `r_c`; feedback branch (`BPF 220–1400`, `D=round(0.0055*sr)`, block delay, tanh ADAA1, RMS limiter `G<0.92`, max nominal 0.88); Dynamic Anti-Boxiness Guard (`180–400 Hz`, `-20 dBFS`, ratio 2, max 5 dB, attack 30 ms/release 150 ms, stereo-linked); Mid anchor (LR4+LR4+LR2 Side HPF at `ADV_SUB_ANCHOR_HZ`).
+- [ ] **2B.3:** Интеграция в `VesperaEngine`: `WARMTH Stage 1 → (Pre Opto) → CHAMBER → (Post Opto) → SYS_MIX linear crossfade (1-m)*dry + m*wet → SYS_OUTPUT → SafetyLimiter`; `prepare()` пересчёт всех коэффициентов от `sampleRate` (44.1/48/88.2/96/192 kHz); `ScopedNoDenormals`; 0 аллокаций/мьютексов в `processBlock`; hard-bypass/8 ms/hibernation/limiter не регрессировать; обновить `SYS_MIX` с `cos/sin` на линейный кроссфейд.
+- [ ] **2B.4:** Расширить `vespera_cli` режимами/профилями 2B (P1..P6, JSON-метрики) и `validate_iter_2b.py`: все 14 гейтов 2A на боевых бинарниках (`warmth_adaa1_snar`, `chamber_chromatic_spread <=4.5`, feedback/DC, mono/sub-anchor, zero-bypass, multi-SR, dead-control 14/14, tristimulus/sharpness/roughness/fluctuation/voicing) + регресс 1B (15 гейтов: rt-alloc 0, null-test 0.0, silence <-120, hibernation >=3×, RTF <0.015@48k/<0.030@96k, limiter -0.1 dBFS, UI snapshot, UTF-8/isolation/SSE2/modal guards).
+- [ ] **2B.5:** Кросс-сборка Windows x64 Release (`Vespera_VST3`/`Vespera_Standalone`, `0` MinGW DLL, 3 экспорта, stripped), системный деплой `C:\Program Files\Common Files\VST3\Vespera.vst3` (Ableton закрыт, MD5 source==dest, per-user дубль отсутствует), синхронизация `SPEC.md`/`TODO.md`/`CHANGELOG.md`, отчёт `docs/iterations/iter_2b/iter_2b_report.md`, атомарный коммит на `main`.
 
 ## Итерация 3A / 3B — Полюс A, часть 2: `STRINGS` + ML Harmony Brain
 
