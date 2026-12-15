@@ -1,0 +1,333 @@
+{
+  "iteration": "iter_0",
+  "script": "src/scripts/generate_test_inputs.py",
+  "deterministic": true,
+  "sample_rate_hz": 48000,
+  "subtype": "32-bit IEEE float",
+  "output_dir": "data/test_inputs",
+  "generated_files": [
+    {
+      "filename": "synth_baritone_E1_nofund_48k.wav",
+      "path": "data/test_inputs/synth_baritone_E1_nofund_48k.wav",
+      "sha256": "860332ab207a070036ee62ac928a8857fec87bc317d78ad2570a983294dc1cf4",
+      "frames": 192000,
+      "duration_s": 4.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "subtype": "FLOAT",
+      "layout": "mono",
+      "peak_dbfs": -6.021,
+      "rms_dbfs": -21.307,
+      "crest_db": 15.286,
+      "dc_offset": -1.792e-05,
+      "synthesis_meta": {
+        "expected_fundamental_hz": 41.2034,
+        "hpf_hz": 70.0,
+        "fundamental_suppression_db": -48.34,
+        "energy_below_65hz_pct": 0.001,
+        "energy_180_400hz_pct": 24.23
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "fundamental_suppressed_ge_12db": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_chromatic_Csharp1_to_E2_48k.wav",
+      "path": "data/test_inputs/synth_chromatic_Csharp1_to_E2_48k.wav",
+      "sha256": "af0af6f35d993963139ccf4fa5512fcf76073df31826dafba5900c67e4d8c22e",
+      "frames": 384000,
+      "duration_s": 8.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "subtype": "FLOAT",
+      "layout": "mono",
+      "peak_dbfs": -6.021,
+      "rms_dbfs": -14.451,
+      "crest_db": 8.43,
+      "dc_offset": -0.00047642,
+      "synthesis_meta": {
+        "midi_low": 25,
+        "midi_high": 40,
+        "note_count": 16,
+        "note_duration_s": 0.5,
+        "first_note_hz": 34.648,
+        "last_note_hz": 82.407,
+        "notes_hz": [
+          34.648,
+          36.708,
+          38.891,
+          41.203,
+          43.654,
+          46.249,
+          48.999,
+          51.913,
+          55.0,
+          58.27,
+          61.735,
+          65.406,
+          69.296,
+          73.416,
+          77.782,
+          82.407
+        ]
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "note_count_16": true,
+        "duration_8s": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_chord_rach_cm_add9_48k.wav",
+      "path": "data/test_inputs/synth_chord_rach_cm_add9_48k.wav",
+      "sha256": "643affd040f6f8a5214c971b470f2df88dda7d007830060e38128f43883c3a9c",
+      "frames": 288000,
+      "duration_s": 6.0,
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "subtype": "FLOAT",
+      "layout": "stereo",
+      "peak_dbfs": -6.021,
+      "rms_dbfs": -23.021,
+      "crest_db": 17.0,
+      "dc_offset": -1.424e-05,
+      "synthesis_meta": {
+        "chord": "Cm(add9)",
+        "note_names": [
+          "C2",
+          "G2",
+          "C3",
+          "Eb3",
+          "G3",
+          "D4"
+        ],
+        "frequencies_hz": [
+          65.406,
+          97.999,
+          130.813,
+          155.563,
+          195.998,
+          293.665
+        ],
+        "channels": 2,
+        "energy_180_400hz_pct": 36.35
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_chord_change_Em_to_Fsharpmaj7_48k.wav",
+      "path": "data/test_inputs/synth_chord_change_Em_to_Fsharpmaj7_48k.wav",
+      "sha256": "9d3c9a79387539eaf6fc7ae9ed2ac8204371514c143a5a42a32f4a0d70da9b87",
+      "frames": 240000,
+      "duration_s": 5.0,
+      "sample_rate_hz": 48000,
+      "channels": 2,
+      "subtype": "FLOAT",
+      "layout": "stereo",
+      "peak_dbfs": -6.021,
+      "rms_dbfs": -21.934,
+      "crest_db": 15.913,
+      "dc_offset": -2.641e-05,
+      "synthesis_meta": {
+        "chords": [
+          "Em",
+          "F#maj7"
+        ],
+        "change_time_s": 2.5,
+        "segment_duration_s": 2.5,
+        "em_frequencies_hz": [
+          82.407,
+          123.471,
+          164.814,
+          195.998,
+          246.942
+        ],
+        "fsharpmaj7_frequencies_hz": [
+          92.499,
+          138.591,
+          184.997,
+          233.082,
+          349.228
+        ],
+        "channels": 2
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "duration_5s": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_chromatic_cluster_48k.wav",
+      "path": "data/test_inputs/synth_chromatic_cluster_48k.wav",
+      "sha256": "d630daae32b6ec296499176db9a0b954daefcf5843aa038f5e56ec86f13d432f",
+      "frames": 192000,
+      "duration_s": 4.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "subtype": "FLOAT",
+      "layout": "mono",
+      "peak_dbfs": -6.021,
+      "rms_dbfs": -19.687,
+      "crest_db": 13.666,
+      "dc_offset": -3.857e-05,
+      "synthesis_meta": {
+        "chords": [
+          "Em",
+          "chromatic_cluster_12"
+        ],
+        "change_time_s": 2.0,
+        "segment_duration_s": 2.0,
+        "cluster_midi_range": [
+          40,
+          51
+        ],
+        "spectral_entropy_em": 0.5115,
+        "spectral_entropy_cluster": 0.5138
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "cluster_more_entropic": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_pluck_impulse_48k.wav",
+      "path": "data/test_inputs/synth_pluck_impulse_48k.wav",
+      "sha256": "52a630aca04d90562d3785b69db6bca8a19c2db403e0c73f146141aae97cf3cf",
+      "frames": 576000,
+      "duration_s": 12.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "subtype": "FLOAT",
+      "layout": "mono",
+      "peak_dbfs": -3.098,
+      "rms_dbfs": -19.685,
+      "crest_db": 16.587,
+      "dc_offset": 6.861e-05,
+      "synthesis_meta": {
+        "transient_duration_ms": 3.0,
+        "sustain_fundamental_hz": 82.407,
+        "transient_rms_dbfs": -9.08,
+        "sustain_rms_dbfs": -12.54,
+        "tail_10s_rms_dbfs": -33.71,
+        "duration_s": 12.0
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "transient_3ms_present": true,
+        "decaying_tail": true
+      },
+      "status": "PASS"
+    },
+    {
+      "filename": "synth_sine_sweep_100_18k_48k.wav",
+      "path": "data/test_inputs/synth_sine_sweep_100_18k_48k.wav",
+      "sha256": "af4e7d966877f70461a6d8416e25093c40b477c0edf0a0696d8af99545df05bd",
+      "frames": 480000,
+      "duration_s": 10.0,
+      "sample_rate_hz": 48000,
+      "channels": 1,
+      "subtype": "FLOAT",
+      "layout": "mono",
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -6.016,
+      "crest_db": 3.016,
+      "dc_offset": 2.9e-07,
+      "synthesis_meta": {
+        "sweep_type": "logarithmic",
+        "start_hz": 100.0,
+        "end_hz": 18000.0,
+        "duration_s": 10.0,
+        "target_peak_dbfs": -3.0,
+        "measured_peak_dbfs": -3.0
+      },
+      "checks": {
+        "sample_rate_48k": true,
+        "subtype_float32": true,
+        "channels_expected": true,
+        "no_clipping": true,
+        "peak_minus3dbfs": true
+      },
+      "status": "PASS"
+    }
+  ],
+  "customer_di_eda": {
+    "directories_checked": [
+      "user/gtr audio",
+      "user/gtr_audio"
+    ],
+    "file_count": 0,
+    "files": [],
+    "status": "EMPTY_READ_ONLY",
+    "note": "Customer DI folder is present but contains no audio files at Iteration 0; EDA pipeline is ready."
+  },
+  "gates_summary": {
+    "passed": 36,
+    "failed": 0,
+    "total": 36,
+    "all_pass": true,
+    "gates": {
+      "synth_baritone_E1_nofund_48k.wav.sample_rate_48k": "PASS",
+      "synth_baritone_E1_nofund_48k.wav.subtype_float32": "PASS",
+      "synth_baritone_E1_nofund_48k.wav.channels_expected": "PASS",
+      "synth_baritone_E1_nofund_48k.wav.no_clipping": "PASS",
+      "synth_baritone_E1_nofund_48k.wav.fundamental_suppressed_ge_12db": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.sample_rate_48k": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.subtype_float32": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.channels_expected": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.no_clipping": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.note_count_16": "PASS",
+      "synth_chromatic_Csharp1_to_E2_48k.wav.duration_8s": "PASS",
+      "synth_chord_rach_cm_add9_48k.wav.sample_rate_48k": "PASS",
+      "synth_chord_rach_cm_add9_48k.wav.subtype_float32": "PASS",
+      "synth_chord_rach_cm_add9_48k.wav.channels_expected": "PASS",
+      "synth_chord_rach_cm_add9_48k.wav.no_clipping": "PASS",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav.sample_rate_48k": "PASS",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav.subtype_float32": "PASS",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav.channels_expected": "PASS",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav.no_clipping": "PASS",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav.duration_5s": "PASS",
+      "synth_chromatic_cluster_48k.wav.sample_rate_48k": "PASS",
+      "synth_chromatic_cluster_48k.wav.subtype_float32": "PASS",
+      "synth_chromatic_cluster_48k.wav.channels_expected": "PASS",
+      "synth_chromatic_cluster_48k.wav.no_clipping": "PASS",
+      "synth_chromatic_cluster_48k.wav.cluster_more_entropic": "PASS",
+      "synth_pluck_impulse_48k.wav.sample_rate_48k": "PASS",
+      "synth_pluck_impulse_48k.wav.subtype_float32": "PASS",
+      "synth_pluck_impulse_48k.wav.channels_expected": "PASS",
+      "synth_pluck_impulse_48k.wav.no_clipping": "PASS",
+      "synth_pluck_impulse_48k.wav.transient_3ms_present": "PASS",
+      "synth_pluck_impulse_48k.wav.decaying_tail": "PASS",
+      "synth_sine_sweep_100_18k_48k.wav.sample_rate_48k": "PASS",
+      "synth_sine_sweep_100_18k_48k.wav.subtype_float32": "PASS",
+      "synth_sine_sweep_100_18k_48k.wav.channels_expected": "PASS",
+      "synth_sine_sweep_100_18k_48k.wav.no_clipping": "PASS",
+      "synth_sine_sweep_100_18k_48k.wav.peak_minus3dbfs": "PASS"
+    }
+  }
+}

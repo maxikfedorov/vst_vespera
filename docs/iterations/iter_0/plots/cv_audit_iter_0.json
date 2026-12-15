@@ -1,0 +1,1681 @@
+{
+  "iteration": "iter_0",
+  "script": "src/scripts/audit_iter_0.py",
+  "method": "numerical Pillow/NumPy/SciPy CV audit; zero vision calls; user/ read-only",
+  "inventory": {
+    "directory": "user/pedal",
+    "file_count": 11,
+    "files": [
+      {
+        "filename": "background_v1.jpeg",
+        "relative_path": "user/pedal/background_v1.jpeg",
+        "real_format": "JPEG",
+        "declared_extension": ".jpeg",
+        "extension_matches_format": true,
+        "mode": "RGB",
+        "width": 2336,
+        "height": 1752,
+        "aspect": 1.333333,
+        "bytes": 2192662,
+        "md5": "d37d788134259cd30da9faa8d4200cd8"
+      },
+      {
+        "filename": "icon_trim.png",
+        "relative_path": "user/pedal/icon_trim.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 594369,
+        "md5": "74f02b38a269dde9e6ef8e8d4d68c2fc"
+      },
+      {
+        "filename": "knob_tenebrae_flat_v2.png",
+        "relative_path": "user/pedal/knob_tenebrae_flat_v2.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 4018366,
+        "md5": "a764699c34d2659ed78c70b2b39744be"
+      },
+      {
+        "filename": "toggle_register_3pos.png",
+        "relative_path": "user/pedal/toggle_register_3pos.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2720,
+        "height": 1530,
+        "aspect": 1.777778,
+        "bytes": 2606160,
+        "md5": "a31db7f5d0f19938b86dd652a26cbd12"
+      },
+      {
+        "filename": "vespera_frame_glow.png",
+        "relative_path": "user/pedal/vespera_frame_glow.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 7795247,
+        "md5": "7a81348f0ae8d7ac5552db8ebd1746f5"
+      },
+      {
+        "filename": "vespera_frame_glow_v2.png",
+        "relative_path": "user/pedal/vespera_frame_glow_v2.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 9726860,
+        "md5": "b835ae681c8b22ae9c5e25c54833d8c0"
+      },
+      {
+        "filename": "vespera_frame_glow_v3.png",
+        "relative_path": "user/pedal/vespera_frame_glow_v3.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 9730980,
+        "md5": "4618e16f02264a3abd8fa8b3cdf8e8fa"
+      },
+      {
+        "filename": "vespera_frame_glow_v4.png",
+        "relative_path": "user/pedal/vespera_frame_glow_v4.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 9825601,
+        "md5": "766fd40634688ca3cbb0379453d441ef"
+      },
+      {
+        "filename": "vespera_frame_v1.png",
+        "relative_path": "user/pedal/vespera_frame_v1.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 8070251,
+        "md5": "386e80e4d4796a573d60c9e488ed3447"
+      },
+      {
+        "filename": "vespera_frame_v1_light_on.png",
+        "relative_path": "user/pedal/vespera_frame_v1_light_on.png",
+        "real_format": "PNG",
+        "declared_extension": ".png",
+        "extension_matches_format": true,
+        "mode": "RGBA",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 9856281,
+        "md5": "2c04152da3b4fc3d0b679b9e69791c98"
+      },
+      {
+        "filename": "vespera_reference.jpeg",
+        "relative_path": "user/pedal/vespera_reference.jpeg",
+        "real_format": "JPEG",
+        "declared_extension": ".jpeg",
+        "extension_matches_format": true,
+        "mode": "RGB",
+        "width": 2048,
+        "height": 2048,
+        "aspect": 1.0,
+        "bytes": 2270138,
+        "md5": "e76005a45ec989f8870dd0e01dc98fe4"
+      }
+    ],
+    "notes": [
+      "Real container format is read from PIL.Image.open().format; extensions are not trusted.",
+      "user/ is strictly read-only; audit never writes into user/."
+    ]
+  },
+  "frame_v1": {
+    "filename": "vespera_frame_v1.png",
+    "alpha_audit": {
+      "total_px": 4194304,
+      "transparent_px": 2597055,
+      "opaque_px": 1538329,
+      "semi_transparent_px": 58920,
+      "noise_0_lt_alpha_lt_8_px": 43447,
+      "noise_fraction_of_image": 0.010359,
+      "noise_fraction_of_semi": 0.73739,
+      "non_zero_alpha_bbox_px": {
+        "x0": 0,
+        "x1": 2047,
+        "y0": 0,
+        "y1": 2047,
+        "w": 2048,
+        "h": 2048
+      },
+      "opaque_bbox_px": {
+        "x0": 365,
+        "x1": 1682,
+        "y0": 418,
+        "y1": 1633
+      },
+      "opaque_coverage_fraction": 0.366766,
+      "top_jack_protrusions": {
+        "count": 5,
+        "protrusions": [
+          {
+            "x0": 532,
+            "x1": 668,
+            "width_px": 137,
+            "center_x_px": 600.0,
+            "top_y_px": 419
+          },
+          {
+            "x0": 733,
+            "x1": 869,
+            "width_px": 137,
+            "center_x_px": 801.0,
+            "top_y_px": 419
+          },
+          {
+            "x0": 958,
+            "x1": 1089,
+            "width_px": 132,
+            "center_x_px": 1023.5,
+            "top_y_px": 458
+          },
+          {
+            "x0": 1176,
+            "x1": 1312,
+            "width_px": 137,
+            "center_x_px": 1244.0,
+            "top_y_px": 419
+          },
+          {
+            "x0": 1378,
+            "x1": 1516,
+            "width_px": 139,
+            "center_x_px": 1447.0,
+            "top_y_px": 418
+          }
+        ],
+        "protrusion_top_y_threshold_px": 470,
+        "main_shoulder_y_px": 474,
+        "note": "Upper silhouette protrusions (4 jack housings + centre relief) above the main shoulder line; boundary columns with top edge <= y0 + 52 px."
+      },
+      "gates": {
+        "alpha_noise_clean": "PASS",
+        "silhouette_has_upper_jacks": "PASS"
+      }
+    },
+    "features": {
+      "knobs_top_row": {
+        "count": 6,
+        "holes": [
+          {
+            "name": "WARMTH",
+            "center_px": [
+              514.5,
+              715.0
+            ],
+            "radius_px": 31.0,
+            "diameter_px": 62.0,
+            "edge_score": 267.03
+          },
+          {
+            "name": "CHAMBER",
+            "center_px": [
+              709.5,
+              715.0
+            ],
+            "radius_px": 31.5,
+            "diameter_px": 63.0,
+            "edge_score": 284.77
+          },
+          {
+            "name": "STRINGS",
+            "center_px": [
+              904.5,
+              715.0
+            ],
+            "radius_px": 31.0,
+            "diameter_px": 62.0,
+            "edge_score": 275.3
+          },
+          {
+            "name": "STRETCH",
+            "center_px": [
+              1142.0,
+              714.5
+            ],
+            "radius_px": 31.5,
+            "diameter_px": 63.0,
+            "edge_score": 240.59
+          },
+          {
+            "name": "SHEEN",
+            "center_px": [
+              1336.5,
+              714.5
+            ],
+            "radius_px": 31.5,
+            "diameter_px": 63.0,
+            "edge_score": 225.2
+          },
+          {
+            "name": "PEDAL",
+            "center_px": [
+              1532.0,
+              714.5
+            ],
+            "radius_px": 31.0,
+            "diameter_px": 62.0,
+            "edge_score": 200.02
+          }
+        ],
+        "row_y_mean_px": 714.75,
+        "row_y_spread_px": 0.5,
+        "diameter_mean_px": 62.5
+      },
+      "harmony_toggle_nut": {
+        "outer_nut": {
+          "center_px": [
+            507.5,
+            1024.5
+          ],
+          "radius_px": 55.5,
+          "diameter_px": 111.0,
+          "edge_score": 275.93
+        },
+        "inner_bore": {
+          "center_px": [
+            504.0,
+            1024.0
+          ],
+          "radius_px": 21.0,
+          "diameter_px": 42.0,
+          "edge_score": 269.76
+        },
+        "note": "HARMONY toggle baked hardware footprint; outer nut/bezel d ~111 px, inner bore d ~41 px."
+      },
+      "voicing_selector": {
+        "hole": {
+          "center_px": [
+            1532.0,
+            1024.5
+          ],
+          "radius_px": 31.0,
+          "diameter_px": 62.0,
+          "edge_score": 209.11
+        },
+        "dark_centroid_px": [
+          1531.42,
+          1023.95
+        ],
+        "white_dots": [
+          {
+            "center_px": [
+              1536.38,
+              938.92
+            ],
+            "area_px": 126,
+            "bbox_px": {
+              "x0": 1530,
+              "x1": 1542,
+              "y0": 933,
+              "y1": 945,
+              "w": 13,
+              "h": 13
+            },
+            "equivalent_diameter_px": 12.67,
+            "fill_ratio": 0.746,
+            "role": "PIANO",
+            "radius_from_hole_px": 85.69,
+            "angle_math_deg": 87.07,
+            "angle_screen_deg": 272.93,
+            "angle_from_arc_center_math_deg": 89.74,
+            "radius_from_arc_center_px": 74.2,
+            "arc_offset_from_top_deg": 0.0
+          },
+          {
+            "center_px": [
+              1482.22,
+              962.05
+            ],
+            "area_px": 132,
+            "bbox_px": {
+              "x0": 1476,
+              "x1": 1488,
+              "y0": 956,
+              "y1": 968,
+              "w": 13,
+              "h": 13
+            },
+            "equivalent_diameter_px": 12.96,
+            "fill_ratio": 0.781,
+            "role": "CELLO",
+            "radius_from_hole_px": 79.86,
+            "angle_math_deg": 128.56,
+            "angle_screen_deg": 231.44,
+            "angle_from_arc_center_math_deg": 136.51,
+            "radius_from_arc_center_px": 74.2,
+            "arc_offset_from_top_deg": 46.76
+          },
+          {
+            "center_px": [
+              1590.13,
+              962.32
+            ],
+            "area_px": 130,
+            "bbox_px": {
+              "x0": 1584,
+              "x1": 1596,
+              "y0": 956,
+              "y1": 968,
+              "w": 13,
+              "h": 13
+            },
+            "equivalent_diameter_px": 12.87,
+            "fill_ratio": 0.769,
+            "role": "ORGAN",
+            "radius_from_hole_px": 85.12,
+            "angle_math_deg": 46.93,
+            "angle_screen_deg": 313.07,
+            "angle_from_arc_center_math_deg": 43.21,
+            "radius_from_arc_center_px": 74.2,
+            "arc_offset_from_top_deg": -46.54
+          }
+        ],
+        "dots_count": 3,
+        "arc_analysis": {
+          "circumcenter_px": [
+            1536.05,
+            1013.12
+          ],
+          "arc_radius_px": 74.2,
+          "arc_center_offset_from_hole_center_px": [
+            4.05,
+            -11.38
+          ],
+          "top_dot_axis_offset_from_hole_x_px": 4.05,
+          "left_right_axis_symmetry_error_px": 0.41,
+          "arc_angles_from_top_deg": [
+            0.0,
+            46.76,
+            -46.54
+          ],
+          "left_right_angle_symmetry_error_deg": 0.22,
+          "radii_from_arc_center_px": [
+            74.2,
+            74.2,
+            74.2
+          ],
+          "radius_spread_px": 0.0,
+          "arc_is_symmetric": true
+        }
+      },
+      "footswitches": [
+        {
+          "name": "CHAMBER",
+          "center_px": [
+            702.5,
+            1449.0
+          ],
+          "radius_px": 59.0,
+          "diameter_px": 118.0,
+          "edge_score": 214.94,
+          "inner_button": {
+            "center_px": [
+              700.5,
+              1451.5
+            ],
+            "radius_px": 40.5,
+            "diameter_px": 81.0,
+            "edge_score": 235.97
+          },
+          "button_to_base_ratio": 0.686
+        },
+        {
+          "name": "AETHER",
+          "center_px": [
+            1343.0,
+            1448.5
+          ],
+          "radius_px": 59.0,
+          "diameter_px": 118.0,
+          "edge_score": 217.72,
+          "inner_button": {
+            "center_px": [
+              1344.0,
+              1451.5
+            ],
+            "radius_px": 41.0,
+            "diameter_px": 82.0,
+            "edge_score": 243.12
+          },
+          "button_to_base_ratio": 0.695
+        }
+      ],
+      "led_lenses": [
+        {
+          "name": "CHAMBER_LED",
+          "center_px": [
+            703.0,
+            1289.0
+          ],
+          "radius_px": 33.0,
+          "diameter_px": 66.0,
+          "edge_score": 191.43
+        },
+        {
+          "name": "AETHER_LED",
+          "center_px": [
+            1344.5,
+            1289.0
+          ],
+          "radius_px": 33.5,
+          "diameter_px": 67.0,
+          "edge_score": 165.37
+        }
+      ],
+      "f_holes": {
+        "method": "lum<22 & alpha>250, binary_closing(2 iterations), connected components >150 px inside y=920..1344",
+        "left": {
+          "bbox_px": {
+            "x0": 794,
+            "x1": 975,
+            "y0": 946,
+            "y1": 1326,
+            "w": 182,
+            "h": 381
+          },
+          "area_px": 14610,
+          "equivalent_diameter_px": 136.39,
+          "perimeter_px": 1121.0,
+          "centroid_px": [
+            886.94,
+            1145.53
+          ],
+          "contours_px": [
+            [
+              [
+                936.5,
+                946.0
+              ],
+              [
+                952.0,
+                947.5
+              ],
+              [
+                962.0,
+                952.5
+              ],
+              [
+                967.5,
+                958.0
+              ],
+              [
+                974.5,
+                971.0
+              ],
+              [
+                975.5,
+                987.0
+              ],
+              [
+                970.5,
+                998.0
+              ],
+              [
+                962.0,
+                1003.5
+              ],
+              [
+                953.0,
+                1003.5
+              ],
+              [
+                947.0,
+                1000.5
+              ],
+              [
+                943.5,
+                996.0
+              ],
+              [
+                941.5,
+                987.0
+              ],
+              [
+                943.5,
+                981.0
+              ],
+              [
+                950.5,
+                973.0
+              ],
+              [
+                950.5,
+                968.0
+              ],
+              [
+                940.0,
+                958.5
+              ],
+              [
+                935.0,
+                958.5
+              ],
+              [
+                924.5,
+                972.0
+              ],
+              [
+                916.5,
+                990.0
+              ],
+              [
+                909.5,
+                1028.0
+              ],
+              [
+                908.5,
+                1084.0
+              ],
+              [
+                912.5,
+                1126.0
+              ],
+              [
+                914.5,
+                1133.0
+              ],
+              [
+                923.5,
+                1147.0
+              ],
+              [
+                912.5,
+                1163.0
+              ],
+              [
+                909.5,
+                1178.0
+              ],
+              [
+                908.5,
+                1202.0
+              ],
+              [
+                901.0,
+                1205.5
+              ],
+              [
+                894.5,
+                1214.0
+              ],
+              [
+                895.0,
+                1226.5
+              ],
+              [
+                905.5,
+                1224.0
+              ],
+              [
+                898.5,
+                1229.0
+              ],
+              [
+                899.0,
+                1233.5
+              ],
+              [
+                904.5,
+                1233.0
+              ],
+              [
+                904.5,
+                1236.0
+              ],
+              [
+                899.5,
+                1240.0
+              ],
+              [
+                899.5,
+                1247.0
+              ],
+              [
+                902.5,
+                1248.0
+              ],
+              [
+                900.5,
+                1259.0
+              ],
+              [
+                886.5,
+                1293.0
+              ],
+              [
+                874.5,
+                1310.0
+              ],
+              [
+                865.0,
+                1318.5
+              ],
+              [
+                856.0,
+                1323.5
+              ],
+              [
+                844.0,
+                1326.5
+              ],
+              [
+                822.0,
+                1323.5
+              ],
+              [
+                811.0,
+                1317.5
+              ],
+              [
+                801.0,
+                1305.5
+              ],
+              [
+                797.5,
+                1305.0
+              ],
+              [
+                798.5,
+                1300.0
+              ],
+              [
+                794.5,
+                1291.0
+              ],
+              [
+                794.5,
+                1275.0
+              ],
+              [
+                801.5,
+                1261.0
+              ],
+              [
+                810.0,
+                1255.5
+              ],
+              [
+                819.0,
+                1253.5
+              ],
+              [
+                830.0,
+                1257.5
+              ],
+              [
+                837.5,
+                1266.0
+              ],
+              [
+                838.5,
+                1281.0
+              ],
+              [
+                835.5,
+                1287.0
+              ],
+              [
+                826.5,
+                1296.0
+              ],
+              [
+                826.5,
+                1302.0
+              ],
+              [
+                840.0,
+                1314.5
+              ],
+              [
+                844.0,
+                1314.5
+              ],
+              [
+                851.5,
+                1307.0
+              ],
+              [
+                865.5,
+                1283.0
+              ],
+              [
+                872.5,
+                1259.0
+              ],
+              [
+                878.5,
+                1221.0
+              ],
+              [
+                878.5,
+                1167.0
+              ],
+              [
+                875.5,
+                1143.0
+              ],
+              [
+                872.5,
+                1134.0
+              ],
+              [
+                864.5,
+                1122.0
+              ],
+              [
+                874.5,
+                1110.0
+              ],
+              [
+                877.5,
+                1101.0
+              ],
+              [
+                880.5,
+                1050.0
+              ],
+              [
+                886.5,
+                1013.0
+              ],
+              [
+                894.5,
+                987.0
+              ],
+              [
+                908.5,
+                963.0
+              ],
+              [
+                923.0,
+                950.5
+              ],
+              [
+                936.5,
+                946.0
+              ]
+            ]
+          ]
+        },
+        "right": {
+          "bbox_px": {
+            "x0": 1071,
+            "x1": 1251,
+            "y0": 947,
+            "y1": 1324,
+            "w": 181,
+            "h": 378
+          },
+          "area_px": 11189,
+          "equivalent_diameter_px": 119.36,
+          "perimeter_px": 1268.0,
+          "centroid_px": [
+            1144.45,
+            1115.84
+          ],
+          "contours_px": [
+            [
+              [
+                1099.5,
+                947.0
+              ],
+              [
+                1112.0,
+                946.5
+              ],
+              [
+                1126.0,
+                952.5
+              ],
+              [
+                1143.5,
+                970.0
+              ],
+              [
+                1144.5,
+                976.0
+              ],
+              [
+                1149.5,
+                982.0
+              ],
+              [
+                1149.5,
+                986.0
+              ],
+              [
+                1151.5,
+                987.0
+              ],
+              [
+                1154.5,
+                995.0
+              ],
+              [
+                1162.5,
+                1037.0
+              ],
+              [
+                1164.5,
+                1065.0
+              ],
+              [
+                1166.5,
+                1066.0
+              ],
+              [
+                1166.5,
+                1069.0
+              ],
+              [
+                1164.5,
+                1070.0
+              ],
+              [
+                1165.5,
+                1079.0
+              ],
+              [
+                1162.5,
+                1080.0
+              ],
+              [
+                1160.5,
+                1088.0
+              ],
+              [
+                1166.5,
+                1090.0
+              ],
+              [
+                1165.0,
+                1092.5
+              ],
+              [
+                1155.0,
+                1096.5
+              ],
+              [
+                1142.5,
+                1105.0
+              ],
+              [
+                1142.5,
+                1109.0
+              ],
+              [
+                1145.5,
+                1111.0
+              ],
+              [
+                1142.5,
+                1114.0
+              ],
+              [
+                1140.5,
+                1123.0
+              ],
+              [
+                1146.0,
+                1123.5
+              ],
+              [
+                1169.0,
+                1114.5
+              ],
+              [
+                1170.5,
+                1113.0
+              ],
+              [
+                1169.0,
+                1101.5
+              ],
+              [
+                1172.5,
+                1110.0
+              ],
+              [
+                1180.5,
+                1119.0
+              ],
+              [
+                1180.5,
+                1124.0
+              ],
+              [
+                1178.0,
+                1124.5
+              ],
+              [
+                1174.0,
+                1130.5
+              ],
+              [
+                1173.0,
+                1126.5
+              ],
+              [
+                1167.5,
+                1128.0
+              ],
+              [
+                1167.5,
+                1132.0
+              ],
+              [
+                1172.0,
+                1132.5
+              ],
+              [
+                1172.5,
+                1135.0
+              ],
+              [
+                1169.5,
+                1142.0
+              ],
+              [
+                1166.5,
+                1160.0
+              ],
+              [
+                1165.5,
+                1191.0
+              ],
+              [
+                1161.5,
+                1192.0
+              ],
+              [
+                1161.5,
+                1207.0
+              ],
+              [
+                1166.0,
+                1207.5
+              ],
+              [
+                1167.5,
+                1204.0
+              ],
+              [
+                1171.5,
+                1246.0
+              ],
+              [
+                1177.5,
+                1271.0
+              ],
+              [
+                1177.0,
+                1274.5
+              ],
+              [
+                1171.5,
+                1274.0
+              ],
+              [
+                1173.5,
+                1281.0
+              ],
+              [
+                1173.5,
+                1306.0
+              ],
+              [
+                1178.0,
+                1313.5
+              ],
+              [
+                1183.0,
+                1313.5
+              ],
+              [
+                1184.0,
+                1311.5
+              ],
+              [
+                1185.5,
+                1319.0
+              ],
+              [
+                1190.5,
+                1319.0
+              ],
+              [
+                1191.5,
+                1304.0
+              ],
+              [
+                1186.0,
+                1302.5
+              ],
+              [
+                1184.0,
+                1305.5
+              ],
+              [
+                1182.5,
+                1305.0
+              ],
+              [
+                1185.5,
+                1295.0
+              ],
+              [
+                1181.5,
+                1288.0
+              ],
+              [
+                1182.0,
+                1284.5
+              ],
+              [
+                1187.5,
+                1296.0
+              ],
+              [
+                1195.5,
+                1306.0
+              ],
+              [
+                1204.0,
+                1313.5
+              ],
+              [
+                1208.5,
+                1314.0
+              ],
+              [
+                1208.0,
+                1324.5
+              ],
+              [
+                1203.5,
+                1324.0
+              ],
+              [
+                1205.5,
+                1317.0
+              ],
+              [
+                1198.0,
+                1310.5
+              ],
+              [
+                1193.5,
+                1311.0
+              ],
+              [
+                1194.0,
+                1324.5
+              ],
+              [
+                1176.0,
+                1314.5
+              ],
+              [
+                1166.5,
+                1304.0
+              ],
+              [
+                1157.5,
+                1290.0
+              ],
+              [
+                1147.5,
+                1266.0
+              ],
+              [
+                1140.5,
+                1232.0
+              ],
+              [
+                1135.5,
+                1170.0
+              ],
+              [
+                1130.5,
+                1158.0
+              ],
+              [
+                1122.5,
+                1148.0
+              ],
+              [
+                1131.5,
+                1135.0
+              ],
+              [
+                1136.5,
+                1112.0
+              ],
+              [
+                1137.5,
+                1038.0
+              ],
+              [
+                1130.5,
+                994.0
+              ],
+              [
+                1123.5,
+                975.0
+              ],
+              [
+                1110.0,
+                958.5
+              ],
+              [
+                1106.0,
+                958.5
+              ],
+              [
+                1095.5,
+                969.0
+              ],
+              [
+                1095.5,
+                973.0
+              ],
+              [
+                1099.5,
+                976.0
+              ],
+              [
+                1104.5,
+                986.0
+              ],
+              [
+                1103.5,
+                994.0
+              ],
+              [
+                1097.0,
+                1001.5
+              ],
+              [
+                1085.0,
+                1003.5
+              ],
+              [
+                1079.0,
+                1000.5
+              ],
+              [
+                1073.5,
+                994.0
+              ],
+              [
+                1070.5,
+                982.0
+              ],
+              [
+                1071.5,
+                971.0
+              ],
+              [
+                1077.5,
+                959.0
+              ],
+              [
+                1089.0,
+                949.5
+              ],
+              [
+                1099.5,
+                947.0
+              ]
+            ],
+            [
+              [
+                1224.5,
+                1255.0
+              ],
+              [
+                1235.0,
+                1254.5
+              ],
+              [
+                1244.5,
+                1261.0
+              ],
+              [
+                1250.5,
+                1271.0
+              ],
+              [
+                1251.5,
+                1280.0
+              ],
+              [
+                1250.0,
+                1285.5
+              ],
+              [
+                1247.5,
+                1270.0
+              ],
+              [
+                1242.0,
+                1268.5
+              ],
+              [
+                1240.0,
+                1277.5
+              ],
+              [
+                1238.5,
+                1260.0
+              ],
+              [
+                1236.0,
+                1257.5
+              ],
+              [
+                1232.0,
+                1257.5
+              ],
+              [
+                1231.0,
+                1261.5
+              ],
+              [
+                1229.5,
+                1257.0
+              ],
+              [
+                1223.0,
+                1256.5
+              ],
+              [
+                1224.5,
+                1255.0
+              ]
+            ]
+          ]
+        },
+        "left_area_px": 14610,
+        "right_area_px": 11189,
+        "area_asymmetry_pct": 23.42,
+        "mirror_iou_about_x1023_5": 0.6857,
+        "mirror_axis_x_px": 1023.5,
+        "gates": {
+          "both_fholes_detected": "PASS",
+          "mirror_symmetry_reasonable": "PASS"
+        }
+      },
+      "gates": {
+        "six_knob_holes_found": "PASS",
+        "knob_row_collinear": "PASS",
+        "harmony_nut_found": "PASS",
+        "voicing_hole_found": "PASS",
+        "voicing_three_dots_found": "PASS",
+        "voicing_arc_symmetric": "PASS",
+        "two_footswitch_rings_found": "PASS",
+        "two_led_lenses_found": "PASS"
+      }
+    }
+  },
+  "frame_glow": {
+    "primary_file": "vespera_frame_glow.png",
+    "primary": {
+      "filename": "vespera_frame_glow.png",
+      "registration": {
+        "dx_px": 0.0103,
+        "dy_px": -0.0179,
+        "shift_sign_convention": "shift applied to glow to align onto frame_v1",
+        "residual_px": 0.01,
+        "edge_alignment_cost": 5.8258,
+        "method": "subpixel Powell translation on Gaussian high-pass edges over static wooden frame/labels; residual = RMS quadrant-shift deviation",
+        "quadrant_shifts_px": [
+          [
+            0.0089,
+            -0.0194
+          ],
+          [
+            0.0074,
+            -0.0235
+          ],
+          [
+            0.014,
+            -0.0031
+          ],
+          [
+            0.0101,
+            -0.0291
+          ]
+        ]
+      },
+      "brightness_delta": {
+        "inside_fholes_mean_lum": 46.47,
+        "inside_left_fhole_mean_lum": 45.37,
+        "inside_right_fhole_mean_lum": 47.91,
+        "outside_fholes_static_mean_lum": -1.79,
+        "outside_fholes_static_abs_mean_lum": 3.5,
+        "labels_mean_lum": -1.78,
+        "inside_gold_rgb_delta": [
+          81.91,
+          42.54,
+          14.95
+        ],
+        "inside_vs_outside_ratio": 13.29
+      },
+      "gates": {
+        "subpixel_registration": "PASS",
+        "fholes_glow_present": "PASS",
+        "outside_glow_minimal": "PASS",
+        "gold_tint_dominant": "PASS"
+      }
+    },
+    "variants": {
+      "vespera_frame_glow.png": {
+        "filename": "vespera_frame_glow.png",
+        "registration": {
+          "dx_px": 0.0103,
+          "dy_px": -0.0179,
+          "shift_sign_convention": "shift applied to glow to align onto frame_v1",
+          "residual_px": 0.01,
+          "edge_alignment_cost": 5.8258,
+          "method": "subpixel Powell translation on Gaussian high-pass edges over static wooden frame/labels; residual = RMS quadrant-shift deviation",
+          "quadrant_shifts_px": [
+            [
+              0.0089,
+              -0.0194
+            ],
+            [
+              0.0074,
+              -0.0235
+            ],
+            [
+              0.014,
+              -0.0031
+            ],
+            [
+              0.0101,
+              -0.0291
+            ]
+          ]
+        },
+        "brightness_delta": {
+          "inside_fholes_mean_lum": 46.47,
+          "inside_left_fhole_mean_lum": 45.37,
+          "inside_right_fhole_mean_lum": 47.91,
+          "outside_fholes_static_mean_lum": -1.79,
+          "outside_fholes_static_abs_mean_lum": 3.5,
+          "labels_mean_lum": -1.78,
+          "inside_gold_rgb_delta": [
+            81.91,
+            42.54,
+            14.95
+          ],
+          "inside_vs_outside_ratio": 13.29
+        },
+        "gates": {
+          "subpixel_registration": "PASS",
+          "fholes_glow_present": "PASS",
+          "outside_glow_minimal": "PASS",
+          "gold_tint_dominant": "PASS"
+        }
+      },
+      "vespera_frame_glow_v2.png": {
+        "filename": "vespera_frame_glow_v2.png",
+        "registration": {
+          "dx_px": 0.0135,
+          "dy_px": -0.0169,
+          "shift_sign_convention": "shift applied to glow to align onto frame_v1",
+          "residual_px": 0.016,
+          "edge_alignment_cost": 11.7066,
+          "method": "subpixel Powell translation on Gaussian high-pass edges over static wooden frame/labels; residual = RMS quadrant-shift deviation",
+          "quadrant_shifts_px": [
+            [
+              0.008,
+              -0.0245
+            ],
+            [
+              0.0153,
+              -0.0195
+            ],
+            [
+              0.0227,
+              0.0064
+            ],
+            [
+              0.0071,
+              -0.033
+            ]
+          ]
+        },
+        "brightness_delta": {
+          "inside_fholes_mean_lum": 102.08,
+          "inside_left_fhole_mean_lum": 98.03,
+          "inside_right_fhole_mean_lum": 107.37,
+          "outside_fholes_static_mean_lum": -1.61,
+          "outside_fholes_static_abs_mean_lum": 3.58,
+          "labels_mean_lum": -2.24,
+          "inside_gold_rgb_delta": [
+            163.57,
+            102.33,
+            40.34
+          ],
+          "inside_vs_outside_ratio": 28.5
+        },
+        "gates": {
+          "subpixel_registration": "PASS",
+          "fholes_glow_present": "PASS",
+          "outside_glow_minimal": "PASS",
+          "gold_tint_dominant": "PASS"
+        }
+      },
+      "vespera_frame_glow_v3.png": {
+        "filename": "vespera_frame_glow_v3.png",
+        "registration": {
+          "dx_px": 0.0156,
+          "dy_px": -0.014,
+          "shift_sign_convention": "shift applied to glow to align onto frame_v1",
+          "residual_px": 0.0058,
+          "edge_alignment_cost": 14.2103,
+          "method": "subpixel Powell translation on Gaussian high-pass edges over static wooden frame/labels; residual = RMS quadrant-shift deviation",
+          "quadrant_shifts_px": [
+            [
+              0.0132,
+              -0.0197
+            ],
+            [
+              0.0112,
+              -0.0165
+            ],
+            [
+              0.0173,
+              -0.0068
+            ],
+            [
+              0.0195,
+              -0.0123
+            ]
+          ]
+        },
+        "brightness_delta": {
+          "inside_fholes_mean_lum": 137.63,
+          "inside_left_fhole_mean_lum": 133.27,
+          "inside_right_fhole_mean_lum": 143.32,
+          "outside_fholes_static_mean_lum": -1.19,
+          "outside_fholes_static_abs_mean_lum": 3.5,
+          "labels_mean_lum": -1.43,
+          "inside_gold_rgb_delta": [
+            197.26,
+            143.82,
+            71.81
+          ],
+          "inside_vs_outside_ratio": 39.36
+        },
+        "gates": {
+          "subpixel_registration": "PASS",
+          "fholes_glow_present": "PASS",
+          "outside_glow_minimal": "PASS",
+          "gold_tint_dominant": "PASS"
+        }
+      },
+      "vespera_frame_glow_v4.png": {
+        "filename": "vespera_frame_glow_v4.png",
+        "registration": {
+          "dx_px": 0.0227,
+          "dy_px": -0.0124,
+          "shift_sign_convention": "shift applied to glow to align onto frame_v1",
+          "residual_px": 0.0188,
+          "edge_alignment_cost": 14.6113,
+          "method": "subpixel Powell translation on Gaussian high-pass edges over static wooden frame/labels; residual = RMS quadrant-shift deviation",
+          "quadrant_shifts_px": [
+            [
+              0.0128,
+              -0.0257
+            ],
+            [
+              0.021,
+              -0.0208
+            ],
+            [
+              0.0123,
+              -0.0064
+            ],
+            [
+              0.0441,
+              0.0091
+            ]
+          ]
+        },
+        "brightness_delta": {
+          "inside_fholes_mean_lum": 156.01,
+          "inside_left_fhole_mean_lum": 146.96,
+          "inside_right_fhole_mean_lum": 167.84,
+          "outside_fholes_static_mean_lum": 0.8,
+          "outside_fholes_static_abs_mean_lum": 4.87,
+          "labels_mean_lum": -1.71,
+          "inside_gold_rgb_delta": [
+            215.81,
+            166.07,
+            86.17
+          ],
+          "inside_vs_outside_ratio": 32.02
+        },
+        "gates": {
+          "subpixel_registration": "PASS",
+          "fholes_glow_present": "PASS",
+          "outside_glow_minimal": "PASS",
+          "gold_tint_dominant": "PASS"
+        }
+      }
+    },
+    "gates": {
+      "subpixel_registration": "PASS",
+      "fholes_glow_present": "PASS",
+      "outside_glow_minimal": "PASS",
+      "gold_tint_dominant": "PASS"
+    }
+  },
+  "background_v1": {
+    "present": true,
+    "filename": "background_v1.jpeg",
+    "width": 2336,
+    "height": 1752,
+    "aspect": 1.333333,
+    "expected_aspect": 1.333333,
+    "top_fifth_rows": 350,
+    "top_fifth_mean_rgb": [
+      15.31,
+      12.1,
+      7.88
+    ],
+    "top_fifth_mean_luminance": 11.76,
+    "top_fifth_luminance_std": 15.64,
+    "top_fifth_dark_for_system_bar": true,
+    "system_bar_rgb_hex": "#151311",
+    "system_bar_rgb": [
+      21,
+      19,
+      17
+    ],
+    "contrast_top_vs_system_bar": 1.052,
+    "edges_mean": {
+      "bottom_10rows": 16.98,
+      "left_10cols": 14.06,
+      "right_10cols": 18.48
+    },
+    "non_empty_backdrop": true,
+    "gates": {
+      "aspect_4_3": "PASS",
+      "top_fifth_dark_enough": "PASS",
+      "non_empty_no_crop": "PASS"
+    }
+  },
+  "gates_summary": {
+    "passed": 19,
+    "failed": 0,
+    "total": 19,
+    "all_pass": true,
+    "gates": {
+      "frame_alpha.alpha_noise_clean": "PASS",
+      "frame_alpha.silhouette_has_upper_jacks": "PASS",
+      "f_holes.both_fholes_detected": "PASS",
+      "f_holes.mirror_symmetry_reasonable": "PASS",
+      "frame_features.six_knob_holes_found": "PASS",
+      "frame_features.knob_row_collinear": "PASS",
+      "frame_features.harmony_nut_found": "PASS",
+      "frame_features.voicing_hole_found": "PASS",
+      "frame_features.voicing_three_dots_found": "PASS",
+      "frame_features.voicing_arc_symmetric": "PASS",
+      "frame_features.two_footswitch_rings_found": "PASS",
+      "frame_features.two_led_lenses_found": "PASS",
+      "frame_glow.subpixel_registration": "PASS",
+      "frame_glow.fholes_glow_present": "PASS",
+      "frame_glow.outside_glow_minimal": "PASS",
+      "frame_glow.gold_tint_dominant": "PASS",
+      "background_v1.aspect_4_3": "PASS",
+      "background_v1.top_fifth_dark_enough": "PASS",
+      "background_v1.non_empty_no_crop": "PASS"
+    }
+  },
+  "outputs": {
+    "json": "docs/iterations/iter_0/plots/cv_audit_iter_0.json",
+    "control_sheet": "docs/iterations/iter_0/plots/iter_0_cv_audit.png",
+    "fhole_left_mask": "docs/iterations/iter_0/plots/fhole_left_mask.png",
+    "fhole_right_mask": "docs/iterations/iter_0/plots/fhole_right_mask.png"
+  }
+}

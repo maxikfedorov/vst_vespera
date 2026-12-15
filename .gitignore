@@ -1,0 +1,47 @@
+# Builds / release artifacts
+build_linux/
+build_win/
+build/
+dist/
+backups/
+installer/out/
+
+# External dependencies (JUCE 7.0.12, HIIR v1.50 — pulled by script, never committed)
+external/
+
+# Python isolated environment and caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Temp / scratch
+.temp/
+*.log
+*.tmp
+
+# Editor / OS noise
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Local rendered iteration data (keep docs/iterations/, ignore heavy renders)
+data/iter_*/
+!data/test_inputs/.gitkeep
+
+# Test inputs (synthetic probes are recreated by scripts, never committed)
+data/test_inputs/*.wav
+
+# User-supplied binary captures / artwork that must not leak into the repo
+user/media/
+user/pedal/*
+user/references/*
+user/**/*.wav
+user/**/*.flac
+user/**/*.aiff
+user/**/*.aif
+user/**/*.mp4
