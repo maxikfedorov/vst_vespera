@@ -12,7 +12,7 @@ set(CMAKE_FIND_ROOT_PATH_MODE_LIBRARY ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_INCLUDE ONLY)
 set(CMAKE_FIND_ROOT_PATH_MODE_PACKAGE ONLY)
 
-# Strict SSE2 baseline for VESPERA (no AVX2, no -march=native).
+# Strict SSE2 baseline for VESPERA (no AVX2/AVX-512, no native CPU tuning).
 set(CMAKE_C_FLAGS_INIT "-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2 -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00")
 set(CMAKE_CXX_FLAGS_INIT "-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2 -D_WIN32_WINNT=0x0A00 -DWINVER=0x0A00")
 

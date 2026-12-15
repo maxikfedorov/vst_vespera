@@ -432,8 +432,9 @@ def audit_frame_features(frame: np.ndarray, fholes: dict) -> dict:
         rest = [k for k in range(3) if k != top_i]
         left_i = min(rest, key=lambda k: dots[k]["center_px"][0])
         right_i = max(rest, key=lambda k: dots[k]["center_px"][0])
-        # map semantic names: PIANO top, CELLO left, ORGAN right
-        for k, nm in zip((top_i, left_i, right_i), ("PIANO", "CELLO", "ORGAN")):
+        # Physical faceplate order: PIANO = left dot, CELLO = top-centre dot,
+        # ORGAN = right dot. (Iteration 1A fix: variable names were swapped.)
+        for k, nm in zip((left_i, top_i, right_i), ("PIANO", "CELLO", "ORGAN")):
             dots[k]["role"] = nm
         hx, hy = voicing_hole["center_px"]
         for d in dots:

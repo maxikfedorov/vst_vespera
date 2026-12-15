@@ -1,81 +1,71 @@
-# VESPERA — As-Is спецификация репозитория (Итерация 1A)
+# VESPERA — As-Is спецификация репозитория (v0.1.0, Итерация 1B)
 
-Статус: завершены Итерация `0` (инфраструктура, CV-аудит, синтетический корпус) и Фаза `A` Итерации `1A`
-(Мастер-RFC DSP/ML + калиброванное «Искусственное ухо»). Документ строго **As-Is**: только то, что
-реально существует в репозитории сейчас.
+Статус: завершены Итерации `0`, `1A` (Мастер-RFC + «Искусственное ухо») и `1B` (C++20 / JUCE 7 каркас `v0.1.0`).
+Документ строго **As-Is**: описывает только то, что реально существует в репозитории и собрано сейчас.
 
 ## 1. Назначение и текущая граница продукта
 
-- Продукт: **VESPERA by FEDOROV** — Luthier Resonator, ML Sympathetic Harp & Bright Stretch Reverb (Stereo VST3 & Standalone Windows x64, Linux headless CLI QA), лицензия GNU GPLv3.
-- Проектные документы-источники в `docs/`:
-  - `docs/MANIFEST.md` — продуктовый и архитектурный манифест;
-  - `docs/PARAMETER_REGISTRY.md` — канонический реестр 48 APVTS-параметров (10 `CORE_*` + 3 `SYS_*` + 35 `ADV_*`);
-  - `docs/RESEARCH_DSP.md`, `docs/RESEARCH_ACOUSTIC.md` — DSP/акустические исследования (не изменялись в 1A).
-- На Итерации 1A по-прежнему **нет** боевого C++-кода, `CMakeLists.txt`, целей `vespera_dsp` / `Vespera_VST3` / `vespera_cli` / `vespera_ui_snapshot`; созданы инфраструктура, скрипты, RFC и артефакты аудита.
+- Продукт: **VESPERA by FEDOROV** — Luthier Resonator, ML Sympathetic Harp & Bright Stretch Reverb (Stereo VST3 & Standalone Windows x64, Linux headless CLI QA), GNU GPLv3, версия `0.1.0`.
+- Проектные документы: `docs/MANIFEST.md`, `docs/PARAMETER_REGISTRY.md` (канонический реестр 48 параметров), `docs/RESEARCH_DSP.md`, `docs/RESEARCH_ACOUSTIC.md`, Мастер-RFC `docs/iterations/iter_1a/iter_1a_dsp_rfc.md`.
+- Реализован **рабочий стерео-каркас**: 48 APVTS ID, `vespera_dsp` (реестр + `VesperaEngine`), минимальный JUCE 7 процессор/редактор `960×720`, `vespera_cli`, `vespera_ui_snapshot`, Windows x64 VST3/Standalone.
+- Боевые DSP-модули `WARMTH`, `CHAMBER`, `STRINGS`, `ML Harmony Brain`, `AETHER` в `1B` представлены конечными заглушками активных полюсов; их реализация — в `2B–4B`.
 
 ## 2. Структура репозитория (фактически существующие файлы)
 
-- Корень: `.gitignore`, `AGENTS.md`, `requirements.txt`, `docs/`, `src/scripts/`, `cmake/`, `assets/`, `data/test_inputs/.gitkeep`, `user/` (read-only исходники Заказчика).
-- `cmake/toolchain-mingw-w64-x86_64.cmake` — кросс-тулчейн MinGW-w64 `x86_64-w64-mingw32-gcc/g++-posix`, строго `-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2`, статическая линковка `-static`; `cmake/mingw_win_shim/Windows.h` — case-shim.
-- `assets/`: `EBGaramond12-*.ttf`, `UISans-*.ttf`, `icon_undo.png`, `icon_redo.png`, `icon_lock_closed.png`, `icon_lock_open.png`, `fs_button.png`.
-- `docs/runbooks/toolchain_wsl2_mingw.md`, `docs/runbooks/ui_juce7_hidpi_rules.md`.
-- `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `audit_iter_0.py`, `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`.
-- `docs/iterations/iter_0/`: `iter_0_report.md`, `plots/cv_audit_iter_0.json`, `plots/audio_eda_iter_0.json`, `plots/iter_0_cv_audit.png`, `plots/fhole_left_mask.png`, `plots/fhole_right_mask.png`.
-- `docs/iterations/iter_1a/`: `iter_1a_dsp_rfc.md`, `plots/validation_iter_1a.json`, `plots/iter_1a_eval_calibration.png`.
+- Корень: `CMakeLists.txt` (`project(Vespera VERSION 0.1.0)`), `.gitignore`, `AGENTS.md`, `requirements.txt`, `docs/`, `src/`, `cmake/`, `assets/`, `data/test_inputs/.gitkeep`, `user/` (read-only).
+- `src/dsp/`: `parameter_registry.h` (48 `Param`, `ParamSpec`, `ParameterSnapshot`), `vespera_engine.h/.cpp` (без JUCE/файлового I/O; подключает `external/hiir` include-only).
+- `src/processor/`: `parameter_layout.h/.cpp`, `plugin_processor.h/.cpp`, `plugin_editor.h/.cpp`; `src/ui/vespera_look_and_feel.h/.cpp`.
+- `src/cli/`: `wav_io.h/.cpp`, `vespera_cli.cpp`, `vespera_ui_snapshot.cpp`.
+- `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `audit_iter_0.py`, `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`, `validate_iter_1b.py`.
+- `cmake/toolchain-mingw-w64-x86_64.cmake`, `cmake/mingw_win_shim/Windows.h`; `docs/runbooks/*`; `assets/` (4 TTF + 5 PNG, вшиваются через `juce_add_binary_data(VesperaAssets ...)`).
+- `docs/iterations/iter_0/`, `docs/iterations/iter_1a/`, `docs/iterations/iter_1b/` (отчёты, RFC, JSON-валидации, PNG-снапшот/график).
 
-## 3. Окружение, toolchain и пины зависимостей
+## 3. Сборка, toolchain и зависимости
 
-- Проверено: `cmake 3.22.1`, `ninja 1.10.1`, `g++ 11.4.0`, `x86_64-w64-mingw32-g++ 10-win32`, `makensis v3.08-2`, `windres 2.38`, Python `3.10.12` в `.venv`.
-- `.venv` (gitignored) создаётся `bootstrap_env.sh`; установлены `numpy 2.0.2`, `scipy 1.14.1`, `matplotlib 3.9.4`, `soundfile 0.13.1`, `Pillow 11.3.0`, `fontTools 4.65.0`.
-- `external/` (gitignored) создаётся `bootstrap_deps.sh`:
-  - JUCE `7.0.12` @ `4f43011b96eb0636104cb3e433894cda98243626`;
-  - HIIR `v1.50` @ `51ec3c01a1762a42f37539f60d95f5ef515b0f4d`.
-- NAM, Eigen, AudioDSPTools не подключаются; `mosqito 1.2.1` НЕ установлен в `.venv` (проверялся только в изолированном `/tmp`-каталоге на `numpy 2.0.2`).
-- `deploy_vst3.sh` нацелен на `C:\Program Files\Common Files\VST3\Vespera.vst3`, проверяет закрытый Ableton Live, MD5 и отсутствие per-user дубликата.
+- Единые флаги Linux и MinGW-w64: `-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2`; AVX2/AVX-512/native tuning отсутствуют; `CMAKE_CXX_STANDARD 20`.
+- Зависимости: `external/JUCE` `7.0.12` @ `4f43011b96eb0636104cb3e433894cda98243626`, `external/hiir` `v1.50` @ `51ec3c01a1762a42f37539f60d95f5ef515b0f4d` (NAM/Eigen/AudioDSPTools не подключены).
+- Linux Release (`build_linux/`, gitignored): `vespera_dsp` (STATIC), `vespera_wavio` (STATIC), `VesperaPlugin` (STATIC), `vespera_cli`, `vespera_ui_snapshot` (только этот таргет имеет `JUCE_MODAL_LOOPS_PERMITTED=1`), `Vespera_VST3`, `Vespera_Standalone`.
+- Windows Release (`build_win/`, gitignored, toolchain MinGW-w64 posix): `Vespera_VST3` и `Vespera_Standalone`; `-static`, пост-сборка `x86_64-w64-mingw32-strip --strip-unneeded`; `VST3_AUTO_MANIFEST FALSE`; `JUCE_DISPLAY_SPLASH_SCREEN=0`, `JUCE_REPORT_APP_USAGE=0`, `JUCE_WEB_BROWSER=0`, `JUCE_USE_CURL=0`.
+- Проверено: `Vespera.vst3` — `0` MinGW DLL (`libstdc++`, `libgcc_s`, `libwinpthread`), ровно 3 экспорта (`ExitDll`, `GetPluginFactory`, `InitDll`), debug/symtab-секции отсутствуют; `Vespera.exe` также без MinGW DLL.
+- Системный деплой: `C:\Program Files\Common Files\VST3\Vespera.vst3`; MD5 совпадает с `build_win/.../Vespera.vst3` (`64482f9b89c68233d39f3dab167c7094`), per-user дубль в `AppData\Local\Programs\Common\VST3\Vespera.vst3` отсутствует.
 
-## 4. Результаты числового CV-аудита Итерации 0 (без изменений)
+## 4. C++20 DSP-каркас и 48 параметров
 
-- `audit_iter_0.py`: **19 PASS / 0 FAIL**; форматы определены через `PIL.Image.open().format`.
-- `vespera_frame_v1.png`: 2048×2048 RGBA; непрозрачный bbox `x 365..1682, y 418..1633`; шумовой альфа-канал `43 447 px` (1.0359%).
-- 6 отверстий ручек: `WARMTH (514.5, 715.0) d62`, `CHAMBER (709.5, 715.0) d63`, `STRINGS (904.5, 715.0) d62`, `STRETCH (1142.0, 714.5) d63`, `SHEEN (1336.5, 714.5) d63`, `PEDAL (1532.0, 714.5) d62`.
-- `HARMONY`: гайка/безель `(507.5, 1024.5) d111.0`, внутреннее отверстие `d42.0`.
-- `VOICING`: отверстие `(1532.0, 1024.5) d62.0`; белые точки `PIANO (1536.38, 938.92)`, `CELLO (1482.22, 962.05)`, `ORGAN (1590.13, 962.32)`; описанная окружность центр `(1536.05, 1013.12)`, `R=74.20 px`, ошибка симметрии `0.22°`.
-- Футсвичи: `CHAMBER (702.5, 1449.0) d118.0`, `AETHER (1343.0, 1448.5) d118.0`; LED `CHAMBER_LED (703.0, 1289.0) d66.0`, `AETHER_LED (1344.5, 1289.0) d67.0`.
-- Эфы (маски `lum<22 & alpha>250`, closing 2): левая bbox `794..975 × 946..1326`, площадь `14 610 px`; правая `1071..1251 × 947..1324`, площадь `11 189 px`; зеркальный IoU `0.6857`; маски `fhole_left_mask.png`, `fhole_right_mask.png`.
-- `vespera_frame_glow.png`: `dx=+0.0103`, `dy=-0.0179`, `residual_px=0.0100`; внутри эф `+46.47`, вне `-1.79`, подписи `-1.78`; RGB-сдвиг `[+81.91, +42.54, +14.95]`; варианты `glow_v2..v4` внутри `+102.08 / +137.63 / +156.01`.
-- `background_v1.jpeg`: 2336×1752, `4:3`, верхняя 1/5 RGB `(15.31, 12.10, 7.88)`, яркость `11.76`.
-- Синтетический корпус `generate_test_inputs.py`: **36 PASS / 0 FAIL**, 7 WAV 48 kHz float32 в `data/test_inputs/` (gitignored), статистика `audio_eda_iter_0.json`; на момент Итерации 0 `user/gtr_audio/` была пуста (`EMPTY_READ_ONLY`).
+- `parameter_registry.h`: `enum class Param : uint8_t` (0..47), `constexpr std::array<ParamSpec, 48> kParamSpecs` с ID, Display Name, типом, диапазоном/опциями, default, `logarithmic` (7 осей: `CORE_STRETCH`, `ADV_STR_DECAY`, `ADV_STR_BRIGHTNESS`, `ADV_AETH_LOW_DECAY`, `ADV_AETH_AIR_FREQ`, `ADV_ML_ADAPT_SPEED`, `ADV_SUB_ANCHOR_HZ`), `choiceLabels`, точными строками реестра; `struct alignas(64) ParameterSnapshot { std::array<float,48> values; }` + `makeDefaultSnapshot()`.
+- `VesperaEngine` (`src/dsp/vespera_engine.*`): стерео/моно, `0` аллокаций/мьютексов/syscalls в `process`, `ScopedNoDenormals` (RAII MXCSR `FTZ+DAZ`), `0` JUCE-заголовков.
+- Hard-Bypass: при `CORE_CHAMBER_ON=false && CORE_AETHER_ON=false` выполняется `8 ms` complementary crossfade и побитовое `out[ch][n] == in[ch][n]`; `null-test` на 7 синтетических WAV и Kasper DI даёт `max_abs_diff == 0.0`.
+- Zero-Idle Hibernation: после `2.0 s` тишины (`|x| < 1e-6` на входе и выходе) `sleeping = true`, пропуск DSP; пробуждение за `0` сэмплов при `|x| >= 1e-6`.
+- Активный тракт `1B`: сглаженный `ADV_INPUT_TRIM` → конечная заглушка активных полюсов (`std::isfinite` санитайзер) → равномощный `SYS_MIX` (`cos/sin`) → `SYS_OUTPUT` (`-24..+12 dB`) → `SafetyLimiter` (колено `0.80`, потолок `-0.1 dBFS`, отключён в hard-bypass).
+- Lock-free атомарная телеметрия: `inputPeakDb`, `outputPeakDb`, `sleepTransitions`, `wakeTransitions`, `nonFiniteCount`, флаги `sleeping/bypassLatched` (`alignas(64)`).
+- APVTS: 48 параметров в `src/processor/parameter_layout.cpp` из `kParamSpecs` (log-skew через `setSkewForCentre(sqrt(min*max))`, choice-лейблы через `juce::String::fromUTF8`); `acceptsMidi() == true`; `processBlock` снимает `ParameterSnapshot` один раз за блок; состояние сохраняется через `APVTS ValueTree` XML.
 
-## 5. Мастер-RFC Итерации 1A (`iter_1a_dsp_rfc.md`)
+## 5. UI и CLI контракт `v0.1.0`
 
-- Документ `docs/iterations/iter_1a/iter_1a_dsp_rfc.md` сводит `RESEARCH_DSP.md` и `RESEARCH_ACOUSTIC.md` в контракт для Фаз `1B..4B`.
-- Закреплены 6 решений Архитектора:
-  1. `AETHER`: `Bass Ratio < 0.70`, `Treble Ratio > 1.15`; теплота низа — `CHAMBER + WARMTH` (`T2 ∈ [0.40, 0.65]`).
-  2. $A_0$ виолончели `82–104 Hz`; `ADV_FHOLE_AIR` `74–125 Hz`.
-  3. `WARMTH Stage 1` — 0-ms атака; `CHAMBER` (10–30 ms) и `STRINGS/Cello` (45–110 ms) — параллельные слои.
-  4. Регистровая маска `STRINGS`: в `C2–G2 (65–98 Hz)` терции/секунды/септимы подавляются `>= 12 dB`; `add9/m9/maj7` выше `A2 (110 Hz)`.
-  5. Точные tapers 6 `CORE_*` ручек и таблица всех 48 полей `ParameterSnapshot` (`std::array<float,48>`, `enum class Param : uint8_t`, log-skew флаги), побитово совпадающая с `PARAMETER_REGISTRY.md`; сквозной C++20-граф модулей `src/dsp/parameter_registry.h`, `vespera_engine.*`, `warmth_stage.h`, `chamber_stage.h`, `strings_stage.h`, `ml_harmony_brain.h`, `aether_stage.h`; черновой контракт 14 пресетов по 5 категориям.
-  6. UI-решения Итерации 0: бюджет `assets/ <= 6.0 MiB`; маска полости эф в `5A` по разности `glow_v4 - v1`; углы `VOICING` от центра отверстия `(1532.0, 1024.5)` в порядке `PIANO / CELLO / ORGAN`.
-- `AGENTS.md` и `docs/MANIFEST.md` синхронизированы: бюджет `assets/ <= 6.0 MiB`, `user/gtr_audio/`, контракт `Bass Ratio < 0.70` / `Treble Ratio > 1.15`.
+- `VesperaAudioProcessorEditor`: фиксированный `960×720` (`setConstrainer(nullptr); setResizable(false,false); setSize(960,720); jassert(!isResizable())`), палитра обсидиан `#151311`, орех `#261A13`, латунь `#C5A265`, слоновая кость `#E8DCC8`; вшитые шрифты `EBGaramond12-Bold`, `UISans-Regular`, `UISans-Bold`; все не-ASCII строки через `fromUTF8`/UTF-8 escape-последовательности (`utf8_source_audit == 0`), без таймеров (0% GUI CPU в покое).
+- `vespera_ui_snapshot --out <png>`: рендерит `docs/iterations/iter_1b/plots/ui_snapshot_1b.png` `960×720` и печатает JSON (`width`, `height`, `resizable=false`, `pixel_std=24.53`, `fonts`, `status_utf8`, `splash_screen=false`, `pass=true`).
+- `vespera_cli`: `--dump-params` (48 записей с точными строками реестра), `--in/--out [--param ID=VAL]` (PCM16/24/32/float32/mono/stereo → float32 WAV; для choice/bool принимаются и числовые, и текстовые метки), `--null-test`, `--silence-test`, `--rt-alloc-test`, `--multi-sr-test`, `--hibernation-test`, `--limiter-test`.
 
-## 6. Оффлайн-модуль «Искусственное ухо» (`vespera_eval.py`) и его валидация
+## 6. Валидация Итерации 1B и обновлённые метрики
 
-- `src/scripts/vespera_eval.py` — чистый `numpy/scipy/soundfile`, два домена:
-  - Домен A (ISO 3382-1): `schroeder_edc`, `iso3382_metrics` (EDT/T20/T30, EDT/T30, C80, Bass/Treble Ratio, IACC early/late), `mono_compat_1_3_oct`;
-  - Домен B: `sharpness_din` (DIN 45692:2009, стационарная модель Zwicker, 24 полосы Барка), `roughness_plomp_levelt`, `fluctuation_strength`, `tristimulus` (T1/T2/T3 + Odd/Even), `spectral_centroid`, `tail_sfm`, `hnr_db`, `audio_stats`, `chromatic_180_400_spread_db`, `sweep_snar_db`.
-- `src/scripts/validate_iter_1a.py` — **17 PASS / 0 FAIL**; артефакты `docs/iterations/iter_1a/plots/validation_iter_1a.json` и `plots/iter_1a_eval_calibration.png`:
-  - экспоненциальный IR `T60=4.0 s`: `EDT 4.0046 s`, `T30 3.9897 s`, `EDT/T30 1.0037`;
-  - стерео: `IACC_late` идентичный `1.0`, некоррелированный `0.0155`, моно-ошибка идентичного `< 0.01 dB`;
-  - Sharpness: синус 1 kHz `0.936 Acum`, шум 4–6 kHz `2.848 Acum` (отношение `3.042×`); Tail SFM синуса `1.9e-14`, белого шума `0.9487`;
-  - Roughness: `100+119 Hz` `0.1787 Asper` vs `100+200 Hz` `0.0285 Asper` (отношение `6.279×`);
-  - Тристимулус: `f0+2f0` → `T2=0.5`, `Odd/Even≈0`; `f0+3f0` → `Odd/Even` преобладают нечётные;
-  - `registry_48_parity`: 48/48 ID, 0 пропусков, 0 расхождений ID/типа/диапазона/default/skew;
-  - baseline-профили всех 7 синтетических WAV сохранены в `validation_iter_1a.json`.
+- `src/scripts/validate_iter_1b.py` → `docs/iterations/iter_1b/plots/validation_iter_1b.json`: **15 PASS / 0 FAIL**:
+  - `registry_cpp_vs_md_48`: 48/48 ID, 0 пропусков/расхождений (Display Name, тип, диапазон/опции, default, skew, log-флаги, choice labels), 7 log-осей;
+  - `rt_alloc_zero`: `0` аллокаций за 64 блока / 32768 сэмплов активного тракта;
+  - `null_test_bitexact`: `max_abs_diff = 0.0` на всех 7 синтетических WAV и `Kasper - 01 Demo.wav` (44.1 kHz, stereo isolation true);
+  - `silence_sweep_lt_minus120`: `worst_peak_db = -1000`, `max_abs_dc = 0`, `non_finite = 0`;
+  - `limiter_ceiling_ok`: вход `+12 dBFS` → выход `-0.1000 dBFS` (`<= -0.09`), `0` NaN/Inf;
+  - `multi_sr_25_25`: `25/25` комбинаций (`44.1/48/88.2/96/192 kHz` × `16/64/512/2048/4096`) конечны; `RTF @ 48k = 0.00054` (`<0.015`), `@ 96k = 0.00109` (`<0.030`);
+  - `hibernation_ge_3x`: `sleep_transitions = 1`, `wake_transitions = 1`, `speedup = 6.46×` (`>=3`), `zero_sample_wake = true`, `denormal_tail_cpu_ratio = 1.001` (`<1.05`);
+  - `ui_snapshot_960x720_nonblank`: `960×720`, `resizable=false`, PNG `960×720` (`std 24.52`), 3 шрифта, `splash_screen=false`;
+  - `utf8_source_audit_zero`, `dsp_isolation_no_juce`, `sse2_flags_no_avx2`, `no_modal_loops_in_vst3` — PASS;
+  - `windows_vst3_build` (0 MinGW DLL, 3 экспорта, stripped) и `windows_deploy_md5_no_duplicate` — PASS.
+- Итерация 1A после правок: `vespera_eval.mono_compat_1_3_oct` теперь возвращает `spectral_coloration_max_db`, `folddown_mean_db`, `uncorr_norm_max_db`, `side_to_mid_below_120hz_db` (и legacy-алиасы); `validate_iter_1a.py` — **17 PASS / 0 FAIL** (идентичный IR: coloration `0.0 dB`, fold-down `+6.0206 dB`; некоррелированный: coloration `1.338 dB`, fold-down `3.068 dB`).
+- EDA пользовательских DI (`docs/iterations/iter_0/plots/audio_eda_iter_0.json`, секция `customer_di_eda`, `status: ANALYSED`, 7 WAV Kasper 44.1 kHz/16-bit/stereo): длительности `29.6..216.0 s`; Peak `0.0 dBFS` у всех (клиппинг-риск в исходниках), RMS `-25.19..-17.64 dBFS`, Crest `17.64..25.19 dB`; `<65 Hz` `1.67..8.79%`, `180–400 Hz` `23.37..55.68%`; L/R корреляция `1.000000` у 6 файлов (`02 Tones`, `03 Triads`, `04 Scale`, `05–07 Doodle` — dual-mono) и `0.924880` у `01 Demo` (истинное стерео/обработка); `side_rms_db_rel_mid` сохранён.
 
 ## 7. Известные ограничения текущего состояния
 
-- Отсутствуют C++20/JUCE 7 исходники, CMake-сборка, `vespera_cli`, `vespera_ui_snapshot` и Windows VST3-артефакты — их создание начинается с Итерации `1B`.
-- В `user/gtr_audio/BaritoneGuitar_DI_Kasper/` присутствуют 7 пользовательских DI-записей (WAV 44.1 kHz 16-bit stereo, read-only, gitignored через `user/gtr_audio/*`); EDA/`validation_iter_1a.json` в Итерации 1A выполнены только на синтетическом корпусе, пользовательские DI не пересчитывались.
-- Психоакустические эталоны в `vespera_eval.py` — собственные реализации формул Zwicker/DIN 45692, Plomp–Levelt, Fluctuation Strength; `mosqito 1.2.1` проверен в `/tmp` (импортируется и считает на `numpy 2.0.2`), но в обязательный CI не включён.
-- `mono_compat_1_3_oct` использует нормировку `Mid=(L+R)/2` против RMS-эталона `sqrt((|L|^2+|R|^2)/2)`, чтобы идентичный стерео-IR давал строго `0 dB`; некоррелированные каналы дают потерю около `-3 dB` (плюс статистический разброс по полосам).
-- `tail_sfm` на узкополосном шуме `4–6 kHz` при анализе полной полосы `50–16000 Hz` мал из-за пустых бинов; гейт `>0.70` проверяется на широкополосном белом шуме.
+- Активные DSP-модули `WARMTH/CHAMBER/STRINGS/ML Harmony Brain/AETHER` в `1B` пока не реализованы: активный тракт проходит через unity-заглушку с санитайзером, поэтому `vespera_cli --in/--out` на дефолтных параметрах даёт тракт `Input Trim → Mix → Output → SafetyLimiter`.
+- `SafetyLimiter` меморилесс (без attack/release-огибающей), колено `0.80`, жёсткий потолок `-0.1 dBFS`; применяется также во время 8-мс перехода bypass, но не в защёлкнутом hard-bypass.
+- `mono_compat_1_3_oct` использует нормировку `Mid_sum=(L+R)` к `0.5*(P_L+P_R)`; для `L==R` `folddown_mean_db = +6.02 dB`, для ортогонального стерео `+3.01 dB`; остаточная окраска измеряется после вычитания среднего сдвига.
+- `user/gtr_audio/BaritoneGuitar_DI_Kasper/` содержит 7 пользовательских DI (read-only, gitignored); реальная EDA выполнена, но baseline/calibration `validation_iter_1a.json` по-прежнему построены на синтетике.
+- Пресеты, `AdvancedDrawer`, `Chroma Astrolabe`, `MidiCcRouter`, `AETHER`-хвост и все боевые DSP-инварианты (#4-#10 на реальных модулях) появятся в итерациях `2A..5B`.
+- `mosqito 1.2.1` не установлен в `.venv`; эталоны «Искусственного уха» — собственные реализации формул Zwicker/DIN 45692, Plomp–Levelt и Fluctuation Strength.

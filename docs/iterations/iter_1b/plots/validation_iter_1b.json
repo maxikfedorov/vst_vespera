@@ -1,0 +1,279 @@
+{
+  "iteration": "1B",
+  "generated_by": "src/scripts/validate_iter_1b.py",
+  "gates": [
+    {
+      "id": "linux_build_artifacts",
+      "pass": true,
+      "detail": {
+        "vespera_cli": true,
+        "vespera_ui_snapshot": true
+      }
+    },
+    {
+      "id": "registry_cpp_vs_md_48",
+      "pass": true,
+      "detail": {
+        "md_count": 48,
+        "cpp_count": 48,
+        "missing": [],
+        "extra": [],
+        "mismatches": [],
+        "log_skew_count": 7
+      }
+    },
+    {
+      "id": "rt_alloc_zero",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    {
+      "id": "null_test_bitexact",
+      "pass": true,
+      "detail": {
+        "cases": [
+          {
+            "file": "synth_baritone_E1_nofund_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_chord_change_Em_to_Fsharpmaj7_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_chord_rach_cm_add9_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_chromatic_Csharp1_to_E2_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_chromatic_cluster_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_pluck_impulse_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "synth_sine_sweep_100_18k_48k.wav",
+            "sample_rate": 48000,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          },
+          {
+            "file": "Kasper - Baritone guitar samples - 01 Demo.wav",
+            "sample_rate": 44100,
+            "max_abs_diff": 0,
+            "stereo_isolation": true,
+            "pass": true
+          }
+        ],
+        "synthetic": 7,
+        "kasper_di": 1
+      }
+    },
+    {
+      "id": "silence_sweep_lt_minus120",
+      "pass": true,
+      "detail": {
+        "mode": "silence-test",
+        "worst_peak_db": -1000,
+        "max_abs_dc": 0,
+        "dc_offset": 0,
+        "peak_db": -1000,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    {
+      "id": "limiter_ceiling_ok",
+      "pass": true,
+      "detail": {
+        "mode": "limiter-test",
+        "input_peak_dbfs": 12,
+        "output_peak_dbfs": -0.0999998934,
+        "output_peak_db": -0.0999998934,
+        "peak_db": -0.0999998934,
+        "ceiling_dbfs": -0.1,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    {
+      "id": "multi_sr_25_25",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.000546726939,
+        "rtf_96k": 0.0010922755,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "pass": true
+      }
+    },
+    {
+      "id": "hibernation_ge_3x",
+      "pass": true,
+      "detail": {
+        "mode": "hibernation-test",
+        "sleeping": true,
+        "sleep_transitions": 1,
+        "wake_transitions": 1,
+        "active_seconds": 0.000922756,
+        "sleep_seconds_per_run": 0.00015327454,
+        "speedup": 6.0202823,
+        "woke": true,
+        "zero_sample_wake": true,
+        "denormal_tail_cpu_ratio": 1.0007051,
+        "denormal_tail_ok": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    {
+      "id": "ui_snapshot_960x720_nonblank",
+      "pass": true,
+      "detail": {
+        "tool": "vespera_ui_snapshot",
+        "mode": "snapshot",
+        "width": 960,
+        "height": 720,
+        "resizable": false,
+        "pixel_mean": 30.141858,
+        "pixel_std": 24.531629,
+        "min_luminance": 13.6338,
+        "max_luminance": 221.107202,
+        "title": "VESPERA",
+        "status_utf8": "VESPERA v0.1.0 · 48 APVTS · Stereo",
+        "fonts": [
+          "EBGaramond12-Bold",
+          "UISans-Regular",
+          "UISans-Bold"
+        ],
+        "splash_screen": false,
+        "pass": true,
+        "png": "docs/iterations/iter_1b/plots/ui_snapshot_1b.png",
+        "png_bytes": 52337,
+        "png_format": "PNG",
+        "png_size": [
+          960,
+          720
+        ],
+        "png_luma_std": 24.5183115123617
+      }
+    },
+    {
+      "id": "utf8_source_audit_zero",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "dsp_isolation_no_juce",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    {
+      "id": "sse2_flags_no_avx2",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "cmake": {
+          "forbidden_found": []
+        },
+        "toolchain": {
+          "forbidden_found": []
+        }
+      }
+    },
+    {
+      "id": "no_modal_loops_in_vst3",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_occurrences": 1,
+        "cmake_in_snapshot_only": true
+      }
+    },
+    {
+      "id": "windows_vst3_build",
+      "pass": true,
+      "detail": {
+        "vst3": "build_win/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "vst3_bytes": 6713834,
+        "vst3_md5": "64482f9b89c68233d39f3dab167c7094",
+        "standalone_bytes": 7919192,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": []
+      }
+    },
+    {
+      "id": "windows_deploy_md5_no_duplicate",
+      "pass": true,
+      "detail": {
+        "src_md5": "64482f9b89c68233d39f3dab167c7094",
+        "dest_md5": "64482f9b89c68233d39f3dab167c7094",
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "per_user_duplicate_exists": false
+      }
+    }
+  ],
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15,
+    "all_pass": true
+  }
+}

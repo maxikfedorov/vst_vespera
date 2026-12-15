@@ -279,44 +279,72 @@ def mono_compat_1_3_oct(l: np.ndarray, r: np.ndarray, sr: int) -> dict[str, Any]
         l = l[:, 0]
     if r.ndim > 1:
         r = r[:, 0]
-    # Соглашение о нормировке: Mid = (L+R)/2 сравнивается с RMS-эталоном
-    # sqrt((|L|^2+|R|^2)/2). Для L == R отклонение строго 0 дБ; для полностью
-    # некоррелированных каналов fold-down даёт -3 дБ (физическая потеря мощности).
-    mid = (l + r) / 2.0
-    side = (l - r) / 2.0
+    # Спектральная совместимость без ложного -3.01 dB на ортогональном FDN:
+    #   * Mid_sum = (L + R) сравнивается с мощностным эталоном 0.5*(P_L + P_R);
+    #   * folddown_mean_db — широкополосный средний сдвиг fold-down (для L==R +6.02 dB,
+    #     для некоррелированных каналов +3.01 dB);
+    #   * spectral_coloration_max_db = max_k |D_k - folddown_mean_db| — остаточная
+    #     спектральная окраска после вычитания этого среднего сдвига (порог < 1.5 dB);
+    #   * uncorr_norm_max_db = max_k |D_k - 3.0103| — вариант по (L+R)/sqrt(2),
+    #     нормированный к теоретическому +3.01 dB некоррелированного fold-down;
+    #   * side_to_mid_below_120hz_db — Side/Mid ниже 120 Hz (порог <= -40 dB).
+    mid_sum = l + r
+    mid_fold = 0.5 * (l + r)
+    side_fold = 0.5 * (l - r)
 
-    nperseg = min(8192, max(256, _next_pow2(len(mid)) // 2))
-    f, pm = signal.welch(mid, fs=sr, nperseg=nperseg, noverlap=nperseg // 2)
+    nperseg = min(8192, max(256, _next_pow2(len(mid_sum)) // 2))
+    f, pm = signal.welch(mid_sum, fs=sr, nperseg=nperseg, noverlap=nperseg // 2)
     _, pl = signal.welch(l, fs=sr, nperseg=nperseg, noverlap=nperseg // 2)
     _, pr_ch = signal.welch(r, fs=sr, nperseg=nperseg, noverlap=nperseg // 2)
-    pr = 0.5 * (pl + pr_ch)  # power-preserving RMS reference: (|L|^2+|R|^2)/2
+    pr = 0.5 * (pl + pr_ch)  # power-preserving reference: (|L|^2+|R|^2)/2
 
     centers = [c for c in THIRD_OCTAVE_CENTERS if c < sr * 0.45]
-    deviations = []
-    per_band = {}
+    deviations_raw = []
+    per_band_raw = {}
     for fc in centers:
         lo, hi = fc / (2 ** (1 / 6)), fc * (2 ** (1 / 6))
         mask = (f >= lo) & (f <= hi)
         if mask.sum() == 0:
             continue
-        em = float(np.trapezoid(pm[mask], f[mask]))
-        er = float(np.trapezoid(pr[mask], f[mask]))
+        # Сумма бинов PSD (не trapezoid): полосы 25/40 Гц могут содержать 1 бин.
+        em = float(np.sum(pm[mask]))
+        er = float(np.sum(pr[mask]))
         dev = float(10.0 * math.log10((em + EPS) / (er + EPS)))
-        deviations.append(dev)
-        per_band[str(fc)] = dev
+        deviations_raw.append(dev)
+        per_band_raw[str(fc)] = dev
+
+    # Широкополосный средний fold-down сдвиг по всей полосе анализа
+    analysis_mask = (f >= centers[0] / (2 ** (1 / 6))) & (f <= centers[-1] * (2 ** (1 / 6)))
+    e_mid_total = float(np.sum(pm[analysis_mask]))
+    e_ref_total = float(np.sum(pr[analysis_mask]))
+    folddown_mean_db = float(10.0 * math.log10((e_mid_total + EPS) / (e_ref_total + EPS)))
+    coloration_band = {k: float(v - folddown_mean_db) for k, v in per_band_raw.items()}
+    uncorr_norm_band = {k: float(v - 3.010299956639812) for k, v in per_band_raw.items()}
+    spectral_coloration_max_db = (
+        float(np.max(np.abs(list(coloration_band.values())))) if coloration_band else 0.0
+    )
+    uncorr_norm_max_db = (
+        float(np.max(np.abs(list(uncorr_norm_band.values())))) if uncorr_norm_band else 0.0
+    )
 
     # Side относительно Mid ниже 120 Hz
     sos_lp = signal.butter(4, 120.0 / (sr / 2.0), btype="lowpass", output="sos")
-    mid_lp = signal.sosfilt(sos_lp, mid)
-    side_lp = signal.sosfilt(sos_lp, side)
+    mid_lp = signal.sosfilt(sos_lp, mid_fold)
+    side_lp = signal.sosfilt(sos_lp, side_fold)
     mid_rms = math.sqrt(float(np.mean(mid_lp ** 2)))
     side_rms = math.sqrt(float(np.mean(side_lp ** 2)))
-    side_below_120_db = float(20.0 * math.log10((side_rms + EPS) / (mid_rms + EPS)))
+    side_to_mid_below_120_db = float(20.0 * math.log10((side_rms + EPS) / (mid_rms + EPS)))
 
     return {
-        "max_abs_deviation_db": float(np.max(np.abs(deviations))) if deviations else 0.0,
-        "per_band_db": per_band,
-        "side_below_120hz_db": side_below_120_db,
+        "spectral_coloration_max_db": spectral_coloration_max_db,
+        "max_abs_deviation_db": spectral_coloration_max_db,  # legacy alias
+        "folddown_mean_db": folddown_mean_db,
+        "uncorr_norm_max_db": uncorr_norm_max_db,
+        "per_band_db": per_band_raw,
+        "coloration_band_db": coloration_band,
+        "uncorr_norm_band_db": uncorr_norm_band,
+        "side_to_mid_below_120hz_db": side_to_mid_below_120_db,
+        "side_below_120hz_db": side_to_mid_below_120_db,  # legacy alias
     }
 
 

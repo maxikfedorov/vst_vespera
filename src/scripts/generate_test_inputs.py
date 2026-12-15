@@ -344,6 +344,27 @@ def analyze_di_file(path: Path) -> dict:
     f, p = signal.welch(mono, fs=sr, nperseg=min(16384, len(mono)))
     frac_lt65 = band_fraction(f, p, 0.0, 65.0)
     frac_180_400 = band_fraction(f, p, 180.0, 400.0)
+    # Stereo analysis: L/R correlation, dual-mono detection, side energy.
+    lr_corr = None
+    lr_max_abs_diff = None
+    side_rms_db_rel_mid = None
+    dual_mono = None
+    if x.shape[1] >= 2:
+        lch = x[:, 0]
+        rch = x[:, 1]
+        lr_max_abs_diff = float(np.max(np.abs(lch - rch)))
+        el = float(np.sum(lch ** 2))
+        er = float(np.sum(rch ** 2))
+        if el > 1e-20 and er > 1e-20:
+            lr_corr = float(np.sum(lch * rch) / math.sqrt(el * er))
+        else:
+            lr_corr = 0.0
+        mid = 0.5 * (lch + rch)
+        side = 0.5 * (lch - rch)
+        mid_rms = math.sqrt(float(np.mean(mid ** 2)))
+        side_rms = math.sqrt(float(np.mean(side ** 2)))
+        side_rms_db_rel_mid = db(side_rms / max(mid_rms, 1e-12))
+        dual_mono = bool(lr_max_abs_diff <= 1e-6 or (lr_corr is not None and lr_corr >= 0.9999))
     # fundamental weakness estimate: strongest low peak vs autocorrelation f0
     weakness_db = None
     try:
@@ -374,6 +395,11 @@ def analyze_di_file(path: Path) -> dict:
         "crest_db": round(crest, 2),
         "energy_below_65hz_pct": round(frac_lt65 * 100.0, 3),
         "energy_180_400hz_pct": round(frac_180_400 * 100.0, 2),
+        "lr_correlation": None if lr_corr is None else round(lr_corr, 6),
+        "lr_max_abs_diff": None if lr_max_abs_diff is None else round(lr_max_abs_diff, 8),
+        "side_rms_db_rel_mid": None if side_rms_db_rel_mid is None else round(side_rms_db_rel_mid, 3),
+        "dual_mono": dual_mono,
+        "stereo_layout": None if dual_mono is None else ("dual_mono" if dual_mono else "true_stereo"),
         "fundamental_weakness_db": None if weakness_db is None else round(weakness_db, 2),
         "clipped_samples": int((np.abs(x) >= 0.999).sum()),
     }
@@ -413,6 +439,39 @@ def audit_customer_di() -> dict:
 # main
 # --------------------------------------------------------------------------- #
 def main() -> None:
+    import sys
+    di_only = "--di-only" in sys.argv[1:]
+
+    if di_only:
+        existing = json.loads(EDA_JSON.read_text(encoding="utf-8")) if EDA_JSON.exists() else None
+        di_eda = audit_customer_di()
+        if existing is not None:
+            existing["customer_di_eda"] = di_eda
+            EDA_JSON.write_text(json.dumps(existing, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(json.dumps({
+                "mode": "di-only",
+                "eda_json": str(EDA_JSON.relative_to(ROOT)),
+                "customer_di_eda": {
+                    "status": di_eda["status"],
+                    "file_count": di_eda["file_count"],
+                    "files": [
+                        {
+                            "filename": f.get("filename"),
+                            "duration_s": f.get("duration_s"),
+                            "peak_dbfs": f.get("peak_dbfs"),
+                            "rms_dbfs": f.get("rms_dbfs"),
+                            "crest_db": f.get("crest_db"),
+                            "energy_below_65hz_pct": f.get("energy_below_65hz_pct"),
+                            "energy_180_400hz_pct": f.get("energy_180_400hz_pct"),
+                            "lr_correlation": f.get("lr_correlation"),
+                            "dual_mono": f.get("dual_mono"),
+                        }
+                        for f in di_eda.get("files", [])
+                    ],
+                },
+            }, ensure_ascii=False, indent=2))
+        return
+
     generators = [
         ("synth_baritone_E1_nofund_48k.wav", make_baritone_e1_nofund, "mono"),
         ("synth_chromatic_Csharp1_to_E2_48k.wav", make_chromatic_csharp1_to_e2, "mono"),

@@ -143,21 +143,28 @@ def main() -> int:
     mono_same = ve.mono_compat_1_3_oct(ir4, ir4, SR)
     calibration["stereo_identical"] = {
         "iacc_late": iso_exp["iacc_late"],
-        "mono_compat_max_abs_db": mono_same["max_abs_deviation_db"],
+        "spectral_coloration_max_db": mono_same["spectral_coloration_max_db"],
+        "folddown_mean_db": mono_same["folddown_mean_db"],
+        "uncorr_norm_max_db": mono_same["uncorr_norm_max_db"],
+        "side_to_mid_below_120hz_db": mono_same["side_to_mid_below_120hz_db"],
         "side_below_120hz_db": mono_same["side_below_120hz_db"],
     }
     gate("stereo_identical_iacc_late_gt_0.99", iso_exp["iacc_late"] > 0.99,
          round(iso_exp["iacc_late"], 5), "identical L==R")
     gate("stereo_identical_mono_compat_lt_0.01db",
-         mono_same["max_abs_deviation_db"] < 0.01,
-         round(mono_same["max_abs_deviation_db"], 6), "max 1/3-oct deviation")
+         mono_same["spectral_coloration_max_db"] < 0.01,
+         round(mono_same["spectral_coloration_max_db"], 6), "max 1/3-oct coloration")
 
     ir4_r = make_exp_ir(SR, 4.0, 6.0, np.random.default_rng(SEED + 1))
     iso_uncorr = ve.iso3382_metrics(ir4, ir4_r, SR)
+    mono_uncorr = ve.mono_compat_1_3_oct(ir4, ir4_r, SR)
     calibration["stereo_uncorrelated"] = {
         "iacc_late": iso_uncorr["iacc_late"],
         "iacc_early": iso_uncorr["iacc_early"],
-        "mono_compat_max_abs_db": ve.mono_compat_1_3_oct(ir4, ir4_r, SR)["max_abs_deviation_db"],
+        "spectral_coloration_max_db": mono_uncorr["spectral_coloration_max_db"],
+        "folddown_mean_db": mono_uncorr["folddown_mean_db"],
+        "uncorr_norm_max_db": mono_uncorr["uncorr_norm_max_db"],
+        "side_to_mid_below_120hz_db": mono_uncorr["side_to_mid_below_120hz_db"],
     }
     gate("stereo_uncorrelated_iacc_late_lt_0.25", iso_uncorr["iacc_late"] < 0.25,
          round(iso_uncorr["iacc_late"], 5), "independent noise tails")

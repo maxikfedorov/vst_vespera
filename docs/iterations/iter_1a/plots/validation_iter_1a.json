@@ -1,8 +1,8 @@
 {
   "iteration": "1A",
   "module": "src/scripts/vespera_eval.py",
-  "module_sha256": "39ab9358379ca08e1b816822f6626ab2f1fbd4b6e9bf15127af8d5d887b685c2",
-  "rfc_sha256": "d8b6663780439ccbbac25978aaabc5b66f738c52b0cf2fadeea0b31d23034974",
+  "module_sha256": "aa107ee49266c4f3639034d6555c6514ff568b9fae6bb46a18f813562fdb31cd",
+  "rfc_sha256": "4b920678cf15fe897419ad770c2649ce9a9310d8b064d3e95717dd8d7d5d9a07",
   "mosqito_probe": {
     "version_tested": "1.2.1",
     "numpy": "2.0.2",
@@ -33,13 +33,19 @@
     },
     "stereo_identical": {
       "iacc_late": 0.9999999999999998,
-      "mono_compat_max_abs_db": 0.0,
+      "spectral_coloration_max_db": 0.0,
+      "folddown_mean_db": 6.020599913279624,
+      "uncorr_norm_max_db": 3.010299956639812,
+      "side_to_mid_below_120hz_db": -563.6904556547034,
       "side_below_120hz_db": -563.6904556547034
     },
     "stereo_uncorrelated": {
       "iacc_late": 0.015484714936628945,
       "iacc_early": 0.03471992534108233,
-      "mono_compat_max_abs_db": 3.8802464696954697
+      "spectral_coloration_max_db": 1.3380223867904464,
+      "folddown_mean_db": 3.067632632710578,
+      "uncorr_norm_max_db": 1.3953550628612121,
+      "side_to_mid_below_120hz_db": -0.2499098568600086
     },
     "sharpness_and_sfm": {
       "sharpness_sine_1k_acum": 0.9361584661794192,
@@ -596,7 +602,7 @@
     "stereo_identical_mono_compat_lt_0.01db": {
       "status": "PASS",
       "value": 0.0,
-      "detail": "max 1/3-oct deviation"
+      "detail": "max 1/3-oct coloration"
     },
     "stereo_uncorrelated_iacc_late_lt_0.25": {
       "status": "PASS",
