@@ -40,6 +40,7 @@ data/test_inputs/*.wav
 user/media/
 user/pedal/*
 user/references/*
+user/gtr_audio/*
 user/**/*.wav
 user/**/*.flac
 user/**/*.aiff

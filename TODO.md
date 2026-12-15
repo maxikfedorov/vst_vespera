@@ -1,10 +1,9 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 0. Боевой C++/JUCE начинается с `1A`/`1B`.
+Открытые задачи после завершения Итерации 1A (Мастер-RFC + «Искусственное ухо»). Боевой C++/JUCE начинается с `1B`.
 
-## Итерация 1A / 1B — DSP RFC + каркас C++20 / JUCE 7
+## Итерация 1B — каркас C++20 / JUCE 7
 
-- [ ] **1A:** C++20 RFC полного тракта VESPERA (диаграмма сигналов, порядок модулей, lock-free обмен с UI, план `vespera_dsp` без JUCE).
 - [ ] **1B:** каркас CMake (`vespera_dsp` статическая библиотека, `Vespera_VST3`, `Vespera_Standalone`, `vespera_cli`, `vespera_ui_snapshot`), JUCE 7.0.12, строго SSE2 (`-mfpmath=sse -msse2`), `ScopedNoDenormals` в `processBlock`.
 - [ ] **1B:** заморозка 48 APVTS-параметров строго по `docs/PARAMETER_REGISTRY.md`, Stereo/Mono-движок, Hard-Bypass за 8 ms (`Null Test == 0.0`) и `Silence Sweep < -120 dBFS`.
 - [ ] **1B:** `vespera_cli` (оффлайн-рендер WAV) и `vespera_ui_snapshot` (headless PNG-снимки), первый Windows x64 SSE2 VST3 (`0` MinGW DLL, 3 экспорта `GetPluginFactory/InitDll/ExitDll`, `stripped`).
@@ -31,9 +30,10 @@
 
 ## Итерация 5A / 5B — Боевой UI JUCE 7
 
-- [ ] **5A:** миграция `vespera_frame_v1`, `vespera_frame_glow` (и вариантов v2..v4), `background_v1`, спрайтов ручек/тумблеров/футсвичей в `assets/` (`<= 5.0 MiB`), `SpriteMipCache` синхронно до первого `paint()`.
-- [ ] **5A:** реактивный ореховый корпус: кроссфейд `frame_v1 ↔ glow` + emissive bloom, процедурные вибрирующие золотые струны строго внутри масок эф (`fhole_left/right_mask.png`, JSON-контуры), ambient underglow, медово-янтарный/жемчужно-шампанский LEDs.
-- [ ] **5A:** `TopSystemBar 960×48` (`#151311`), 6 ручек, `HARMONY` RAW/ADAPT/LOCK, `VOICING` PIANO/CELLO/ORGAN (3 точки дуги), 2 футсвича, `AdvancedDrawer` (5 вкладок, 36 контролов + 5 полотен Рембрандта/Серебряного века), живая 12-нотная `Chroma Astrolabe`, `AboutOverlay`, RT-safe `MidiCcRouter`, 15 пресетов, масштаб 85–150%, фиксированное окно.
+- [ ] **5A:** миграция `vespera_frame_v1`, `vespera_frame_glow` (и вариантов v2..v4), `background_v1`, спрайтов ручек/тумблеров/футсвичей в `assets/` (`<= 6.0 MiB`), `SpriteMipCache` синхронно до первого `paint()`.
+- [ ] **5A:** нормализация/унификация 2 негорящих линз LED под 5-ступенчатый full-plate кроссфейд `v1` + `glow..glow_v4`.
+- [ ] **5A:** реактивный ореховый корпус: кроссфейд `frame_v1 ↔ glow` + emissive bloom, процедурные вибрирующие золотые струны строго внутри маски полости эф, построенной по разности `glow_v4 - v1` (плюс сохранённые JSON-контуры), а не по `lum < 22`; ambient underglow, медово-янтарный/жемчужно-шампанский LEDs.
+- [ ] **5A:** `TopSystemBar 960×48` (`#151311`), 6 ручек, `HARMONY` RAW/ADAPT/LOCK, `VOICING` PIANO/CELLO/ORGAN: углы секторов считать от центра отверстия `(1532.0, 1024.5)` в порядке `PIANO (левый) / CELLO (центр) / ORGAN (правый)`, активные зоны привязать к контуру арта; 2 футсвича, `AdvancedDrawer` (5 вкладок, 36 контролов + 5 полотен Рембрандта/Серебряного века), живая 12-нотная `Chroma Astrolabe`, `AboutOverlay`, RT-safe `MidiCcRouter`, 15 пресетов, масштаб 85–150%, фиксированное окно.
 - [ ] **5B:** `utf8_source_audit == 0`, Legibility/Padding/Contrast audit, живая реактивность и 0% GUI CPU в покое, боевая сборка Windows VST3 + системный деплой `Vespera.vst3`.
 
 ## Итерация 6 — Медиа-витрина и релиз v1.0.0

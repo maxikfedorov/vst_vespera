@@ -41,6 +41,8 @@
 10. **Smart Piano Damper:** смена `Em → F#maj7` при `STRETCH = 10 s` → спад старого хвоста `>= 20 dB` за `180 ms`, `0` щелчков.
 11. **Моно-совместимость & Multi-SR:** отклонение `(L+R)/sqrt(2)` по 1/3-октавным полосам `< 1.5 dB`, Side `< -40 dB` ниже `120 Hz`; инвариантность на `44.1 / 48 / 88.2 / 96 / 192 kHz` × `16..4096` сэмплов (`< 5%` / `< 1.0 dB`).
 
+**Акустический контракт `AETHER` (Мастер-RFC 1A):** инвертированный `T60(f)` требует **`Bass Ratio < 0.70`**, **`Treble Ratio > 1.15`** (теплоту низа обеспечивают `CHAMBER + WARMTH`, Тристимулус $T_2 \in [0.40, 0.65]$); $A_0$ виолончели `82–104 Hz`; прямой тракт `WARMTH Stage 1` — 0 ms задержки. Пользовательские DI для EDA и обучения ML берутся из `user/gtr_audio/` (строго read-only; при отсутствии файлов — только синтетика).
+
 ---
 
 ## 4. UI-инварианты JUCE 7 (стандарт FEDOROV)
@@ -48,4 +50,4 @@
 - Все спрайты декодируются синхронно в `SpriteMipCache` до первого `paint()`; перед каждым `drawImage*` — `ScopedSaveState` + `Colours::white` + `setOpacity(1.0f)` + `highResamplingQuality`.
 - Все не-ASCII строки (`·`, `—`, `→`, `×`, `…`, `°`) — строго через `juce::String::fromUTF8(...)`; `utf8_source_audit == 0`.
 - `addAndMakeVisible()` всегда до `setVisible(isActive)`; `TooltipWindow` с `setOpaque(false)` без дублирования с `KnobReadoutOverlay`.
-- `0%` GUI CPU в тишине/покое (все 60 FPS таймеры останавливаются); бюджет `assets/ <= 5.0 MiB`.
+- `0%` GUI CPU в тишине/покое (все 60 FPS таймеры останавливаются); бюджет `assets/ <= 6.0 MiB` (5-ступенчатый full-plate кроссфейд `v1` + `glow..glow_v4` с унификацией 2 негорящих линз LED).

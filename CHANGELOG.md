@@ -5,6 +5,21 @@
 
 ## [Unreleased]
 
+### Added — Итерация 1A (Фаза A, без боевого C++)
+
+- Написан Мастер-RFC `docs/iterations/iter_1a/iter_1a_dsp_rfc.md`, устраняющий противоречия `RESEARCH_DSP.md` и `RESEARCH_ACOUSTIC.md` и фиксирующий 6 решений Архитектора:
+  - `AETHER`: `Bass Ratio < 0.70`, `Treble Ratio > 1.15` (теплота низа — `CHAMBER + WARMTH`, `T2 ∈ [0.40, 0.65]`);
+  - $A_0$ виолончели `82–104 Hz`; 0-ms атака `WARMTH Stage 1` и параллельные слои `CHAMBER`/`STRINGS`;
+  - регистровая маска Барка в `STRINGS`: в `C2–G2 (65–98 Hz)` терции/секунды/септимы подавляются `>= 12 dB`, надстройки раскрываются выше `A2 (110 Hz)`;
+  - точные Weber–Fechner tapers 6 `CORE_*` ручек, таблица всех 48 полей `ParameterSnapshot` (`std::array<float,48>`, `enum class Param : uint8_t`, log-skew флаги), сквозной C++20-граф модулей `src/dsp/*` для `1B..4B` и черновой контракт 14 заводских пресетов по 5 категориям;
+  - UI-фиксы Итерации 0: бюджет `assets/ <= 6.0 MiB`, маска эф по `glow_v4 - v1`, углы `VOICING` от центра отверстия `(1532.0, 1024.5)` в порядке `PIANO/CELLO/ORGAN`.
+- Создан оффлайн-модуль «Искусственное ухо» `src/scripts/vespera_eval.py` (чистый `numpy/scipy/soundfile`):
+  - Домен A (ISO 3382-1): `schroeder_edc`, `iso3382_metrics` (EDT/T20/T30, EDT/T30, C80, Bass/Treble Ratio, IACC early/late), `mono_compat_1_3_oct`;
+  - Домен B: `sharpness_din` (DIN 45692:2009, стационарная модель Zwicker), `roughness_plomp_levelt`, `fluctuation_strength`, `tristimulus` + Odd/Even, `spectral_centroid`, `tail_sfm`, `hnr_db`, `audio_stats`, `chromatic_180_400_spread_db`, `sweep_snar_db`.
+- Проверена совместимость `mosqito 1.2.1` с `numpy 2.0.2` в изолированном `/tmp`-каталоге (импортируется и считает); в обязательный CI не включён, `.venv` не изменялся.
+- Создан и прогнан `src/scripts/validate_iter_1a.py`: **17 PASS / 0 FAIL**; артефакты `docs/iterations/iter_1a/plots/validation_iter_1a.json`, `iter_1a_eval_calibration.png`; калибровка на экспоненциальном IR `T60=4.0 s` (`EDT 4.0046`, `T30 3.9897`, отношение `1.0037`), стерео-IACC/моно, Sharpness `×3.042`, Roughness `×6.279`, Тристимулус чёт/нечет, `registry_48_parity` (48/48, 0 расхождений) и baseline всех 7 синтетических WAV.
+- Синхронизированы `AGENTS.md` и `docs/MANIFEST.md` (бюджет `assets/ <= 6.0 MiB`, `user/gtr_audio/`, контракт `Bass Ratio < 0.70` / `Treble Ratio > 1.15`), `docs/SPEC.md` (As-Is, 7 разделов, 81 строка), `TODO.md` (удалён `1A`, добавлены UI-фиксы в `5A`), `CHANGELOG.md`, отчёт `docs/iterations/iter_1a/iter_1a_report.md`.
+
 ### Added — Итерация 0
 
 - Инициализирован Git-репозиторий VESPERA на ветке `main`; добавлен `.gitignore` для `external/`, `build_*/`, `dist/`, `.venv/`, `.temp/`, `data/iter_*/`, `data/test_inputs/*.wav`, `user/media/`, `user/pedal/*` и всех аудиофайлов внутри `user/`.
