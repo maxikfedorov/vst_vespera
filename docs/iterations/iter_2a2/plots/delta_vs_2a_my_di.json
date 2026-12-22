@@ -1,0 +1,352 @@
+{
+  "iteration": "2A2",
+  "purpose": "old 2A prototype (git 89691b8) vs recalibrated 2A2 on identical my_di excerpts (16 s, peak -6 dBFS)",
+  "tracks": {
+    "G1_20_rach": {
+      "dry": {
+        "sharpness_acum": 0.5105,
+        "spectral_centroid_hz": 376.57,
+        "roughness_asper": 0.3225,
+        "T2": 0.1301,
+        "band_180_400": 0.4328
+      },
+      "presets": {
+        "P1_Concert_Grand": {
+          "2a": {
+            "sharpness_acum": 0.4717,
+            "spectral_centroid_hz": 364.27,
+            "roughness_asper": 0.3402,
+            "T2": 0.1164,
+            "band_180_400": 0.4705,
+            "side_to_mid_db": -36.0
+          },
+          "2a2": {
+            "sharpness_acum": 0.5011,
+            "spectral_centroid_hz": 375.58,
+            "roughness_asper": 0.3225,
+            "T2": 0.1222,
+            "band_180_400": 0.4157,
+            "side_to_mid_db": -37.02
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0294,
+            "spectral_centroid_hz": 11.31,
+            "roughness_asper": -0.0177,
+            "T2": 0.0058,
+            "band_180_400": -0.0548,
+            "side_to_mid_db": -1.02
+          }
+        },
+        "P3_Solo_Cello": {
+          "2a": {
+            "sharpness_acum": 0.503,
+            "spectral_centroid_hz": 381.42,
+            "roughness_asper": 0.3566,
+            "T2": 0.1218,
+            "band_180_400": 0.4632,
+            "side_to_mid_db": -36.94
+          },
+          "2a2": {
+            "sharpness_acum": 0.5351,
+            "spectral_centroid_hz": 401.22,
+            "roughness_asper": 0.3358,
+            "T2": 0.1296,
+            "band_180_400": 0.4131,
+            "side_to_mid_db": -34.36
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0321,
+            "spectral_centroid_hz": 19.8,
+            "roughness_asper": -0.0208,
+            "T2": 0.0078,
+            "band_180_400": -0.0501,
+            "side_to_mid_db": 2.58
+          }
+        },
+        "P5_Cathedral_Organ": {
+          "2a": {
+            "sharpness_acum": 0.5389,
+            "spectral_centroid_hz": 417.32,
+            "roughness_asper": 0.3482,
+            "T2": 0.1139,
+            "band_180_400": 0.4696,
+            "side_to_mid_db": -30.45
+          },
+          "2a2": {
+            "sharpness_acum": 0.5454,
+            "spectral_centroid_hz": 415.21,
+            "roughness_asper": 0.3374,
+            "T2": 0.118,
+            "band_180_400": 0.4318,
+            "side_to_mid_db": -31.6
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0065,
+            "spectral_centroid_hz": -2.11,
+            "roughness_asper": -0.0108,
+            "T2": 0.0041,
+            "band_180_400": -0.0378,
+            "side_to_mid_db": -1.15
+          }
+        },
+        "P6_Monolith_Bloom": {
+          "2a": {
+            "sharpness_acum": 0.4999,
+            "spectral_centroid_hz": 392.15,
+            "roughness_asper": 0.3472,
+            "T2": 0.118,
+            "band_180_400": 0.4435,
+            "side_to_mid_db": -30.44
+          },
+          "2a2": {
+            "sharpness_acum": 0.5302,
+            "spectral_centroid_hz": 415.01,
+            "roughness_asper": 0.3096,
+            "T2": 0.1223,
+            "band_180_400": 0.3888,
+            "side_to_mid_db": -27.11
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0303,
+            "spectral_centroid_hz": 22.86,
+            "roughness_asper": -0.0376,
+            "T2": 0.0043,
+            "band_180_400": -0.0547,
+            "side_to_mid_db": 3.33
+          }
+        }
+      }
+    },
+    "G2_18_legnani_fp_bridge": {
+      "dry": {
+        "sharpness_acum": 0.4735,
+        "spectral_centroid_hz": 311.33,
+        "roughness_asper": 0.1666,
+        "T2": 0.4463,
+        "band_180_400": 0.4812
+      },
+      "presets": {
+        "P1_Concert_Grand": {
+          "2a": {
+            "sharpness_acum": 0.4297,
+            "spectral_centroid_hz": 286.42,
+            "roughness_asper": 0.2041,
+            "T2": 0.5284,
+            "band_180_400": 0.6095,
+            "side_to_mid_db": -38.71
+          },
+          "2a2": {
+            "sharpness_acum": 0.4624,
+            "spectral_centroid_hz": 297.71,
+            "roughness_asper": 0.1872,
+            "T2": 0.4756,
+            "band_180_400": 0.5558,
+            "side_to_mid_db": -40.04
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0327,
+            "spectral_centroid_hz": 11.29,
+            "roughness_asper": -0.0169,
+            "T2": -0.0528,
+            "band_180_400": -0.0537,
+            "side_to_mid_db": -1.33
+          }
+        },
+        "P3_Solo_Cello": {
+          "2a": {
+            "sharpness_acum": 0.4625,
+            "spectral_centroid_hz": 307.21,
+            "roughness_asper": 0.1854,
+            "T2": 0.4725,
+            "band_180_400": 0.5891,
+            "side_to_mid_db": -38.28
+          },
+          "2a2": {
+            "sharpness_acum": 0.501,
+            "spectral_centroid_hz": 334.45,
+            "roughness_asper": 0.1664,
+            "T2": 0.3975,
+            "band_180_400": 0.4887,
+            "side_to_mid_db": -36.41
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0385,
+            "spectral_centroid_hz": 27.24,
+            "roughness_asper": -0.019,
+            "T2": -0.075,
+            "band_180_400": -0.1004,
+            "side_to_mid_db": 1.87
+          }
+        },
+        "P5_Cathedral_Organ": {
+          "2a": {
+            "sharpness_acum": 0.5021,
+            "spectral_centroid_hz": 362.22,
+            "roughness_asper": 0.1605,
+            "T2": 0.432,
+            "band_180_400": 0.5583,
+            "side_to_mid_db": -31.64
+          },
+          "2a2": {
+            "sharpness_acum": 0.5082,
+            "spectral_centroid_hz": 360.46,
+            "roughness_asper": 0.1605,
+            "T2": 0.4003,
+            "band_180_400": 0.5112,
+            "side_to_mid_db": -31.71
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0061,
+            "spectral_centroid_hz": -1.76,
+            "roughness_asper": 0.0,
+            "T2": -0.0317,
+            "band_180_400": -0.0471,
+            "side_to_mid_db": -0.07
+          }
+        },
+        "P6_Monolith_Bloom": {
+          "2a": {
+            "sharpness_acum": 0.4608,
+            "spectral_centroid_hz": 316.25,
+            "roughness_asper": 0.187,
+            "T2": 0.5061,
+            "band_180_400": 0.6108,
+            "side_to_mid_db": -33.21
+          },
+          "2a2": {
+            "sharpness_acum": 0.4927,
+            "spectral_centroid_hz": 337.8,
+            "roughness_asper": 0.1756,
+            "T2": 0.4317,
+            "band_180_400": 0.5193,
+            "side_to_mid_db": -30.89
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0319,
+            "spectral_centroid_hz": 21.55,
+            "roughness_asper": -0.0114,
+            "T2": -0.0744,
+            "band_180_400": -0.0915,
+            "side_to_mid_db": 2.32
+          }
+        }
+      }
+    },
+    "G2_tsvetok_melody": {
+      "dry": {
+        "sharpness_acum": 0.4603,
+        "spectral_centroid_hz": 329.63,
+        "roughness_asper": 0.3984,
+        "T2": 0.5858,
+        "band_180_400": 0.5768
+      },
+      "presets": {
+        "P1_Concert_Grand": {
+          "2a": {
+            "sharpness_acum": 0.4355,
+            "spectral_centroid_hz": 323.7,
+            "roughness_asper": 0.4314,
+            "T2": 0.6438,
+            "band_180_400": 0.6294,
+            "side_to_mid_db": -37.33
+          },
+          "2a2": {
+            "sharpness_acum": 0.4565,
+            "spectral_centroid_hz": 321.67,
+            "roughness_asper": 0.4189,
+            "T2": 0.6197,
+            "band_180_400": 0.5787,
+            "side_to_mid_db": -38.74
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.021,
+            "spectral_centroid_hz": -2.03,
+            "roughness_asper": -0.0125,
+            "T2": -0.0241,
+            "band_180_400": -0.0507,
+            "side_to_mid_db": -1.41
+          }
+        },
+        "P3_Solo_Cello": {
+          "2a": {
+            "sharpness_acum": 0.458,
+            "spectral_centroid_hz": 326.39,
+            "roughness_asper": 0.4127,
+            "T2": 0.6336,
+            "band_180_400": 0.6367,
+            "side_to_mid_db": -37.08
+          },
+          "2a2": {
+            "sharpness_acum": 0.4815,
+            "spectral_centroid_hz": 325.76,
+            "roughness_asper": 0.3986,
+            "T2": 0.5864,
+            "band_180_400": 0.5825,
+            "side_to_mid_db": -35.27
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0235,
+            "spectral_centroid_hz": -0.63,
+            "roughness_asper": -0.0141,
+            "T2": -0.0472,
+            "band_180_400": -0.0542,
+            "side_to_mid_db": 1.81
+          }
+        },
+        "P5_Cathedral_Organ": {
+          "2a": {
+            "sharpness_acum": 0.4862,
+            "spectral_centroid_hz": 348.04,
+            "roughness_asper": 0.4127,
+            "T2": 0.6115,
+            "band_180_400": 0.642,
+            "side_to_mid_db": -30.03
+          },
+          "2a2": {
+            "sharpness_acum": 0.4875,
+            "spectral_centroid_hz": 346.86,
+            "roughness_asper": 0.4068,
+            "T2": 0.5899,
+            "band_180_400": 0.5962,
+            "side_to_mid_db": -31.27
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0013,
+            "spectral_centroid_hz": -1.18,
+            "roughness_asper": -0.0059,
+            "T2": -0.0216,
+            "band_180_400": -0.0458,
+            "side_to_mid_db": -1.24
+          }
+        },
+        "P6_Monolith_Bloom": {
+          "2a": {
+            "sharpness_acum": 0.4618,
+            "spectral_centroid_hz": 340.78,
+            "roughness_asper": 0.4162,
+            "T2": 0.6307,
+            "band_180_400": 0.6318,
+            "side_to_mid_db": -31.64
+          },
+          "2a2": {
+            "sharpness_acum": 0.4824,
+            "spectral_centroid_hz": 341.37,
+            "roughness_asper": 0.4033,
+            "T2": 0.5941,
+            "band_180_400": 0.5844,
+            "side_to_mid_db": -29.41
+          },
+          "delta_2a2_minus_2a": {
+            "sharpness_acum": 0.0206,
+            "spectral_centroid_hz": 0.59,
+            "roughness_asper": -0.0129,
+            "T2": -0.0366,
+            "band_180_400": -0.0474,
+            "side_to_mid_db": 2.23
+          }
+        }
+      }
+    }
+  },
+  "elapsed_s": 79.99
+}

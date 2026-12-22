@@ -1,0 +1,3056 @@
+{
+  "iteration": "2A2",
+  "phase": "A (Python prototype, no C++ changes)",
+  "module": "src/scripts/proto_warmth_chamber_2a.py",
+  "module_sha256": "7ee58b5fe273084c339f11bbe3e80815364deb64b9fb383cd61ff29c5e13a88e",
+  "validator_sha256": "df5629e28501b5b1935368050df3ce662090bb8af2d18a193438f1bdb7c99de3",
+  "rfc_2b_sha256": "3c67e22bac19e022a37a6b0d935d93110fd4e4a52602a7e512473746a2da8547",
+  "prior_2a_json": "docs/iterations/iter_2a/plots/validation_iter_2a.json",
+  "elapsed_s": 261.7,
+  "summary": {
+    "passed": 19,
+    "failed": 0,
+    "total": 19,
+    "all_pass": true
+  },
+  "gates": {
+    "my_di_eda_20_files_and_subset": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "expected_json": "docs/iterations/iter_2a2/plots/my_di_eda.json",
+        "count": 20,
+        "g1_count": 8,
+        "g2_count": 12,
+        "all_48khz_24bit": true,
+        "clipping_files": [
+          "G1_Gretsch-G5260_Jet-Baritone_15_metall-riff_otkrytye-struny-i-palm-mute.wav",
+          "G2_TT-Custom_akkordy-s-pauzami.wav",
+          "G2_TT-Custom_akkordy-s-pauzami_nek.wav"
+        ],
+        "mono_structure_counts": {
+          "dual_mono": 18,
+          "near_mono_stereo": 2
+        },
+        "useful_duration_s_range": [
+          10.026,
+          56.0
+        ],
+        "selected_subset": {
+          "G1_13_chords": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+          "G1_14_chords_nek": "G1_Gretsch-G5260_Jet-Baritone_14_akkordy-s-pauzami_nek.wav",
+          "G1_18_legnani_fp": "G1_Gretsch-G5260_Jet-Baritone_18_Legnani_Kapris-op20-7_akkordy-forte-i-piano.wav",
+          "G1_20_rach": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "G2_18_legnani_fp_bridge": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "G2_arp_bridge": "G2_TT-Custom_Legnani_Kapris-op20-7_arpedzhio-i-perebory_bystro-zamedlyaya_bridzh.wav",
+          "G2_tsvetok_melody": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "G2_burden_riff": "G2_TT-Custom_Oktotorp-Burden_riff_bystryy-i-palm-mute.wav"
+        },
+        "selected_all_non_clipping": true
+      }
+    },
+    "warmth_adaa1_snar_gt_70db": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "alias_snar_db": 80.482,
+        "legacy_sweep_snar_db": 21.626,
+        "alias_snar_naive2x_db": 78.846,
+        "legacy_sweep_snar_naive1x_db": 21.302,
+        "h2_db": -23.926,
+        "h3_db": -29.821,
+        "threshold_db": 70.0
+      }
+    },
+    "chamber_chromatic_spread_le_4p5db": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_spread_db": 4.437,
+        "cases": {
+          "chamber100_PIANO": 4.246,
+          "default_PIANO": 3.918,
+          "chamber100_CELLO": 4.307,
+          "default_CELLO": 4.436,
+          "chamber100_ORGAN": 4.123,
+          "default_ORGAN": 4.437,
+          "P1_Concert_Grand": 4.017,
+          "P3_Solo_Cello": 4.105,
+          "P5_Cathedral_Organ": 3.762,
+          "P2_Intimate_Felt": 4.166,
+          "P4_Opera_Baritone": 4.175,
+          "P6_Monolith_Bloom": 3.682
+        },
+        "threshold_db": 4.5
+      }
+    },
+    "feedback_stability_and_dc": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "pre_limiter_peak_dbfs": 1.807,
+        "post_limiter_peak_dbfs": -0.144,
+        "pre_limiter_max_dbfs_allowed": 6.0,
+        "post_limiter_max_dbfs_allowed": -0.09,
+        "non_finite": 0,
+        "dc_offset_dbfs": -83.777,
+        "dc_max_allowed_dbfs": -70.0,
+        "g_fb_nominal": 0.8019
+      }
+    },
+    "mono_compat_and_sub_anchor": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_spectral_coloration_db": 0.0194,
+        "worst_side_below_120hz_db": -50.007,
+        "cases": {
+          "P1_Concert_Grand": {
+            "cm_add9_coloration_db": 0.0034,
+            "cm_add9_side_below_120hz_db": -60.305,
+            "kasper03_coloration_db": 0.0021,
+            "kasper03_side_below_120hz_db": -58.161
+          },
+          "P2_Intimate_Felt": {
+            "cm_add9_coloration_db": 0.0004,
+            "cm_add9_side_below_120hz_db": -65.597,
+            "kasper03_coloration_db": 0.0002,
+            "kasper03_side_below_120hz_db": -63.663
+          },
+          "P3_Solo_Cello": {
+            "cm_add9_coloration_db": 0.004,
+            "cm_add9_side_below_120hz_db": -55.166,
+            "kasper03_coloration_db": 0.0035,
+            "kasper03_side_below_120hz_db": -52.441
+          },
+          "P4_Opera_Baritone": {
+            "cm_add9_coloration_db": 0.0024,
+            "cm_add9_side_below_120hz_db": -62.968,
+            "kasper03_coloration_db": 0.002,
+            "kasper03_side_below_120hz_db": -60.328
+          },
+          "P5_Cathedral_Organ": {
+            "cm_add9_coloration_db": 0.0179,
+            "cm_add9_side_below_120hz_db": -53.421,
+            "kasper03_coloration_db": 0.019,
+            "kasper03_side_below_120hz_db": -50.007
+          },
+          "P6_Monolith_Bloom": {
+            "cm_add9_coloration_db": 0.0194,
+            "cm_add9_side_below_120hz_db": -53.556,
+            "kasper03_coloration_db": 0.0173,
+            "kasper03_side_below_120hz_db": -50.992
+          }
+        }
+      }
+    },
+    "zero_percent_clean_bypass": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "unity_max_abs_diff_cm_add9": 0.0,
+        "unity_max_abs_diff_kasper03": 0.0,
+        "chamber_zero_control_diffs": {
+          "CORE_VOICING": 0.0,
+          "ADV_BODY_SIZE": 0.0,
+          "ADV_FHOLE_AIR": 0.0,
+          "ADV_FEEDBACK_BLOOM": 0.0,
+          "ADV_SOUNDBOARD_WIDTH": 0.0,
+          "ADV_SUB_ANCHOR_HZ": 0.0
+        },
+        "threshold": 1e-05
+      }
+    },
+    "multi_sr_invariance": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "sweep_p1": {
+          "44100": {
+            "max_abs_db": 0.016,
+            "worst_band_hz": 8000,
+            "rms_db": 0.007
+          },
+          "96000": {
+            "max_abs_db": 0.076,
+            "worst_band_hz": 8000,
+            "rms_db": 0.029
+          }
+        },
+        "kasper04_scale_p1": {
+          "active_band_count": 16,
+          "44100": {
+            "max_abs_db": 0.742,
+            "worst_band_hz": 12500,
+            "max_abs_active_db": 0.01,
+            "worst_active_band_hz": 1250,
+            "rms_db": 0.196
+          },
+          "96000": {
+            "max_abs_db": 0.04,
+            "worst_band_hz": 6300,
+            "max_abs_active_db": 0.021,
+            "worst_active_band_hz": 1250,
+            "rms_db": 0.019
+          },
+          "worst_active_max_abs_db": 0.021
+        },
+        "worst_max_abs_db": 0.076,
+        "threshold_db": 1.0,
+        "note": "sweep checks full 40 Hz - 14 kHz band; Kasper 04 active bands (dry within -45 dB of max) also checked; weak high bands of dark DI are recorded but not used for decision."
+      }
+    },
+    "dead_control_14_of_14": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "diffs": {
+          "CORE_WARMTH": 0.046515,
+          "CORE_CHAMBER": 0.100708,
+          "CORE_VOICING": 0.134121,
+          "ADV_INPUT_TRIM": 0.144024,
+          "ADV_HAMMER_ATTACK": 0.03232,
+          "ADV_TRIODE_BIAS": 0.012544,
+          "ADV_OPTO_SUSTAIN": 0.031359,
+          "ADV_BODY_SIZE": 0.05577,
+          "ADV_BODY_DAMPING": 0.014216,
+          "ADV_FHOLE_AIR": 0.017651,
+          "ADV_FEEDBACK_BLOOM": 0.045875,
+          "ADV_SOUNDBOARD_WIDTH": 0.004639,
+          "ADV_SUB_ANCHOR_HZ": 0.002509,
+          "ADV_OPTO_POSITION": 0.008313
+        },
+        "threshold": 0.001,
+        "count": 14
+      }
+    },
+    "tristimulus_body_shift": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "criteria": "T2_wet - T2_dry > 0.005 on Cm(add9), Kasper 02 Tones, Kasper 04 Scale for all P1..P6; K02 bridge T3 strictly decreases",
+        "cases": {
+          "Cm9": {
+            "dry_T2": 0.2826,
+            "dry_T3": 0.0637,
+            "min_T2_delta": 0.0432,
+            "max_T2_delta": 0.1067,
+            "T3_delta_k02_max": null
+          },
+          "K02_Tones": {
+            "dry_T2": 0.6675,
+            "dry_T3": 0.0656,
+            "min_T2_delta": 0.0635,
+            "max_T2_delta": 0.0853,
+            "T3_delta_k02_max": -0.0156
+          },
+          "K04_Scale": {
+            "dry_T2": 0.4779,
+            "dry_T3": 0.0172,
+            "min_T2_delta": 0.0202,
+            "max_T2_delta": 0.066,
+            "T3_delta_k02_max": null
+          }
+        }
+      }
+    },
+    "sharpness_no_sand": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_sharpness_acum": 0.5387,
+        "worst_case": [
+          "Cm9",
+          "P5_Cathedral_Organ"
+        ],
+        "dry_sharpness": {
+          "Cm9": 0.4962,
+          "K03_Triads": 0.2567
+        },
+        "threshold_acum": 1.8
+      }
+    },
+    "roughness_controlled": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_roughness_asper": 0.3736,
+        "worst_case": [
+          "Cm9",
+          "P5_Cathedral_Organ"
+        ],
+        "dry_roughness": {
+          "Cm9": 0.3554,
+          "K03_Triads": 0.3358
+        },
+        "threshold_asper": 0.45
+      }
+    },
+    "fluctuation_no_pumping": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_fluctuation_vacil": 0.0301,
+        "worst_case": [
+          "K03_Triads",
+          "P3_Solo_Cello"
+        ],
+        "dry_fluctuation": {
+          "Cm9": 0.0234,
+          "K03_Triads": 0.025
+        },
+        "threshold_vacil": 0.25
+      }
+    },
+    "voicing_distinct": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "centroids_hz": {
+          "PIANO": 238.12,
+          "CELLO": 257.45,
+          "ORGAN": 284.88
+        },
+        "pairs_80_4000hz": {
+          "PIANO_vs_CELLO": {
+            "median_abs_db": 1.728,
+            "rms_db": 2.103,
+            "max_abs_db": 3.793
+          },
+          "PIANO_vs_ORGAN": {
+            "median_abs_db": 3.111,
+            "rms_db": 3.304,
+            "max_abs_db": 5.814
+          },
+          "CELLO_vs_ORGAN": {
+            "median_abs_db": 1.72,
+            "rms_db": 2.752,
+            "max_abs_db": 4.345
+          }
+        },
+        "threshold_db": 1.5
+      }
+    },
+    "my_di_clarity_no_dulling": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "criteria": "sharpness_wet/sharpness_dry >= 0.95, centroid_wet/centroid_dry >= 0.90, sharpness_wet < 1.80, roughness_wet <= 1.25*roughness_dry + 0.01 on 8 my_di clips x P1..P6",
+        "worst_sharpness_wet": 0.5643,
+        "worst_sharpness_ratio": 0.9642,
+        "worst_centroid_ratio": 0.9319,
+        "worst_roughness_ratio": 1.2233,
+        "cases": [
+          {
+            "clip": "G1_13_chords",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9694,
+            "centroid_ratio": 0.9347,
+            "roughness_ratio": 1.0911,
+            "sharpness_wet": 0.4781,
+            "centroid_wet_hz": 406.11
+          },
+          {
+            "clip": "G1_13_chords",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9787,
+            "centroid_ratio": 0.9319,
+            "roughness_ratio": 1.0685,
+            "sharpness_wet": 0.4827,
+            "centroid_wet_hz": 404.89
+          },
+          {
+            "clip": "G1_13_chords",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0347,
+            "centroid_ratio": 1.0617,
+            "roughness_ratio": 1.1022,
+            "sharpness_wet": 0.5103,
+            "centroid_wet_hz": 461.32
+          },
+          {
+            "clip": "G1_13_chords",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0432,
+            "centroid_ratio": 1.0677,
+            "roughness_ratio": 1.0569,
+            "sharpness_wet": 0.5145,
+            "centroid_wet_hz": 463.92
+          },
+          {
+            "clip": "G1_13_chords",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0351,
+            "centroid_ratio": 1.081,
+            "roughness_ratio": 1.1521,
+            "sharpness_wet": 0.5105,
+            "centroid_wet_hz": 469.7
+          },
+          {
+            "clip": "G1_13_chords",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0264,
+            "centroid_ratio": 1.05,
+            "roughness_ratio": 1.0861,
+            "sharpness_wet": 0.5062,
+            "centroid_wet_hz": 456.22
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9896,
+            "centroid_ratio": 0.9601,
+            "roughness_ratio": 1.1791,
+            "sharpness_wet": 0.41,
+            "centroid_wet_hz": 349.54
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9918,
+            "centroid_ratio": 0.9503,
+            "roughness_ratio": 1.1089,
+            "sharpness_wet": 0.4109,
+            "centroid_wet_hz": 345.98
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0273,
+            "centroid_ratio": 1.0027,
+            "roughness_ratio": 1.1648,
+            "sharpness_wet": 0.4256,
+            "centroid_wet_hz": 365.08
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0345,
+            "centroid_ratio": 1.0063,
+            "roughness_ratio": 1.1149,
+            "sharpness_wet": 0.4286,
+            "centroid_wet_hz": 366.39
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0442,
+            "centroid_ratio": 1.0645,
+            "roughness_ratio": 1.2233,
+            "sharpness_wet": 0.4326,
+            "centroid_wet_hz": 387.55
+          },
+          {
+            "clip": "G1_14_chords_nek",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0391,
+            "centroid_ratio": 1.0278,
+            "roughness_ratio": 1.1314,
+            "sharpness_wet": 0.4305,
+            "centroid_wet_hz": 374.2
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9642,
+            "centroid_ratio": 0.932,
+            "roughness_ratio": 1.0312,
+            "sharpness_wet": 0.5087,
+            "centroid_wet_hz": 350.91
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9735,
+            "centroid_ratio": 0.9399,
+            "roughness_ratio": 1.1205,
+            "sharpness_wet": 0.5136,
+            "centroid_wet_hz": 353.88
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0277,
+            "centroid_ratio": 1.0348,
+            "roughness_ratio": 1.1426,
+            "sharpness_wet": 0.5422,
+            "centroid_wet_hz": 389.62
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0353,
+            "centroid_ratio": 1.0617,
+            "roughness_ratio": 1.1364,
+            "sharpness_wet": 0.5462,
+            "centroid_wet_hz": 399.72
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0696,
+            "centroid_ratio": 1.17,
+            "roughness_ratio": 1.1025,
+            "sharpness_wet": 0.5643,
+            "centroid_wet_hz": 440.5
+          },
+          {
+            "clip": "G1_18_legnani_fp",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0167,
+            "centroid_ratio": 1.0658,
+            "roughness_ratio": 1.0236,
+            "sharpness_wet": 0.5364,
+            "centroid_wet_hz": 401.26
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9734,
+            "centroid_ratio": 0.9942,
+            "roughness_ratio": 1.0,
+            "sharpness_wet": 0.5011,
+            "centroid_wet_hz": 381.04
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9779,
+            "centroid_ratio": 0.9856,
+            "roughness_ratio": 1.0456,
+            "sharpness_wet": 0.5034,
+            "centroid_wet_hz": 377.75
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0441,
+            "centroid_ratio": 1.0621,
+            "roughness_ratio": 1.0412,
+            "sharpness_wet": 0.5375,
+            "centroid_wet_hz": 407.06
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0524,
+            "centroid_ratio": 1.0672,
+            "roughness_ratio": 0.9994,
+            "sharpness_wet": 0.5418,
+            "centroid_wet_hz": 409.0
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0631,
+            "centroid_ratio": 1.0966,
+            "roughness_ratio": 1.0462,
+            "sharpness_wet": 0.5473,
+            "centroid_wet_hz": 420.27
+          },
+          {
+            "clip": "G1_20_rach",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0328,
+            "centroid_ratio": 1.0832,
+            "roughness_ratio": 0.96,
+            "sharpness_wet": 0.5317,
+            "centroid_wet_hz": 415.13
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9778,
+            "centroid_ratio": 0.9493,
+            "roughness_ratio": 1.1236,
+            "sharpness_wet": 0.4617,
+            "centroid_wet_hz": 311.6
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.975,
+            "centroid_ratio": 0.9368,
+            "roughness_ratio": 1.1218,
+            "sharpness_wet": 0.4604,
+            "centroid_wet_hz": 307.48
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0464,
+            "centroid_ratio": 1.0669,
+            "roughness_ratio": 0.9988,
+            "sharpness_wet": 0.4941,
+            "centroid_wet_hz": 350.2
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0572,
+            "centroid_ratio": 1.091,
+            "roughness_ratio": 1.0246,
+            "sharpness_wet": 0.4992,
+            "centroid_wet_hz": 358.12
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0627,
+            "centroid_ratio": 1.1361,
+            "roughness_ratio": 0.9634,
+            "sharpness_wet": 0.5018,
+            "centroid_wet_hz": 372.91
+          },
+          {
+            "clip": "G2_18_legnani_fp_bridge",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0392,
+            "centroid_ratio": 1.0794,
+            "roughness_ratio": 1.057,
+            "sharpness_wet": 0.4907,
+            "centroid_wet_hz": 354.3
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 1.0085,
+            "centroid_ratio": 1.011,
+            "roughness_ratio": 0.9572,
+            "sharpness_wet": 0.4283,
+            "centroid_wet_hz": 268.04
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 1.0122,
+            "centroid_ratio": 1.012,
+            "roughness_ratio": 0.952,
+            "sharpness_wet": 0.4299,
+            "centroid_wet_hz": 268.31
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0633,
+            "centroid_ratio": 1.0161,
+            "roughness_ratio": 0.9467,
+            "sharpness_wet": 0.4516,
+            "centroid_wet_hz": 269.41
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0761,
+            "centroid_ratio": 1.0379,
+            "roughness_ratio": 0.9484,
+            "sharpness_wet": 0.457,
+            "centroid_wet_hz": 275.18
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0688,
+            "centroid_ratio": 1.0727,
+            "roughness_ratio": 0.8745,
+            "sharpness_wet": 0.4539,
+            "centroid_wet_hz": 284.4
+          },
+          {
+            "clip": "G2_arp_bridge",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.065,
+            "centroid_ratio": 1.0787,
+            "roughness_ratio": 0.9557,
+            "sharpness_wet": 0.4523,
+            "centroid_wet_hz": 285.99
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9874,
+            "centroid_ratio": 0.9751,
+            "roughness_ratio": 1.0512,
+            "sharpness_wet": 0.4623,
+            "centroid_wet_hz": 322.46
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9859,
+            "centroid_ratio": 0.9696,
+            "roughness_ratio": 1.0093,
+            "sharpness_wet": 0.4616,
+            "centroid_wet_hz": 320.63
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0481,
+            "centroid_ratio": 0.9882,
+            "roughness_ratio": 1.0003,
+            "sharpness_wet": 0.4907,
+            "centroid_wet_hz": 326.8
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0525,
+            "centroid_ratio": 0.9982,
+            "roughness_ratio": 1.0028,
+            "sharpness_wet": 0.4928,
+            "centroid_wet_hz": 330.11
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0643,
+            "centroid_ratio": 1.0592,
+            "roughness_ratio": 1.0208,
+            "sharpness_wet": 0.4983,
+            "centroid_wet_hz": 350.27
+          },
+          {
+            "clip": "G2_tsvetok_melody",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0491,
+            "centroid_ratio": 1.0354,
+            "roughness_ratio": 1.012,
+            "sharpness_wet": 0.4912,
+            "centroid_wet_hz": 342.41
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P1_Concert_Grand",
+            "sharpness_ratio": 0.9881,
+            "centroid_ratio": 0.9656,
+            "roughness_ratio": 1.0026,
+            "sharpness_wet": 0.4083,
+            "centroid_wet_hz": 292.07
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P2_Intimate_Felt",
+            "sharpness_ratio": 0.9915,
+            "centroid_ratio": 0.9647,
+            "roughness_ratio": 0.9985,
+            "sharpness_wet": 0.4097,
+            "centroid_wet_hz": 291.79
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P3_Solo_Cello",
+            "sharpness_ratio": 1.0583,
+            "centroid_ratio": 1.002,
+            "roughness_ratio": 1.0041,
+            "sharpness_wet": 0.4373,
+            "centroid_wet_hz": 303.09
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P4_Opera_Baritone",
+            "sharpness_ratio": 1.0612,
+            "centroid_ratio": 1.0047,
+            "roughness_ratio": 0.9989,
+            "sharpness_wet": 0.4385,
+            "centroid_wet_hz": 303.9
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P5_Cathedral_Organ",
+            "sharpness_ratio": 1.0898,
+            "centroid_ratio": 1.0847,
+            "roughness_ratio": 1.0286,
+            "sharpness_wet": 0.4503,
+            "centroid_wet_hz": 328.09
+          },
+          {
+            "clip": "G2_burden_riff",
+            "preset": "P6_Monolith_Bloom",
+            "sharpness_ratio": 1.0576,
+            "centroid_ratio": 1.042,
+            "roughness_ratio": 1.0214,
+            "sharpness_wet": 0.437,
+            "centroid_wet_hz": 315.18
+          }
+        ]
+      }
+    },
+    "my_di_body_clean_and_halo": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "criteria": "median band-fraction delta over 8 my_di clips x P1..P6: 70-180 Hz >= -0.005 (-0.5 pp), 180-400 Hz <= +0.02 (+2 pp; vs 2A delta is -3.8..-11.6 pp); mean Side/Mid > -40 dB",
+        "bands": {
+          "70-180": {
+            "mean_delta_fraction": -0.0095,
+            "median_delta_fraction": -0.0025,
+            "p10_p90": [
+              -0.04933,
+              0.01646
+            ]
+          },
+          "180-400": {
+            "mean_delta_fraction": 0.00544,
+            "median_delta_fraction": 0.00395,
+            "p10_p90": [
+              -0.02345,
+              0.03302
+            ]
+          },
+          "600-3000": {
+            "mean_delta_fraction": 0.01141,
+            "median_delta_fraction": 0.0159,
+            "p10_p90": [
+              -0.0249,
+              0.04111
+            ]
+          },
+          "3000-10000": {
+            "mean_delta_fraction": -0.00014,
+            "median_delta_fraction": -5e-05,
+            "p10_p90": [
+              -0.0005,
+              0.0
+            ]
+          }
+        },
+        "mean_side_to_mid_db": -36.6,
+        "min_side_to_mid_db": -47.48
+      }
+    },
+    "my_di_mono_compat_and_sub_anchor": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_spectral_coloration_db": 0.0229,
+        "worst_side_below_120hz_db": -46.773
+      }
+    },
+    "my_di_voicing_distinct": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "criteria": "pairwise median and RMS |Δ| > 1.5 dB in 80-4000 Hz on G1_Rach and G2_Tsvetok",
+        "pairs_80_4000hz": {
+          "G1_20_rach": {
+            "PIANO_vs_CELLO": {
+              "median_abs_db": 1.676,
+              "rms_db": 2.092
+            },
+            "PIANO_vs_ORGAN": {
+              "median_abs_db": 3.111,
+              "rms_db": 3.292
+            },
+            "CELLO_vs_ORGAN": {
+              "median_abs_db": 1.534,
+              "rms_db": 2.75
+            }
+          },
+          "G2_tsvetok_melody": {
+            "PIANO_vs_CELLO": {
+              "median_abs_db": 1.676,
+              "rms_db": 2.092
+            },
+            "PIANO_vs_ORGAN": {
+              "median_abs_db": 3.101,
+              "rms_db": 3.299
+            },
+            "CELLO_vs_ORGAN": {
+              "median_abs_db": 1.532,
+              "rms_db": 2.75
+            }
+          }
+        },
+        "threshold_db": 1.5
+      }
+    },
+    "audition_wavs_12_16_float32": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 15,
+        "range": [
+          12,
+          16
+        ],
+        "all_float32_48k_stereo": true,
+        "all_finite": true,
+        "levels_ok_rms_minus20_peak_le_minus1": true,
+        "dir": "data/iter_2a2/audition"
+      }
+    },
+    "plots_4_scientific_png": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 4,
+        "files": {
+          "my_di_clarity_dry_vs_wet_2a2.png": {
+            "width": 1950,
+            "height": 1235,
+            "luma_std": 56.88,
+            "size_bytes": 171661
+          },
+          "my_di_band_balance_and_halo_2a2.png": {
+            "width": 1950,
+            "height": 1235,
+            "luma_std": 62.233,
+            "size_bytes": 188981
+          },
+          "chamber_modal_voicings_2a2.png": {
+            "width": 1950,
+            "height": 1235,
+            "luma_std": 24.569,
+            "size_bytes": 336587
+          },
+          "warmth_openness_snar_opto_2a2.png": {
+            "width": 2080,
+            "height": 676,
+            "luma_std": 46.166,
+            "size_bytes": 128305
+          }
+        }
+      }
+    }
+  },
+  "details": {
+    "synth_files_loaded": [
+      "synth_baritone_E1_nofund_48k.wav",
+      "synth_chord_change_Em_to_Fsharpmaj7_48k.wav",
+      "synth_chord_rach_cm_add9_48k.wav",
+      "synth_chromatic_Csharp1_to_E2_48k.wav",
+      "synth_chromatic_cluster_48k.wav",
+      "synth_pluck_impulse_48k.wav",
+      "synth_sine_sweep_100_18k_48k.wav"
+    ],
+    "kasper_corpus": {
+      "K02_Tones": {
+        "source_file": "Kasper - Baritone guitar samples - 02 Tones.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      },
+      "K03_Triads": {
+        "source_file": "Kasper - Baritone guitar samples - 03 Triads.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      },
+      "K04_Scale": {
+        "source_file": "Kasper - Baritone guitar samples - 04 Scale.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      },
+      "K05_Doodle1": {
+        "source_file": "Kasper - Baritone guitar samples - 05 Doodle #1.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      },
+      "K06_Doodle2": {
+        "source_file": "Kasper - Baritone guitar samples - 06 Doodle #2.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      },
+      "K07_Doodle3": {
+        "source_file": "Kasper - Baritone guitar samples - 07 Doodle #3.wav",
+        "sr": 44100,
+        "duration_s": 10.0,
+        "peak_dbfs": -6.0
+      }
+    },
+    "my_di_subset": {
+      "G1_13_chords": {
+        "source_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "guitar": "G1",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          34.235
+        ],
+        "excerpt_bounds_s": [
+          11.117,
+          23.117
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G1_14_chords_nek": {
+        "source_file": "G1_Gretsch-G5260_Jet-Baritone_14_akkordy-s-pauzami_nek.wav",
+        "guitar": "G1",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          40.268
+        ],
+        "excerpt_bounds_s": [
+          14.134,
+          26.134
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G1_18_legnani_fp": {
+        "source_file": "G1_Gretsch-G5260_Jet-Baritone_18_Legnani_Kapris-op20-7_akkordy-forte-i-piano.wav",
+        "guitar": "G1",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          26.075
+        ],
+        "excerpt_bounds_s": [
+          7.038,
+          19.038
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G1_20_rach": {
+        "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "guitar": "G1",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.685,
+          23.18
+        ],
+        "excerpt_bounds_s": [
+          5.933,
+          17.933
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G2_18_legnani_fp_bridge": {
+        "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+        "guitar": "G2",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          56.0
+        ],
+        "excerpt_bounds_s": [
+          22.0,
+          34.0
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G2_arp_bridge": {
+        "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_arpedzhio-i-perebory_bystro-zamedlyaya_bridzh.wav",
+        "guitar": "G2",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.053,
+          47.002
+        ],
+        "excerpt_bounds_s": [
+          17.527,
+          29.527
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G2_tsvetok_melody": {
+        "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "guitar": "G2",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          33.466
+        ],
+        "excerpt_bounds_s": [
+          10.733,
+          22.733
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      },
+      "G2_burden_riff": {
+        "source_file": "G2_TT-Custom_Oktotorp-Burden_riff_bystryy-i-palm-mute.wav",
+        "guitar": "G2",
+        "sr": 48000,
+        "useful_bounds_s": [
+          0.0,
+          21.156
+        ],
+        "excerpt_bounds_s": [
+          4.578,
+          16.578
+        ],
+        "excerpt_duration_s": 12.0,
+        "peak_dbfs": -6.0
+      }
+    },
+    "warmth_calibration": {
+      "g_at_w35": 1.3727130263352758,
+      "b_at_w35": 0.22142540927895177,
+      "comp_at_w35": 0.7767698528868652,
+      "h2_db_full_drive_220hz_minus12dbfs": -23.926,
+      "h3_db_full_drive_220hz_minus12dbfs": -29.821,
+      "legacy_sweep_snar_db": 21.626,
+      "alias_snar_adaa1_2xhiir_db": 80.482,
+      "alias_snar_naive2x_db": 78.846,
+      "legacy_sweep_snar_adaa1_db": 21.626,
+      "legacy_sweep_snar_naive1x_db": 21.302,
+      "note": "Legacy sweep_snar_db fits only the fundamental and therefore includes intended H2/H3; alias SNR subtracts the harmonic subspace (H1..H8) using known 2x HIIR phase dispersion."
+    },
+    "chromatic_spread_db": {
+      "chamber100_PIANO": 4.246,
+      "default_PIANO": 3.918,
+      "chamber100_CELLO": 4.307,
+      "default_CELLO": 4.436,
+      "chamber100_ORGAN": 4.123,
+      "default_ORGAN": 4.437,
+      "P1_Concert_Grand": 4.017,
+      "P3_Solo_Cello": 4.105,
+      "P5_Cathedral_Organ": 3.762,
+      "P2_Intimate_Felt": 4.166,
+      "P4_Opera_Baritone": 4.175,
+      "P6_Monolith_Bloom": 3.682
+    },
+    "perceptual_dry_vs_wet": {
+      "Cm9": {
+        "dry": {
+          "f0_hz": 66.358,
+          "sharpness_acum": 0.4962,
+          "roughness_asper": 0.3554,
+          "fluctuation_vacil": 0.0234,
+          "spectral_centroid_hz": 234.18,
+          "T1": 0.6537,
+          "T2": 0.2826,
+          "T3": 0.0637
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4807,
+            "roughness_asper": 0.3483,
+            "fluctuation_vacil": 0.0241,
+            "spectral_centroid_hz": 236.79,
+            "T1": 0.5447,
+            "T2": 0.352,
+            "T3": 0.1033,
+            "mono_coloration_db": 0.0034,
+            "side_below_120hz_db": -60.305
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4856,
+            "roughness_asper": 0.3526,
+            "fluctuation_vacil": 0.0243,
+            "spectral_centroid_hz": 236.6,
+            "T1": 0.5779,
+            "T2": 0.3266,
+            "T3": 0.0954,
+            "mono_coloration_db": 0.0004,
+            "side_below_120hz_db": -65.597
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.5223,
+            "roughness_asper": 0.3556,
+            "fluctuation_vacil": 0.0228,
+            "spectral_centroid_hz": 257.72,
+            "T1": 0.5535,
+            "T2": 0.3474,
+            "T3": 0.0991,
+            "mono_coloration_db": 0.004,
+            "side_below_120hz_db": -55.166
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5258,
+            "roughness_asper": 0.3482,
+            "fluctuation_vacil": 0.0224,
+            "spectral_centroid_hz": 258.75,
+            "T1": 0.5582,
+            "T2": 0.3399,
+            "T3": 0.1019,
+            "mono_coloration_db": 0.0024,
+            "side_below_120hz_db": -62.968
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5387,
+            "roughness_asper": 0.3736,
+            "fluctuation_vacil": 0.0229,
+            "spectral_centroid_hz": 284.11,
+            "T1": 0.5561,
+            "T2": 0.3258,
+            "T3": 0.1181,
+            "mono_coloration_db": 0.0179,
+            "side_below_120hz_db": -53.421
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5144,
+            "roughness_asper": 0.3371,
+            "fluctuation_vacil": 0.0224,
+            "spectral_centroid_hz": 262.44,
+            "T1": 0.4975,
+            "T2": 0.3893,
+            "T3": 0.1132,
+            "mono_coloration_db": 0.0194,
+            "side_below_120hz_db": -53.556
+          }
+        }
+      },
+      "K02_Tones": {
+        "dry": {
+          "f0_hz": 55.0,
+          "sharpness_acum": 0.1398,
+          "roughness_asper": 0.4111,
+          "fluctuation_vacil": 0.1438,
+          "spectral_centroid_hz": 100.62,
+          "T1": 0.267,
+          "T2": 0.6675,
+          "T3": 0.0656
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.1479,
+            "roughness_asper": 0.4212,
+            "fluctuation_vacil": 0.1327,
+            "spectral_centroid_hz": 112.33,
+            "T1": 0.2091,
+            "T2": 0.7484,
+            "T3": 0.0426,
+            "mono_coloration_db": 0.0022,
+            "side_below_120hz_db": -65.467
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.1463,
+            "roughness_asper": 0.4454,
+            "fluctuation_vacil": 0.1226,
+            "spectral_centroid_hz": 109.27,
+            "T1": 0.2323,
+            "T2": 0.7322,
+            "T3": 0.0354,
+            "mono_coloration_db": 0.0005,
+            "side_below_120hz_db": -72.394
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.1419,
+            "roughness_asper": 0.4922,
+            "fluctuation_vacil": 0.1156,
+            "spectral_centroid_hz": 108.98,
+            "T1": 0.22,
+            "T2": 0.7408,
+            "T3": 0.0392,
+            "mono_coloration_db": 0.006,
+            "side_below_120hz_db": -61.171
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.1427,
+            "roughness_asper": 0.5039,
+            "fluctuation_vacil": 0.1197,
+            "spectral_centroid_hz": 108.53,
+            "T1": 0.2276,
+            "T2": 0.731,
+            "T3": 0.0415,
+            "mono_coloration_db": 0.0037,
+            "side_below_120hz_db": -68.316
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.1425,
+            "roughness_asper": 0.475,
+            "fluctuation_vacil": 0.1172,
+            "spectral_centroid_hz": 107.32,
+            "T1": 0.2105,
+            "T2": 0.7394,
+            "T3": 0.05,
+            "mono_coloration_db": 0.0134,
+            "side_below_120hz_db": -58.771
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.1466,
+            "roughness_asper": 0.4748,
+            "fluctuation_vacil": 0.1224,
+            "spectral_centroid_hz": 113.36,
+            "T1": 0.1999,
+            "T2": 0.7528,
+            "T3": 0.0474,
+            "mono_coloration_db": 0.0287,
+            "side_below_120hz_db": -58.258
+          }
+        }
+      },
+      "K03_Triads": {
+        "dry": {
+          "f0_hz": 32.703,
+          "sharpness_acum": 0.2567,
+          "roughness_asper": 0.3358,
+          "fluctuation_vacil": 0.025,
+          "spectral_centroid_hz": 236.86,
+          "T1": 0.0001,
+          "T2": 0.7281,
+          "T3": 0.2717
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.2583,
+            "roughness_asper": 0.3412,
+            "fluctuation_vacil": 0.0249,
+            "spectral_centroid_hz": 229.32,
+            "T1": 0.0009,
+            "T2": 0.68,
+            "T3": 0.3192,
+            "mono_coloration_db": 0.0021,
+            "side_below_120hz_db": -58.161
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.2576,
+            "roughness_asper": 0.3436,
+            "fluctuation_vacil": 0.0266,
+            "spectral_centroid_hz": 229.33,
+            "T1": 0.0012,
+            "T2": 0.6875,
+            "T3": 0.3114,
+            "mono_coloration_db": 0.0002,
+            "side_below_120hz_db": -63.663
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.2547,
+            "roughness_asper": 0.3515,
+            "fluctuation_vacil": 0.0301,
+            "spectral_centroid_hz": 231.42,
+            "T1": 0.0011,
+            "T2": 0.6901,
+            "T3": 0.3088,
+            "mono_coloration_db": 0.0035,
+            "side_below_120hz_db": -52.441
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.2556,
+            "roughness_asper": 0.3415,
+            "fluctuation_vacil": 0.0294,
+            "spectral_centroid_hz": 229.95,
+            "T1": 0.0012,
+            "T2": 0.6982,
+            "T3": 0.3006,
+            "mono_coloration_db": 0.002,
+            "side_below_120hz_db": -60.328
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.2695,
+            "roughness_asper": 0.3625,
+            "fluctuation_vacil": 0.0248,
+            "spectral_centroid_hz": 269.45,
+            "T1": 0.0009,
+            "T2": 0.6442,
+            "T3": 0.3549,
+            "mono_coloration_db": 0.019,
+            "side_below_120hz_db": -50.007
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.2616,
+            "roughness_asper": 0.3271,
+            "fluctuation_vacil": 0.0267,
+            "spectral_centroid_hz": 240.65,
+            "T1": 0.0009,
+            "T2": 0.6832,
+            "T3": 0.316,
+            "mono_coloration_db": 0.0173,
+            "side_below_120hz_db": -50.992
+          }
+        }
+      },
+      "K04_Scale": {
+        "dry": {
+          "f0_hz": 110.0,
+          "sharpness_acum": 0.2689,
+          "roughness_asper": 0.5775,
+          "fluctuation_vacil": 0.7826,
+          "spectral_centroid_hz": 257.64,
+          "T1": 0.5049,
+          "T2": 0.4779,
+          "T3": 0.0172
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.2547,
+            "roughness_asper": 0.5779,
+            "fluctuation_vacil": 0.7726,
+            "spectral_centroid_hz": 246.44,
+            "T1": 0.4833,
+            "T2": 0.4981,
+            "T3": 0.0186,
+            "mono_coloration_db": 0.0022,
+            "side_below_120hz_db": -58.068
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.2517,
+            "roughness_asper": 0.5889,
+            "fluctuation_vacil": 0.7517,
+            "spectral_centroid_hz": 243.68,
+            "T1": 0.4765,
+            "T2": 0.5041,
+            "T3": 0.0194,
+            "mono_coloration_db": 0.0003,
+            "side_below_120hz_db": -63.077
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.2556,
+            "roughness_asper": 0.6312,
+            "fluctuation_vacil": 0.7527,
+            "spectral_centroid_hz": 246.51,
+            "T1": 0.4729,
+            "T2": 0.5024,
+            "T3": 0.0248,
+            "mono_coloration_db": 0.005,
+            "side_below_120hz_db": -52.053
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.2573,
+            "roughness_asper": 0.6376,
+            "fluctuation_vacil": 0.7505,
+            "spectral_centroid_hz": 245.19,
+            "T1": 0.4762,
+            "T2": 0.4984,
+            "T3": 0.0254,
+            "mono_coloration_db": 0.0029,
+            "side_below_120hz_db": -59.935
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.2908,
+            "roughness_asper": 0.605,
+            "fluctuation_vacil": 0.7497,
+            "spectral_centroid_hz": 280.72,
+            "T1": 0.4547,
+            "T2": 0.5226,
+            "T3": 0.0227,
+            "mono_coloration_db": 0.0153,
+            "side_below_120hz_db": -49.516
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.2627,
+            "roughness_asper": 0.6366,
+            "fluctuation_vacil": 0.7652,
+            "spectral_centroid_hz": 257.93,
+            "T1": 0.431,
+            "T2": 0.5439,
+            "T3": 0.025,
+            "mono_coloration_db": 0.02,
+            "side_below_120hz_db": -50.094
+          }
+        }
+      }
+    },
+    "my_di_perceptual_dry_vs_wet": {
+      "G1_13_chords": {
+        "dry": {
+          "f0_hz": 77.782,
+          "sharpness_acum": 0.4932,
+          "roughness_asper": 0.1986,
+          "fluctuation_vacil": 0.2013,
+          "spectral_centroid_hz": 434.5,
+          "T1": 0.1835,
+          "T2": 0.4356,
+          "T3": 0.3809,
+          "band_fractions": {
+            "70-180": 0.1044,
+            "180-400": 0.5009,
+            "600-3000": 0.1739,
+            "3000-10000": 0.0007
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4781,
+            "roughness_asper": 0.2167,
+            "fluctuation_vacil": 0.177,
+            "spectral_centroid_hz": 406.11,
+            "T1": 0.1389,
+            "T2": 0.4635,
+            "T3": 0.3975,
+            "mono_coloration_db": 0.0014,
+            "side_below_120hz_db": -55.433,
+            "band_fractions": {
+              "70-180": 0.0987,
+              "180-400": 0.5259,
+              "600-3000": 0.1362,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -37.11
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4827,
+            "roughness_asper": 0.2122,
+            "fluctuation_vacil": 0.1688,
+            "spectral_centroid_hz": 404.89,
+            "T1": 0.154,
+            "T2": 0.4554,
+            "T3": 0.3906,
+            "mono_coloration_db": 0.0003,
+            "side_below_120hz_db": -59.694,
+            "band_fractions": {
+              "70-180": 0.1025,
+              "180-400": 0.5356,
+              "600-3000": 0.1426,
+              "3000-10000": 0.0004
+            },
+            "side_to_mid_db": -45.14
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.5103,
+            "roughness_asper": 0.2189,
+            "fluctuation_vacil": 0.1713,
+            "spectral_centroid_hz": 461.32,
+            "T1": 0.1506,
+            "T2": 0.4646,
+            "T3": 0.3848,
+            "mono_coloration_db": 0.0039,
+            "side_below_120hz_db": -49.881,
+            "band_fractions": {
+              "70-180": 0.0981,
+              "180-400": 0.5069,
+              "600-3000": 0.2069,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -34.41
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5145,
+            "roughness_asper": 0.2099,
+            "fluctuation_vacil": 0.1687,
+            "spectral_centroid_hz": 463.92,
+            "T1": 0.1551,
+            "T2": 0.4521,
+            "T3": 0.3929,
+            "mono_coloration_db": 0.0026,
+            "side_below_120hz_db": -56.473,
+            "band_fractions": {
+              "70-180": 0.1014,
+              "180-400": 0.5011,
+              "600-3000": 0.2127,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -36.92
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5105,
+            "roughness_asper": 0.2288,
+            "fluctuation_vacil": 0.1818,
+            "spectral_centroid_hz": 469.7,
+            "T1": 0.1247,
+            "T2": 0.4848,
+            "T3": 0.3905,
+            "mono_coloration_db": 0.0076,
+            "side_below_120hz_db": -47.655,
+            "band_fractions": {
+              "70-180": 0.065,
+              "180-400": 0.5203,
+              "600-3000": 0.2116,
+              "3000-10000": 0.0005
+            },
+            "side_to_mid_db": -30.65
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5062,
+            "roughness_asper": 0.2157,
+            "fluctuation_vacil": 0.1767,
+            "spectral_centroid_hz": 456.22,
+            "T1": 0.137,
+            "T2": 0.456,
+            "T3": 0.407,
+            "mono_coloration_db": 0.0192,
+            "side_below_120hz_db": -46.773,
+            "band_fractions": {
+              "70-180": 0.0815,
+              "180-400": 0.5114,
+              "600-3000": 0.2032,
+              "3000-10000": 0.0002
+            },
+            "side_to_mid_db": -28.26
+          }
+        }
+      },
+      "G1_14_chords_nek": {
+        "dry": {
+          "f0_hz": 77.782,
+          "sharpness_acum": 0.4143,
+          "roughness_asper": 0.2664,
+          "fluctuation_vacil": 0.1924,
+          "spectral_centroid_hz": 364.08,
+          "T1": 0.8373,
+          "T2": 0.0759,
+          "T3": 0.0868,
+          "band_fractions": {
+            "70-180": 0.1596,
+            "180-400": 0.5103,
+            "600-3000": 0.0917,
+            "3000-10000": 0.0009
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.41,
+            "roughness_asper": 0.3141,
+            "fluctuation_vacil": 0.1811,
+            "spectral_centroid_hz": 349.54,
+            "T1": 0.7925,
+            "T2": 0.1031,
+            "T3": 0.1045,
+            "mono_coloration_db": 0.0014,
+            "side_below_120hz_db": -56.983,
+            "band_fractions": {
+              "70-180": 0.1514,
+              "180-400": 0.5208,
+              "600-3000": 0.0714,
+              "3000-10000": 0.0004
+            },
+            "side_to_mid_db": -37.9
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4109,
+            "roughness_asper": 0.2954,
+            "fluctuation_vacil": 0.1715,
+            "spectral_centroid_hz": 345.98,
+            "T1": 0.8098,
+            "T2": 0.0932,
+            "T3": 0.097,
+            "mono_coloration_db": 0.0004,
+            "side_below_120hz_db": -61.272,
+            "band_fractions": {
+              "70-180": 0.1576,
+              "180-400": 0.5298,
+              "600-3000": 0.0746,
+              "3000-10000": 0.0004
+            },
+            "side_to_mid_db": -46.15
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4256,
+            "roughness_asper": 0.3103,
+            "fluctuation_vacil": 0.1731,
+            "spectral_centroid_hz": 365.08,
+            "T1": 0.7982,
+            "T2": 0.0928,
+            "T3": 0.109,
+            "mono_coloration_db": 0.0041,
+            "side_below_120hz_db": -51.223,
+            "band_fractions": {
+              "70-180": 0.1587,
+              "180-400": 0.5284,
+              "600-3000": 0.1027,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -35.22
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.4286,
+            "roughness_asper": 0.297,
+            "fluctuation_vacil": 0.1695,
+            "spectral_centroid_hz": 366.39,
+            "T1": 0.8032,
+            "T2": 0.089,
+            "T3": 0.1078,
+            "mono_coloration_db": 0.0029,
+            "side_below_120hz_db": -58.302,
+            "band_fractions": {
+              "70-180": 0.1646,
+              "180-400": 0.5199,
+              "600-3000": 0.1073,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -37.69
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.4326,
+            "roughness_asper": 0.3259,
+            "fluctuation_vacil": 0.1827,
+            "spectral_centroid_hz": 387.55,
+            "T1": 0.7642,
+            "T2": 0.1032,
+            "T3": 0.1325,
+            "mono_coloration_db": 0.0085,
+            "side_below_120hz_db": -49.321,
+            "band_fractions": {
+              "70-180": 0.108,
+              "180-400": 0.553,
+              "600-3000": 0.1122,
+              "3000-10000": 0.0006
+            },
+            "side_to_mid_db": -31.81
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.4305,
+            "roughness_asper": 0.3014,
+            "fluctuation_vacil": 0.1781,
+            "spectral_centroid_hz": 374.2,
+            "T1": 0.7845,
+            "T2": 0.0966,
+            "T3": 0.119,
+            "mono_coloration_db": 0.0229,
+            "side_below_120hz_db": -48.715,
+            "band_fractions": {
+              "70-180": 0.1324,
+              "180-400": 0.5306,
+              "600-3000": 0.1104,
+              "3000-10000": 0.0002
+            },
+            "side_to_mid_db": -28.88
+          }
+        }
+      },
+      "G1_18_legnani_fp": {
+        "dry": {
+          "f0_hz": 68.302,
+          "sharpness_acum": 0.5276,
+          "roughness_asper": 0.4994,
+          "fluctuation_vacil": 0.6857,
+          "spectral_centroid_hz": 376.5,
+          "T1": 0.1239,
+          "T2": 0.5393,
+          "T3": 0.3368,
+          "band_fractions": {
+            "70-180": 0.1854,
+            "180-400": 0.5228,
+            "600-3000": 0.1682,
+            "3000-10000": 0.0001
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.5087,
+            "roughness_asper": 0.515,
+            "fluctuation_vacil": 0.6642,
+            "spectral_centroid_hz": 350.91,
+            "T1": 0.094,
+            "T2": 0.5543,
+            "T3": 0.3516,
+            "mono_coloration_db": 0.0023,
+            "side_below_120hz_db": -57.38,
+            "band_fractions": {
+              "70-180": 0.1912,
+              "180-400": 0.5385,
+              "600-3000": 0.1357,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -38.87
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.5136,
+            "roughness_asper": 0.5596,
+            "fluctuation_vacil": 0.6507,
+            "spectral_centroid_hz": 353.88,
+            "T1": 0.1046,
+            "T2": 0.553,
+            "T3": 0.3424,
+            "mono_coloration_db": 0.0004,
+            "side_below_120hz_db": -62.219,
+            "band_fractions": {
+              "70-180": 0.1921,
+              "180-400": 0.5354,
+              "600-3000": 0.1439,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -46.46
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.5422,
+            "roughness_asper": 0.5706,
+            "fluctuation_vacil": 0.6597,
+            "spectral_centroid_hz": 389.62,
+            "T1": 0.0946,
+            "T2": 0.5627,
+            "T3": 0.3428,
+            "mono_coloration_db": 0.0039,
+            "side_below_120hz_db": -52.624,
+            "band_fractions": {
+              "70-180": 0.2064,
+              "180-400": 0.4995,
+              "600-3000": 0.1853,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -36.32
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5462,
+            "roughness_asper": 0.5675,
+            "fluctuation_vacil": 0.6531,
+            "spectral_centroid_hz": 399.72,
+            "T1": 0.0994,
+            "T2": 0.559,
+            "T3": 0.3416,
+            "mono_coloration_db": 0.0023,
+            "side_below_120hz_db": -59.439,
+            "band_fractions": {
+              "70-180": 0.2044,
+              "180-400": 0.4885,
+              "600-3000": 0.1972,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -38.46
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5643,
+            "roughness_asper": 0.5506,
+            "fluctuation_vacil": 0.6754,
+            "spectral_centroid_hz": 440.5,
+            "T1": 0.0861,
+            "T2": 0.5295,
+            "T3": 0.3844,
+            "mono_coloration_db": 0.0081,
+            "side_below_120hz_db": -50.178,
+            "band_fractions": {
+              "70-180": 0.1367,
+              "180-400": 0.5001,
+              "600-3000": 0.2444,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -31.18
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5364,
+            "roughness_asper": 0.5112,
+            "fluctuation_vacil": 0.6729,
+            "spectral_centroid_hz": 401.26,
+            "T1": 0.0831,
+            "T2": 0.5472,
+            "T3": 0.3697,
+            "mono_coloration_db": 0.0161,
+            "side_below_120hz_db": -50.873,
+            "band_fractions": {
+              "70-180": 0.1886,
+              "180-400": 0.499,
+              "600-3000": 0.195,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -29.95
+          }
+        }
+      },
+      "G1_20_rach": {
+        "dry": {
+          "f0_hz": 58.27,
+          "sharpness_acum": 0.5148,
+          "roughness_asper": 0.3225,
+          "fluctuation_vacil": 0.2341,
+          "spectral_centroid_hz": 383.26,
+          "T1": 0.0016,
+          "T2": 0.1301,
+          "T3": 0.8684,
+          "band_fractions": {
+            "70-180": 0.1359,
+            "180-400": 0.4216,
+            "600-3000": 0.1462,
+            "3000-10000": 0.0001
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.5011,
+            "roughness_asper": 0.3225,
+            "fluctuation_vacil": 0.2337,
+            "spectral_centroid_hz": 381.04,
+            "T1": 0.0021,
+            "T2": 0.1222,
+            "T3": 0.8756,
+            "mono_coloration_db": 0.0026,
+            "side_below_120hz_db": -57.221,
+            "band_fractions": {
+              "70-180": 0.1413,
+              "180-400": 0.404,
+              "600-3000": 0.1279,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -36.8
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.5034,
+            "roughness_asper": 0.3372,
+            "fluctuation_vacil": 0.2253,
+            "spectral_centroid_hz": 377.75,
+            "T1": 0.0027,
+            "T2": 0.1284,
+            "T3": 0.8689,
+            "mono_coloration_db": 0.0004,
+            "side_below_120hz_db": -61.882,
+            "band_fractions": {
+              "70-180": 0.1426,
+              "180-400": 0.4152,
+              "600-3000": 0.131,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -45.15
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.5375,
+            "roughness_asper": 0.3358,
+            "fluctuation_vacil": 0.2291,
+            "spectral_centroid_hz": 407.06,
+            "T1": 0.0029,
+            "T2": 0.1296,
+            "T3": 0.8675,
+            "mono_coloration_db": 0.0048,
+            "side_below_120hz_db": -52.213,
+            "band_fractions": {
+              "70-180": 0.1459,
+              "180-400": 0.4045,
+              "600-3000": 0.1885,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -34.38
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5418,
+            "roughness_asper": 0.3223,
+            "fluctuation_vacil": 0.2276,
+            "spectral_centroid_hz": 409.0,
+            "T1": 0.0035,
+            "T2": 0.1293,
+            "T3": 0.8672,
+            "mono_coloration_db": 0.0029,
+            "side_below_120hz_db": -58.554,
+            "band_fractions": {
+              "70-180": 0.1467,
+              "180-400": 0.3986,
+              "600-3000": 0.1909,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -36.23
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5473,
+            "roughness_asper": 0.3374,
+            "fluctuation_vacil": 0.235,
+            "spectral_centroid_hz": 420.27,
+            "T1": 0.002,
+            "T2": 0.118,
+            "T3": 0.88,
+            "mono_coloration_db": 0.009,
+            "side_below_120hz_db": -50.139,
+            "band_fractions": {
+              "70-180": 0.1045,
+              "180-400": 0.4196,
+              "600-3000": 0.1868,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -31.68
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5317,
+            "roughness_asper": 0.3096,
+            "fluctuation_vacil": 0.2317,
+            "spectral_centroid_hz": 415.13,
+            "T1": 0.0023,
+            "T2": 0.1223,
+            "T3": 0.8754,
+            "mono_coloration_db": 0.0209,
+            "side_below_120hz_db": -49.928,
+            "band_fractions": {
+              "70-180": 0.1354,
+              "180-400": 0.383,
+              "600-3000": 0.1918,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -27.56
+          }
+        }
+      },
+      "G2_18_legnani_fp_bridge": {
+        "dry": {
+          "f0_hz": 97.999,
+          "sharpness_acum": 0.4722,
+          "roughness_asper": 0.1666,
+          "fluctuation_vacil": 0.798,
+          "spectral_centroid_hz": 328.24,
+          "T1": 0.2204,
+          "T2": 0.4463,
+          "T3": 0.3333,
+          "band_fractions": {
+            "70-180": 0.3062,
+            "180-400": 0.5024,
+            "600-3000": 0.1178,
+            "3000-10000": 0.0003
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4617,
+            "roughness_asper": 0.1872,
+            "fluctuation_vacil": 0.7876,
+            "spectral_centroid_hz": 311.6,
+            "T1": 0.193,
+            "T2": 0.4756,
+            "T3": 0.3314,
+            "mono_coloration_db": 0.0024,
+            "side_below_120hz_db": -59.31,
+            "band_fractions": {
+              "70-180": 0.2554,
+              "180-400": 0.5803,
+              "600-3000": 0.0915,
+              "3000-10000": 0.0002
+            },
+            "side_to_mid_db": -39.79
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4604,
+            "roughness_asper": 0.1869,
+            "fluctuation_vacil": 0.7728,
+            "spectral_centroid_hz": 307.48,
+            "T1": 0.2046,
+            "T2": 0.4659,
+            "T3": 0.3295,
+            "mono_coloration_db": 0.0002,
+            "side_below_120hz_db": -63.322,
+            "band_fractions": {
+              "70-180": 0.2684,
+              "180-400": 0.5659,
+              "600-3000": 0.0906,
+              "3000-10000": 0.0002
+            },
+            "side_to_mid_db": -47.48
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4941,
+            "roughness_asper": 0.1664,
+            "fluctuation_vacil": 0.7952,
+            "spectral_centroid_hz": 350.2,
+            "T1": 0.2329,
+            "T2": 0.3975,
+            "T3": 0.3696,
+            "mono_coloration_db": 0.0037,
+            "side_below_120hz_db": -54.164,
+            "band_fractions": {
+              "70-180": 0.2998,
+              "180-400": 0.4973,
+              "600-3000": 0.1444,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -36.36
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.4992,
+            "roughness_asper": 0.1707,
+            "fluctuation_vacil": 0.7849,
+            "spectral_centroid_hz": 358.12,
+            "T1": 0.2162,
+            "T2": 0.4025,
+            "T3": 0.3812,
+            "mono_coloration_db": 0.0021,
+            "side_below_120hz_db": -61.843,
+            "band_fractions": {
+              "70-180": 0.2855,
+              "180-400": 0.5026,
+              "600-3000": 0.1488,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -39.13
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5018,
+            "roughness_asper": 0.1605,
+            "fluctuation_vacil": 0.8003,
+            "spectral_centroid_hz": 372.91,
+            "T1": 0.2358,
+            "T2": 0.4003,
+            "T3": 0.364,
+            "mono_coloration_db": 0.0162,
+            "side_below_120hz_db": -53.524,
+            "band_fractions": {
+              "70-180": 0.255,
+              "180-400": 0.5066,
+              "600-3000": 0.1624,
+              "3000-10000": 0.0003
+            },
+            "side_to_mid_db": -31.49
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.4907,
+            "roughness_asper": 0.1761,
+            "fluctuation_vacil": 0.796,
+            "spectral_centroid_hz": 354.3,
+            "T1": 0.1982,
+            "T2": 0.4317,
+            "T3": 0.3702,
+            "mono_coloration_db": 0.0167,
+            "side_below_120hz_db": -52.529,
+            "band_fractions": {
+              "70-180": 0.2544,
+              "180-400": 0.5347,
+              "600-3000": 0.1372,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -30.7
+          }
+        }
+      },
+      "G2_arp_bridge": {
+        "dry": {
+          "f0_hz": 72.364,
+          "sharpness_acum": 0.4247,
+          "roughness_asper": 0.533,
+          "fluctuation_vacil": 0.2479,
+          "spectral_centroid_hz": 265.13,
+          "T1": 0.2693,
+          "T2": 0.6172,
+          "T3": 0.1135,
+          "band_fractions": {
+            "70-180": 0.2566,
+            "180-400": 0.6131,
+            "600-3000": 0.0513,
+            "3000-10000": 0.0
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4283,
+            "roughness_asper": 0.5102,
+            "fluctuation_vacil": 0.2489,
+            "spectral_centroid_hz": 268.04,
+            "T1": 0.1943,
+            "T2": 0.7012,
+            "T3": 0.1044,
+            "mono_coloration_db": 0.0021,
+            "side_below_120hz_db": -58.207,
+            "band_fractions": {
+              "70-180": 0.2283,
+              "180-400": 0.6314,
+              "600-3000": 0.0497,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -40.64
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4299,
+            "roughness_asper": 0.5074,
+            "fluctuation_vacil": 0.24,
+            "spectral_centroid_hz": 268.31,
+            "T1": 0.2091,
+            "T2": 0.6879,
+            "T3": 0.103,
+            "mono_coloration_db": 0.0003,
+            "side_below_120hz_db": -61.638,
+            "band_fractions": {
+              "70-180": 0.2322,
+              "180-400": 0.6252,
+              "600-3000": 0.05,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -47.26
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4516,
+            "roughness_asper": 0.5046,
+            "fluctuation_vacil": 0.2463,
+            "spectral_centroid_hz": 269.41,
+            "T1": 0.1933,
+            "T2": 0.6927,
+            "T3": 0.114,
+            "mono_coloration_db": 0.0049,
+            "side_below_120hz_db": -52.503,
+            "band_fractions": {
+              "70-180": 0.273,
+              "180-400": 0.5807,
+              "600-3000": 0.0678,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -36.14
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.457,
+            "roughness_asper": 0.5055,
+            "fluctuation_vacil": 0.2433,
+            "spectral_centroid_hz": 275.18,
+            "T1": 0.2026,
+            "T2": 0.6825,
+            "T3": 0.1149,
+            "mono_coloration_db": 0.0029,
+            "side_below_120hz_db": -60.306,
+            "band_fractions": {
+              "70-180": 0.255,
+              "180-400": 0.5916,
+              "600-3000": 0.0701,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -39.52
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.4539,
+            "roughness_asper": 0.4661,
+            "fluctuation_vacil": 0.248,
+            "spectral_centroid_hz": 284.4,
+            "T1": 0.1968,
+            "T2": 0.6625,
+            "T3": 0.1407,
+            "mono_coloration_db": 0.0143,
+            "side_below_120hz_db": -52.333,
+            "band_fractions": {
+              "70-180": 0.2443,
+              "180-400": 0.5873,
+              "600-3000": 0.0748,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -32.7
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.4523,
+            "roughness_asper": 0.5094,
+            "fluctuation_vacil": 0.2438,
+            "spectral_centroid_hz": 285.99,
+            "T1": 0.19,
+            "T2": 0.6818,
+            "T3": 0.1282,
+            "mono_coloration_db": 0.0169,
+            "side_below_120hz_db": -50.869,
+            "band_fractions": {
+              "70-180": 0.2211,
+              "180-400": 0.6097,
+              "600-3000": 0.0685,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -30.99
+          }
+        }
+      },
+      "G2_tsvetok_melody": {
+        "dry": {
+          "f0_hz": 97.999,
+          "sharpness_acum": 0.4682,
+          "roughness_asper": 0.3985,
+          "fluctuation_vacil": 0.2161,
+          "spectral_centroid_hz": 330.69,
+          "T1": 0.135,
+          "T2": 0.5858,
+          "T3": 0.2792,
+          "band_fractions": {
+            "70-180": 0.1651,
+            "180-400": 0.5651,
+            "600-3000": 0.0533,
+            "3000-10000": 0.0
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4623,
+            "roughness_asper": 0.4189,
+            "fluctuation_vacil": 0.2095,
+            "spectral_centroid_hz": 322.46,
+            "T1": 0.11,
+            "T2": 0.6197,
+            "T3": 0.2704,
+            "mono_coloration_db": 0.0025,
+            "side_below_120hz_db": -56.767,
+            "band_fractions": {
+              "70-180": 0.1779,
+              "180-400": 0.56,
+              "600-3000": 0.0471,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -38.7
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4616,
+            "roughness_asper": 0.4022,
+            "fluctuation_vacil": 0.2015,
+            "spectral_centroid_hz": 320.63,
+            "T1": 0.117,
+            "T2": 0.6126,
+            "T3": 0.2704,
+            "mono_coloration_db": 0.0004,
+            "side_below_120hz_db": -60.456,
+            "band_fractions": {
+              "70-180": 0.1761,
+              "180-400": 0.5674,
+              "600-3000": 0.0456,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -46.55
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4907,
+            "roughness_asper": 0.3986,
+            "fluctuation_vacil": 0.1992,
+            "spectral_centroid_hz": 326.8,
+            "T1": 0.142,
+            "T2": 0.5864,
+            "T3": 0.2716,
+            "mono_coloration_db": 0.004,
+            "side_below_120hz_db": -50.352,
+            "band_fractions": {
+              "70-180": 0.1817,
+              "180-400": 0.5671,
+              "600-3000": 0.067,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -35.35
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.4928,
+            "roughness_asper": 0.3996,
+            "fluctuation_vacil": 0.1986,
+            "spectral_centroid_hz": 330.11,
+            "T1": 0.1335,
+            "T2": 0.5856,
+            "T3": 0.2809,
+            "mono_coloration_db": 0.0022,
+            "side_below_120hz_db": -57.865,
+            "band_fractions": {
+              "70-180": 0.1762,
+              "180-400": 0.566,
+              "600-3000": 0.0677,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -38.07
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.4983,
+            "roughness_asper": 0.4068,
+            "fluctuation_vacil": 0.2179,
+            "spectral_centroid_hz": 350.27,
+            "T1": 0.1431,
+            "T2": 0.59,
+            "T3": 0.267,
+            "mono_coloration_db": 0.0146,
+            "side_below_120hz_db": -48.853,
+            "band_fractions": {
+              "70-180": 0.1193,
+              "180-400": 0.5866,
+              "600-3000": 0.0695,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -31.14
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.4912,
+            "roughness_asper": 0.4033,
+            "fluctuation_vacil": 0.21,
+            "spectral_centroid_hz": 342.41,
+            "T1": 0.1169,
+            "T2": 0.5941,
+            "T3": 0.2891,
+            "mono_coloration_db": 0.0146,
+            "side_below_120hz_db": -48.331,
+            "band_fractions": {
+              "70-180": 0.1451,
+              "180-400": 0.5688,
+              "600-3000": 0.0648,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -29.41
+          }
+        }
+      },
+      "G2_burden_riff": {
+        "dry": {
+          "f0_hz": 55.0,
+          "sharpness_acum": 0.4132,
+          "roughness_asper": 0.7998,
+          "fluctuation_vacil": 0.3471,
+          "spectral_centroid_hz": 302.48,
+          "T1": 0.0869,
+          "T2": 0.5205,
+          "T3": 0.3926,
+          "band_fractions": {
+            "70-180": 0.2414,
+            "180-400": 0.5,
+            "600-3000": 0.0598,
+            "3000-10000": 0.0001
+          }
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4083,
+            "roughness_asper": 0.8019,
+            "fluctuation_vacil": 0.3387,
+            "spectral_centroid_hz": 292.07,
+            "T1": 0.0633,
+            "T2": 0.5551,
+            "T3": 0.3817,
+            "mono_coloration_db": 0.0021,
+            "side_below_120hz_db": -57.789,
+            "band_fractions": {
+              "70-180": 0.2766,
+              "180-400": 0.4921,
+              "600-3000": 0.0489,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -39.46
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4097,
+            "roughness_asper": 0.7986,
+            "fluctuation_vacil": 0.3243,
+            "spectral_centroid_hz": 291.79,
+            "T1": 0.0712,
+            "T2": 0.5493,
+            "T3": 0.3795,
+            "mono_coloration_db": 0.0003,
+            "side_below_120hz_db": -60.883,
+            "band_fractions": {
+              "70-180": 0.2669,
+              "180-400": 0.5029,
+              "600-3000": 0.05,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -46.65
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4373,
+            "roughness_asper": 0.8031,
+            "fluctuation_vacil": 0.3351,
+            "spectral_centroid_hz": 303.09,
+            "T1": 0.0669,
+            "T2": 0.5414,
+            "T3": 0.3917,
+            "mono_coloration_db": 0.0043,
+            "side_below_120hz_db": -50.228,
+            "band_fractions": {
+              "70-180": 0.2545,
+              "180-400": 0.5141,
+              "600-3000": 0.0697,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -35.57
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.4385,
+            "roughness_asper": 0.7989,
+            "fluctuation_vacil": 0.3333,
+            "spectral_centroid_hz": 303.9,
+            "T1": 0.071,
+            "T2": 0.5401,
+            "T3": 0.3889,
+            "mono_coloration_db": 0.0028,
+            "side_below_120hz_db": -58.479,
+            "band_fractions": {
+              "70-180": 0.257,
+              "180-400": 0.5072,
+              "600-3000": 0.072,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -38.66
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.4503,
+            "roughness_asper": 0.8227,
+            "fluctuation_vacil": 0.3597,
+            "spectral_centroid_hz": 328.09,
+            "T1": 0.0581,
+            "T2": 0.4983,
+            "T3": 0.4436,
+            "mono_coloration_db": 0.0136,
+            "side_below_120hz_db": -49.313,
+            "band_fractions": {
+              "70-180": 0.1805,
+              "180-400": 0.548,
+              "600-3000": 0.0786,
+              "3000-10000": 0.0001
+            },
+            "side_to_mid_db": -31.99
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.437,
+            "roughness_asper": 0.8169,
+            "fluctuation_vacil": 0.3473,
+            "spectral_centroid_hz": 315.18,
+            "T1": 0.0556,
+            "T2": 0.531,
+            "T3": 0.4135,
+            "mono_coloration_db": 0.0202,
+            "side_below_120hz_db": -48.651,
+            "band_fractions": {
+              "70-180": 0.2316,
+              "180-400": 0.5152,
+              "600-3000": 0.0741,
+              "3000-10000": 0.0
+            },
+            "side_to_mid_db": -30.0
+          }
+        }
+      }
+    },
+    "delta_vs_2a_kasper03": {
+      "dry": {
+        "sharpness_acum": {
+          "2a": 0.2567,
+          "2a2": 0.2567,
+          "delta": 0.0
+        },
+        "roughness_asper": {
+          "2a": 0.3358,
+          "2a2": 0.3358,
+          "delta": 0.0
+        },
+        "fluctuation_vacil": {
+          "2a": 0.025,
+          "2a2": 0.025,
+          "delta": 0.0
+        },
+        "spectral_centroid_hz": {
+          "2a": 236.86,
+          "2a2": 236.86,
+          "delta": 0.0
+        },
+        "T1": {
+          "2a": 0.0001,
+          "2a2": 0.0001,
+          "delta": 0.0
+        },
+        "T2": {
+          "2a": 0.7281,
+          "2a2": 0.7281,
+          "delta": 0.0
+        },
+        "T3": {
+          "2a": 0.2717,
+          "2a2": 0.2717,
+          "delta": 0.0
+        }
+      },
+      "presets": {
+        "P1_Concert_Grand": {
+          "sharpness_acum": {
+            "2a": 0.2648,
+            "2a2": 0.2583,
+            "delta": -0.0065
+          },
+          "roughness_asper": {
+            "2a": 0.3345,
+            "2a2": 0.3412,
+            "delta": 0.0067
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0221,
+            "2a2": 0.0249,
+            "delta": 0.0028
+          },
+          "spectral_centroid_hz": {
+            "2a": 244.99,
+            "2a2": 229.32,
+            "delta": -15.67
+          },
+          "T1": {
+            "2a": 0.0009,
+            "2a2": 0.0009,
+            "delta": 0.0
+          },
+          "T2": {
+            "2a": 0.6651,
+            "2a2": 0.68,
+            "delta": 0.0149
+          },
+          "T3": {
+            "2a": 0.3339,
+            "2a2": 0.3192,
+            "delta": -0.0147
+          },
+          "mono_coloration_db": {
+            "2a": 0.0016,
+            "2a2": 0.0021
+          },
+          "side_below_120hz_db": {
+            "2a": -55.868,
+            "2a2": -58.161
+          }
+        },
+        "P2_Intimate_Felt": {
+          "sharpness_acum": {
+            "2a": 0.2645,
+            "2a2": 0.2576,
+            "delta": -0.0069
+          },
+          "roughness_asper": {
+            "2a": 0.3368,
+            "2a2": 0.3436,
+            "delta": 0.0068
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0236,
+            "2a2": 0.0266,
+            "delta": 0.003
+          },
+          "spectral_centroid_hz": {
+            "2a": 243.3,
+            "2a2": 229.33,
+            "delta": -13.97
+          },
+          "T1": {
+            "2a": 0.0013,
+            "2a2": 0.0012,
+            "delta": -0.0001
+          },
+          "T2": {
+            "2a": 0.6743,
+            "2a2": 0.6875,
+            "delta": 0.0132
+          },
+          "T3": {
+            "2a": 0.3245,
+            "2a2": 0.3114,
+            "delta": -0.0131
+          },
+          "mono_coloration_db": {
+            "2a": 0.0003,
+            "2a2": 0.0002
+          },
+          "side_below_120hz_db": {
+            "2a": -63.667,
+            "2a2": -63.663
+          }
+        },
+        "P3_Solo_Cello": {
+          "sharpness_acum": {
+            "2a": 0.2634,
+            "2a2": 0.2547,
+            "delta": -0.0087
+          },
+          "roughness_asper": {
+            "2a": 0.3447,
+            "2a2": 0.3515,
+            "delta": 0.0068
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0251,
+            "2a2": 0.0301,
+            "delta": 0.005
+          },
+          "spectral_centroid_hz": {
+            "2a": 247.36,
+            "2a2": 231.42,
+            "delta": -15.94
+          },
+          "T1": {
+            "2a": 0.001,
+            "2a2": 0.0011,
+            "delta": 0.0001
+          },
+          "T2": {
+            "2a": 0.6452,
+            "2a2": 0.6901,
+            "delta": 0.0449
+          },
+          "T3": {
+            "2a": 0.3538,
+            "2a2": 0.3088,
+            "delta": -0.045
+          },
+          "mono_coloration_db": {
+            "2a": 0.0011,
+            "2a2": 0.0035
+          },
+          "side_below_120hz_db": {
+            "2a": -53.762,
+            "2a2": -52.441
+          }
+        },
+        "P4_Opera_Baritone": {
+          "sharpness_acum": {
+            "2a": 0.2642,
+            "2a2": 0.2556,
+            "delta": -0.0086
+          },
+          "roughness_asper": {
+            "2a": 0.3377,
+            "2a2": 0.3415,
+            "delta": 0.0038
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0248,
+            "2a2": 0.0294,
+            "delta": 0.0046
+          },
+          "spectral_centroid_hz": {
+            "2a": 246.26,
+            "2a2": 229.95,
+            "delta": -16.31
+          },
+          "T1": {
+            "2a": 0.0011,
+            "2a2": 0.0012,
+            "delta": 0.0001
+          },
+          "T2": {
+            "2a": 0.6513,
+            "2a2": 0.6982,
+            "delta": 0.0469
+          },
+          "T3": {
+            "2a": 0.3476,
+            "2a2": 0.3006,
+            "delta": -0.047
+          },
+          "mono_coloration_db": {
+            "2a": 0.0005,
+            "2a2": 0.002
+          },
+          "side_below_120hz_db": {
+            "2a": -59.131,
+            "2a2": -60.328
+          }
+        },
+        "P5_Cathedral_Organ": {
+          "sharpness_acum": {
+            "2a": 0.2747,
+            "2a2": 0.2695,
+            "delta": -0.0052
+          },
+          "roughness_asper": {
+            "2a": 0.3497,
+            "2a2": 0.3625,
+            "delta": 0.0128
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0215,
+            "2a2": 0.0248,
+            "delta": 0.0033
+          },
+          "spectral_centroid_hz": {
+            "2a": 280.9,
+            "2a2": 269.45,
+            "delta": -11.45
+          },
+          "T1": {
+            "2a": 0.001,
+            "2a2": 0.0009,
+            "delta": -0.0001
+          },
+          "T2": {
+            "2a": 0.6207,
+            "2a2": 0.6442,
+            "delta": 0.0235
+          },
+          "T3": {
+            "2a": 0.3783,
+            "2a2": 0.3549,
+            "delta": -0.0234
+          },
+          "mono_coloration_db": {
+            "2a": 0.0141,
+            "2a2": 0.019
+          },
+          "side_below_120hz_db": {
+            "2a": -47.729,
+            "2a2": -50.007
+          }
+        },
+        "P6_Monolith_Bloom": {
+          "sharpness_acum": {
+            "2a": 0.2685,
+            "2a2": 0.2616,
+            "delta": -0.0069
+          },
+          "roughness_asper": {
+            "2a": 0.3277,
+            "2a2": 0.3271,
+            "delta": -0.0006
+          },
+          "fluctuation_vacil": {
+            "2a": 0.0232,
+            "2a2": 0.0267,
+            "delta": 0.0035
+          },
+          "spectral_centroid_hz": {
+            "2a": 255.47,
+            "2a2": 240.65,
+            "delta": -14.82
+          },
+          "T1": {
+            "2a": 0.0008,
+            "2a2": 0.0009,
+            "delta": 0.0001
+          },
+          "T2": {
+            "2a": 0.639,
+            "2a2": 0.6832,
+            "delta": 0.0442
+          },
+          "T3": {
+            "2a": 0.3602,
+            "2a2": 0.316,
+            "delta": -0.0442
+          },
+          "mono_coloration_db": {
+            "2a": 0.0038,
+            "2a2": 0.0173
+          },
+          "side_below_120hz_db": {
+            "2a": -50.253,
+            "2a2": -50.992
+          }
+        }
+      }
+    },
+    "sys_mix_comparison": {
+      "SYS_MIX_percent": 50.0,
+      "preset": "P1_Concert_Grand",
+      "linear_crossfade_rms_dbfs": -23.347,
+      "cos_sin_equal_power_rms_dbfs": -20.337,
+      "cos_minus_linear_db": 3.01,
+      "dry_wet_correlation": 0.7663,
+      "decision": "linear coherent crossfade (1-m)*dry + m*wet eliminates the +3.01 dB correlated hump at 50%"
+    },
+    "audition": {
+      "dir": "data/iter_2a2/audition",
+      "count": 15,
+      "subtype": "FLOAT",
+      "files": {
+        "G1_20_rach_dry.wav": {
+          "clip": "G1_20_rach",
+          "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "preset": "dry",
+          "excerpt_bounds_s": [
+            3.933,
+            19.933
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -4.303,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G1_20_rach_P1_Concert_Grand.wav": {
+          "clip": "G1_20_rach",
+          "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "preset": "P1_Concert_Grand",
+          "excerpt_bounds_s": [
+            3.933,
+            19.933
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -4.375,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G1_20_rach_P3_Solo_Cello.wav": {
+          "clip": "G1_20_rach",
+          "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "preset": "P3_Solo_Cello",
+          "excerpt_bounds_s": [
+            3.933,
+            19.933
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -3.615,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G1_20_rach_P5_Cathedral_Organ.wav": {
+          "clip": "G1_20_rach",
+          "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "preset": "P5_Cathedral_Organ",
+          "excerpt_bounds_s": [
+            3.933,
+            19.933
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -3.592,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G1_20_rach_P6_Monolith_Bloom.wav": {
+          "clip": "G1_20_rach",
+          "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+          "preset": "P6_Monolith_Bloom",
+          "excerpt_bounds_s": [
+            3.933,
+            19.933
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -3.307,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_18_legnani_fp_bridge_dry.wav": {
+          "clip": "G2_18_legnani_fp_bridge",
+          "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "preset": "dry",
+          "excerpt_bounds_s": [
+            20.0,
+            36.0
+          ],
+          "sr": 48000,
+          "rms_dbfs": -21.409,
+          "peak_dbfs": -1.0,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": true,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_18_legnani_fp_bridge_P1_Concert_Grand.wav": {
+          "clip": "G2_18_legnani_fp_bridge",
+          "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "preset": "P1_Concert_Grand",
+          "excerpt_bounds_s": [
+            20.0,
+            36.0
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.576,
+          "peak_dbfs": -1.0,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": true,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_18_legnani_fp_bridge_P3_Solo_Cello.wav": {
+          "clip": "G2_18_legnani_fp_bridge",
+          "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "preset": "P3_Solo_Cello",
+          "excerpt_bounds_s": [
+            20.0,
+            36.0
+          ],
+          "sr": 48000,
+          "rms_dbfs": -21.012,
+          "peak_dbfs": -1.0,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": true,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_18_legnani_fp_bridge_P5_Cathedral_Organ.wav": {
+          "clip": "G2_18_legnani_fp_bridge",
+          "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "preset": "P5_Cathedral_Organ",
+          "excerpt_bounds_s": [
+            20.0,
+            36.0
+          ],
+          "sr": 48000,
+          "rms_dbfs": -21.587,
+          "peak_dbfs": -1.0,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": true,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_18_legnani_fp_bridge_P6_Monolith_Bloom.wav": {
+          "clip": "G2_18_legnani_fp_bridge",
+          "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+          "preset": "P6_Monolith_Bloom",
+          "excerpt_bounds_s": [
+            20.0,
+            36.0
+          ],
+          "sr": 48000,
+          "rms_dbfs": -21.433,
+          "peak_dbfs": -1.0,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": true,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_tsvetok_melody_dry.wav": {
+          "clip": "G2_tsvetok_melody",
+          "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "preset": "dry",
+          "excerpt_bounds_s": [
+            8.733,
+            24.733
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -2.392,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_tsvetok_melody_P1_Concert_Grand.wav": {
+          "clip": "G2_tsvetok_melody",
+          "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "preset": "P1_Concert_Grand",
+          "excerpt_bounds_s": [
+            8.733,
+            24.733
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -2.57,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_tsvetok_melody_P3_Solo_Cello.wav": {
+          "clip": "G2_tsvetok_melody",
+          "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "preset": "P3_Solo_Cello",
+          "excerpt_bounds_s": [
+            8.733,
+            24.733
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -2.24,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_tsvetok_melody_P5_Cathedral_Organ.wav": {
+          "clip": "G2_tsvetok_melody",
+          "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "preset": "P5_Cathedral_Organ",
+          "excerpt_bounds_s": [
+            8.733,
+            24.733
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -1.775,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        },
+        "G2_tsvetok_melody_P6_Monolith_Bloom.wav": {
+          "clip": "G2_tsvetok_melody",
+          "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+          "preset": "P6_Monolith_Bloom",
+          "excerpt_bounds_s": [
+            8.733,
+            24.733
+          ],
+          "sr": 48000,
+          "rms_dbfs": -20.0,
+          "peak_dbfs": -2.042,
+          "rms_target_dbfs": -20.0,
+          "peak_limited": false,
+          "frames": 768000,
+          "channels": 2
+        }
+      }
+    },
+    "plots": {
+      "my_di_clarity_dry_vs_wet_2a2.png": {
+        "width": 1950,
+        "height": 1235,
+        "luma_std": 56.88,
+        "size_bytes": 171661
+      },
+      "my_di_band_balance_and_halo_2a2.png": {
+        "width": 1950,
+        "height": 1235,
+        "luma_std": 62.233,
+        "size_bytes": 188981
+      },
+      "chamber_modal_voicings_2a2.png": {
+        "width": 1950,
+        "height": 1235,
+        "luma_std": 24.569,
+        "size_bytes": 336587
+      },
+      "warmth_openness_snar_opto_2a2.png": {
+        "width": 2080,
+        "height": 676,
+        "luma_std": 46.166,
+        "size_bytes": 128305
+      }
+    }
+  }
+}

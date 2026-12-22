@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""VESPERA Iteration 2A — reference Python prototype of Pole A, part 1.
+"""VESPERA Iteration 2A / 2A2 — reference Python prototype of Pole A, part 1.
+
+Iteration 2A2 recalibrated WARMTH and CHAMBER on the real G1/G2 baritone DIs
+(user/gtr_audio/my_di/, read-only): opened Hammer Felt (>= ~3 kHz floor,
+attack opens freely), removed static wire cuts and boxy 300 Hz boosts from
+voicing EQ, reshaped the 16-mode tables (body low-mid kept, boxy 180-400
+damped, upper wood/air opened), keeping all 2A engineering invariants.
 
 Implements the approved Master-RFC (Iteration 1A) Pole A stage:
   * WARMTH Stage 1: Hammer Felt dynamic TPT LPF + 2x HIIR half-band
@@ -197,11 +203,13 @@ def _hammer_felt_mono(x: np.ndarray, sr: int, warmth01: float,
         return x.copy()
     x = np.asarray(x, dtype=np.float64)
     w_felt = (warmth01 ** 0.8) * r_w
-    f_min = 1800.0
-    # ADV_HAMMER_ATTACK shifts contact bandwidth down (softer felt).
-    fc_top = max(2600.0, (9000.0 - 3600.0 * w_felt) * (1.0 - 0.35 * hammer_attack01))
+    # 2A2 recalibration: keep the string open and breathing instead of a
+    # constant veil. The felt only tames wire harshness delicately (soft on
+    # pp via envelope, opening on ff) while the floor stays above ~3 kHz.
+    f_min = max(2600.0, 3400.0 - 700.0 * hammer_attack01)
+    fc_top = max(4400.0, (12200.0 - 2800.0 * w_felt) * (1.0 - 0.28 * hammer_attack01))
     fc_top = min(fc_top, 0.45 * sr)
-    f_min = min(f_min, fc_top * 0.9)
+    f_min = min(f_min, fc_top * 0.6)
     tau_a = 0.0015
     tau_r = 0.035
     ka = 1.0 - math.exp(-1.0 / (tau_a * sr))
@@ -228,7 +236,7 @@ def _hammer_felt_mono(x: np.ndarray, sr: int, warmth01: float,
         else:
             env_pk += kr_pk * (ab - env_pk)
         e = env if env < 1.0 else 1.0
-        fc = f_min + (fc_top - f_min) * (e ** 0.7)
+        fc = f_min + (fc_top - f_min) * (e ** 0.5)
         # Matched-pole one-pole (TPT state topology, exponential coefficient):
         # avoids bilinear tan() warp differences between 44.1/48/96 kHz so the
         # Multi-SR magnitude invariant stays < 1 dB at 12.5 kHz.
@@ -304,26 +312,28 @@ def warmth_adaa_core(x_mono: np.ndarray, sr: int, snap: np.ndarray) -> np.ndarra
 # Frequencies at ADV_BODY_SIZE = 1.0 (Hz), amplitudes a_k, and reference Q
 # at ADV_BODY_DAMPING = 45 % (Q range is clamped by frequency region).
 VOICING_TABLES: dict[int, dict[str, Any]] = {
-    0: {  # PIANO — dense Ege-style non-harmonic piano soundboard grid
+    0: {  # PIANO — bell clarity: tight low, dipped 180-400 box, open upper soundboard
         "name": "PIANO",
         "freqs": np.array([112.0, 138.0, 162.0, 188.0, 214.0, 248.0, 278.0, 310.0,
                            355.0, 405.0, 470.0, 560.0, 690.0, 880.0, 1180.0, 1620.0]),
-        "amps": np.array([0.900, 0.823, 0.789, 0.754, 0.737, 0.771, 0.754, 0.729,
-                          0.703, 0.669, 0.626, 0.574, 0.531, 0.480, 0.429, 0.377]),
+        "amps": np.array([0.760, 0.900, 0.850, 0.680, 0.700, 0.600, 0.500, 0.500,
+                          0.500, 0.540, 0.620, 0.580, 0.620, 0.620, 0.600, 0.550]),
         "pan_pattern": np.array([0, 16, -14, 18, -18, 15, -12, 16, -15, 17, -13, 14, -16, 18, -14, 16]),
     },
-    1: {  # CELLO — A0 = 92 Hz, chest 138/176 Hz, dense wood modes, bridge formant
+    1: {  # CELLO — A0 92 Hz + chest, singing upper formant, cleaned boxy middle
+        "name": "CELLO",
         "freqs": np.array([92.0, 138.0, 176.0, 198.0, 222.0, 250.0, 282.0, 318.0,
                            358.0, 410.0, 520.0, 660.0, 880.0, 1180.0, 1600.0, 2200.0]),
-        "amps": np.array([0.918, 0.793, 0.737, 0.678, 0.624, 0.574, 0.528, 0.486,
-                          0.447, 0.411, 0.378, 0.348, 0.320, 0.294, 0.270, 0.249]),
+        "amps": np.array([0.950, 0.900, 0.850, 0.620, 0.600, 0.500, 0.450, 0.400,
+                          0.380, 0.360, 0.550, 0.580, 0.600, 0.600, 0.580, 0.520]),
         "pan_pattern": np.array([0, 15, -13, 17, -16, 14, -12, 15, -17, 16, -14, 18, -15, 13, -16, 14]),
     },
-    2: {  # ORGAN — quasi-harmonic pipe modes, dense middle, boxy band attenuated
+    2: {  # ORGAN — monumental pipe harmonics with cleaned boxy middle
+        "name": "ORGAN",
         "freqs": np.array([96.0, 192.0, 216.0, 240.0, 264.0, 288.0, 312.0, 336.0,
                            360.0, 384.0, 432.0, 576.0, 768.0, 1152.0, 1536.0, 2304.0]),
-        "amps": np.array([1.020, 0.810, 0.770, 0.731, 0.695, 0.660, 0.627, 0.596,
-                          0.566, 0.538, 0.511, 0.485, 0.461, 0.438, 0.416, 0.395]),
+        "amps": np.array([1.020, 0.750, 0.620, 0.520, 0.450, 0.400, 0.360, 0.340,
+                          0.320, 0.300, 0.360, 0.580, 0.620, 0.640, 0.620, 0.580]),
         "pan_pattern": np.array([0, 14, -16, 16, -14, 17, -13, 15, -17, 14, -16, 18, -15, 13, -17, 15]),
     },
 }
@@ -341,13 +351,14 @@ ABG_RELEASE_S = 0.150
 
 
 def mode_q(freq_hz: float, damping01: float, is_a0: bool) -> float:
-    """Frequency-dependent Q_DSP (RFC): A0 3.5..5.5, 180-400 Hz 4.5..9.5, >550 Hz 8..16."""
+    """Frequency-dependent Q_DSP (2A2 RFC): A0 4..6, 180-400 Hz 3.8..7, 400-550 6.5..11, >550 8..16."""
     if is_a0:
-        return float(np.clip(5.5 - 2.0 * damping01, 3.5, 5.5))
+        return float(np.clip(6.0 - 2.0 * damping01, 4.0, 6.0))
     if 180.0 <= freq_hz <= 400.0:
-        return float(np.clip(9.5 - 5.0 * damping01, 4.5, 9.5))
+        # 2A2: stronger damping in the boxy band avoids ringing mud
+        return float(np.clip(7.0 - 3.0 * damping01, 3.8, 7.0))
     if freq_hz < 180.0:
-        return float(np.clip(8.5 - 4.0 * damping01, 4.5, 8.5))
+        return float(np.clip(8.5 - 3.5 * damping01, 4.5, 8.5))
     if freq_hz < 550.0:
         return float(np.clip(11.0 - 4.5 * damping01, 6.5, 11.0))
     return float(np.clip(16.0 - 8.0 * damping01, 8.0, 16.0))
@@ -503,12 +514,12 @@ def _sub_anchor(y: np.ndarray, sr: int, anchor_hz: float) -> np.ndarray:
 def _direct_formant_eq(mid: np.ndarray, sr: int, voicing: int) -> np.ndarray:
     """Voicing-specific gentle bridge pickup compensation on the mono direct path."""
     y = np.asarray(mid, dtype=np.float64)
-    if voicing == 0:      # PIANO: remove bridge wire 3-6 kHz, elastic mids
-        stages = [(4500.0, -3.5, 0.8), (1500.0, -1.5, 0.8), (320.0, 2.0, 0.9)]
-    elif voicing == 1:    # CELLO: bridge/singing formant 1.1-2.4 kHz, chest 300 Hz
-        stages = [(4500.0, -3.0, 0.8), (1600.0, 5.0, 0.9), (300.0, 2.5, 0.9)]
-    else:                 # ORGAN: lift 600-2400, clean 200-350 box, tame 4.5 kHz
-        stages = [(4500.0, 1.5, 0.8), (2400.0, 5.0, 0.7), (900.0, 3.5, 0.8), (280.0, -3.5, 1.0)]
+    if voicing == 0:      # PIANO: bell clarity, low-body support, open upper mids
+        stages = [(170.0, 1.5, 0.8), (220.0, 1.2, 1.0), (330.0, -2.0, 1.3), (440.0, 1.8, 1.0), (1500.0, 0.5, 0.8), (3600.0, 2.2, 0.7)]
+    elif voicing == 1:    # CELLO: singing formant, wood body, cleaned 300 Hz box
+        stages = [(150.0, 1.0, 0.8), (300.0, -2.0, 1.2), (1600.0, 5.5, 0.9), (4400.0, -1.0, 0.8)]
+    else:                 # ORGAN: monumental pipe clarity, body support, cleaned box
+        stages = [(170.0, 0.5, 0.8), (300.0, -2.0, 1.2), (900.0, 2.5, 0.8), (2400.0, 5.0, 0.75), (4500.0, 1.5, 0.8)]
     for f0, gdb, q in stages:
         b, a = _peaking_eq(f0, sr, gdb, q=q)
         y = signal.lfilter(b, a, y)
