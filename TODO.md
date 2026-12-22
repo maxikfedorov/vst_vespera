@@ -1,6 +1,11 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 2A2 (рекалибровка `WARMTH + CHAMBER` на живых DI G1/G2, устранение мути, обновлённый RFC 2B). Следующий шаг — `2B`: боевая реализация Полюса A ч.1 в C++20/SSE2 по единому актуальному `docs/iterations/iter_2a/iter_2a_rfc_2b.md`.
+Открытые задачи после завершения Итерации 2A2 и экспериментального стенда 2A3 (4 DSP-пути `WARMTH + CHAMBER` для ушного выбора). **Перед `2B` требуется ушной выбор Заказчика между `PathA_Console`, `PathB_DiffuseWood`, `PathC_Transformer`, `PathD_DenseBodyIR`** по `data/iter_2a3/audition/` и `docs/iterations/iter_2a3/iter_2a3_report.md`.
+
+## Ожидание решения Заказчика — выбор DSP-пути 2A3 перед 2B
+
+- [ ] Прослушать `data/iter_2a3/audition/` (15 основных A/B WAV: `00_DRY` vs `01_PathA_Console` vs `02_PathB_DiffuseWood` vs `03_PathC_Transformer` vs `04_PathD_DenseBodyIR`; 9 файлов `voicings/`: PIANO/CELLO/ORGAN для PathB/C/D) и выбрать путь (или гибрид) по `docs/iterations/iter_2a3/iter_2a3_report.md` и `comparison_2a3.json`.
+- [ ] Зафиксировать выбранный путь в `docs/iterations/iter_2a/iter_2a_rfc_2b.md` (или новом RFC 2B) перед началом `2B`. Учесть: у `PathD_DenseBodyIR` в 2A3 единственный FAIL — `mono_coloration` `1.81 dB` mean / `3.36 dB` worst (>1.5); при выборе D заменить Side-ядро на allpass-диффузер или снизить `side_gain` `0.34 → ~0.22` и перепроверить.
 
 ## Итерация 2B — Боевой C++20 / SSE2 Полюс A ч.1: `WARMTH` + `CHAMBER`
 

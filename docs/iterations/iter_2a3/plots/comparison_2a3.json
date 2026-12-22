@@ -1,0 +1,2058 @@
+{
+  "iteration": "2A3",
+  "phase": "A (experimental exploration bench; no C++/CMake/SPEC/RFC/proto changes)",
+  "script": "src/scripts/explore_paths_2a3.py",
+  "script_sha256": "1caebbf9a7b9269e0228765b656e081023afbdad33d4ee23c9b8c4f0b241bf7d",
+  "elapsed_s": 93.18,
+  "inputs": {
+    "G1_20_rach": {
+      "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+      "sr": 48000,
+      "excerpt_bounds_s": [
+        3.933,
+        19.933
+      ],
+      "di_peak_dbfs": -6.0,
+      "di_rms_dbfs": -21.697
+    },
+    "G2_18_legnani_fp_bridge": {
+      "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+      "sr": 48000,
+      "excerpt_bounds_s": [
+        20.0,
+        36.0
+      ],
+      "di_peak_dbfs": -6.0,
+      "di_rms_dbfs": -26.409
+    },
+    "G2_tsvetok_melody": {
+      "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+      "sr": 48000,
+      "excerpt_bounds_s": [
+        8.733,
+        24.733
+      ],
+      "di_peak_dbfs": -6.0,
+      "di_rms_dbfs": -23.608
+    }
+  },
+  "track_voicing_map": {
+    "G1_20_rach": "PIANO",
+    "G2_18_legnani_fp_bridge": "ORGAN",
+    "G2_tsvetok_melody": "CELLO"
+  },
+  "path_info": {
+    "PathA_Console": {
+      "description": "Delicate console: honest +14 dB gain-staged ADAA1 triode, calibrated T4B opto (dual release), 6 super-wide wooden formants Q 1.25-2.0, delicate stereo halo.",
+      "formants_q_range": [
+        1.25,
+        2.0
+      ],
+      "formant_count": 6,
+      "opto": "T4B 10 ms / 60+800 ms"
+    },
+    "PathB_DiffuseWood": {
+      "description": "Balanced luthier: audible WARMTH + 8 soft low modes 80-450 Hz (Q 1.8-3.1) + dense short stereo diffuse wood field 28 ms 450-5000 Hz, moderate width.",
+      "low_modes": 8,
+      "diffuse_length_ms": 28.0,
+      "diffuse_band_hz": [
+        450,
+        5000
+      ]
+    },
+    "PathC_Transformer": {
+      "description": "Radical transformer: +17 dB warm drive + band-limited ADAA1 even harmonic bloom 120-1800 Hz + voicing dynamics (PIANO hammer transient, CELLO bow smoothing, ORGAN dense sustain 6-9 dB GR) + 42 ms diffuse wood + wide stereo.",
+      "diffuse_length_ms": 42.0,
+      "bloom_band_hz": [
+        120,
+        1800
+      ],
+      "voicing_dynamics": [
+        "hammer_boost",
+        "transient_duck",
+        "organ_sustain_comp"
+      ]
+    },
+    "PathD_DenseBodyIR": {
+      "description": "Physical dense-body IR: minimum-phase 320-mode dense stereo wood IR (65 ms, frequency-dependent T60, decorrelation >250 Hz, mid/side so mono fold-down keeps mid) + audible WARMTH + controlled singing feedback (5.5 ms, g_fb 0.62, tanh ADAA1 + RMS loop limiter).",
+      "n_modes": 320,
+      "ir_length_ms": 65.0,
+      "minimum_phase_core": true,
+      "feedback": "5.5 ms BPF 220-1400 Hz tanh ADAA1 + loop RMS limiter"
+    }
+  },
+  "summary_table": {
+    "DRY": {
+      "sharpness_acum": 0.4814,
+      "roughness_asper": 0.2959,
+      "fluctuation_vacil": 0.3917,
+      "spectral_centroid_hz": 339.1767,
+      "T1": 0.119,
+      "T2": 0.3874,
+      "T3": 0.4936,
+      "side_to_mid_db": null,
+      "side_below_120hz_db": null,
+      "mono_coloration_db": 0.0,
+      "T4B_GR_mean_db": 0.0,
+      "voicing_distinct_min_median_db": null,
+      "cpu_estimate": {
+        "cycles_per_sample": 0,
+        "rtf_48k": 0.0,
+        "note": "dry input"
+      }
+    },
+    "PathA_Console": {
+      "sharpness_acum": 0.5759,
+      "roughness_asper": 0.2644,
+      "fluctuation_vacil": 0.3437,
+      "spectral_centroid_hz": 379.9667,
+      "T1": 0.184,
+      "T2": 0.3157,
+      "T3": 0.5004,
+      "side_to_mid_db": -16.43,
+      "side_below_120hz_db": -57.1033,
+      "mono_coloration_db": 1.1021,
+      "dc_offset_dbfs": -114.6843,
+      "non_finite_count": 0,
+      "T4B_GR_mean_db": 5.399,
+      "T4B_GR_p95_db": 5.6,
+      "dynamics_GR_mean_db": 0.0,
+      "dynamics_GR_p95_db": 0.0,
+      "organ_sustain_GR_mean_db": null,
+      "h2_db_tone220_rms_minus22": -17.85,
+      "h3_db_tone220_rms_minus22": -17.84,
+      "h2_reference_note": "H2/H3 measured on 220 Hz sine at RMS -22 dBFS (real my_di working level after -6 dBFS peak normalization)",
+      "voicing_distinct": {
+        "pairs_80_4000hz": {
+          "PIANO_vs_CELLO": {
+            "median_abs_db": 3.279,
+            "rms_db": 4.465
+          },
+          "PIANO_vs_ORGAN": {
+            "median_abs_db": 2.086,
+            "rms_db": 2.688
+          },
+          "CELLO_vs_ORGAN": {
+            "median_abs_db": 4.202,
+            "rms_db": 4.486
+          }
+        },
+        "min_median_abs_db": 2.086,
+        "pass_gt_1p5db": true
+      },
+      "voicing_distinct_min_median_db": 2.086,
+      "cpu_estimate": {
+        "cycles_per_sample": 150,
+        "rtf_48k": 0.0024,
+        "note": "2x HIIR+ADAA1 triode, opto, 6 wide SVF bands, guard, anchor"
+      }
+    },
+    "PathB_DiffuseWood": {
+      "sharpness_acum": 0.4945,
+      "roughness_asper": 0.3441,
+      "fluctuation_vacil": 0.3572,
+      "spectral_centroid_hz": 350.27,
+      "T1": 0.1169,
+      "T2": 0.3594,
+      "T3": 0.5237,
+      "side_to_mid_db": -12.9333,
+      "side_below_120hz_db": -52.44,
+      "mono_coloration_db": 1.0432,
+      "dc_offset_dbfs": -117.3197,
+      "non_finite_count": 0,
+      "T4B_GR_mean_db": 2.3,
+      "T4B_GR_p95_db": 2.5,
+      "dynamics_GR_mean_db": 0.0,
+      "dynamics_GR_p95_db": 0.0,
+      "organ_sustain_GR_mean_db": null,
+      "h2_db_tone220_rms_minus22": -17.8,
+      "h3_db_tone220_rms_minus22": -25.56,
+      "h2_reference_note": "H2/H3 measured on 220 Hz sine at RMS -22 dBFS (real my_di working level after -6 dBFS peak normalization)",
+      "voicing_distinct": {
+        "pairs_80_4000hz": {
+          "PIANO_vs_CELLO": {
+            "median_abs_db": 3.91,
+            "rms_db": 6.993
+          },
+          "PIANO_vs_ORGAN": {
+            "median_abs_db": 3.951,
+            "rms_db": 6.247
+          },
+          "CELLO_vs_ORGAN": {
+            "median_abs_db": 4.132,
+            "rms_db": 6.49
+          }
+        },
+        "min_median_abs_db": 3.91,
+        "pass_gt_1p5db": true
+      },
+      "voicing_distinct_min_median_db": 3.91,
+      "cpu_estimate": {
+        "cycles_per_sample": 260,
+        "rtf_48k": 0.0042,
+        "note": "triode, opto, 8 low SVF, 28 ms short convolution/allpass field, guard, anchor"
+      }
+    },
+    "PathC_Transformer": {
+      "sharpness_acum": 0.632,
+      "roughness_asper": 0.3046,
+      "fluctuation_vacil": 0.3108,
+      "spectral_centroid_hz": 524.4,
+      "T1": 0.054,
+      "T2": 0.3226,
+      "T3": 0.6234,
+      "side_to_mid_db": -9.9867,
+      "side_below_120hz_db": -42.3967,
+      "mono_coloration_db": 0.812,
+      "dc_offset_dbfs": -127.418,
+      "non_finite_count": 0,
+      "T4B_GR_mean_db": 0.0,
+      "T4B_GR_p95_db": 0.0,
+      "dynamics_GR_mean_db": 5.521,
+      "dynamics_GR_p95_db": 7.085,
+      "organ_sustain_GR_mean_db": 7.891,
+      "organ_sustain_GR_p95_db": 10.833,
+      "organ_sustain_GR_max_db": 11.37,
+      "h2_db_tone220_rms_minus22": -5.1,
+      "h3_db_tone220_rms_minus22": -10.82,
+      "h2_reference_note": "H2/H3 measured on 220 Hz sine at RMS -22 dBFS (real my_di working level after -6 dBFS peak normalization)",
+      "voicing_distinct": {
+        "pairs_80_4000hz": {
+          "PIANO_vs_CELLO": {
+            "median_abs_db": 4.764,
+            "rms_db": 7.079
+          },
+          "PIANO_vs_ORGAN": {
+            "median_abs_db": 7.717,
+            "rms_db": 9.786
+          },
+          "CELLO_vs_ORGAN": {
+            "median_abs_db": 5.696,
+            "rms_db": 7.672
+          }
+        },
+        "min_median_abs_db": 4.764,
+        "pass_gt_1p5db": true
+      },
+      "voicing_distinct_min_median_db": 4.764,
+      "cpu_estimate": {
+        "cycles_per_sample": 430,
+        "rtf_48k": 0.0069,
+        "note": "triode, band bloom 2x HIIR+ADAA1, dynamics, 42 ms short convolution, guard, anchor"
+      }
+    },
+    "PathD_DenseBodyIR": {
+      "sharpness_acum": 0.5042,
+      "roughness_asper": 0.2672,
+      "fluctuation_vacil": 0.3352,
+      "spectral_centroid_hz": 310.0133,
+      "T1": 0.2711,
+      "T2": 0.3004,
+      "T3": 0.4286,
+      "side_to_mid_db": -12.52,
+      "side_below_120hz_db": -53.1833,
+      "mono_coloration_db": 1.8109,
+      "dc_offset_dbfs": -121.0557,
+      "non_finite_count": 0,
+      "T4B_GR_mean_db": 0.0,
+      "T4B_GR_p95_db": 0.0,
+      "dynamics_GR_mean_db": 0.0,
+      "dynamics_GR_p95_db": 0.0,
+      "organ_sustain_GR_mean_db": null,
+      "h2_db_tone220_rms_minus22": -11.57,
+      "h3_db_tone220_rms_minus22": -14.03,
+      "h2_reference_note": "H2/H3 measured on 220 Hz sine at RMS -22 dBFS (real my_di working level after -6 dBFS peak normalization)",
+      "voicing_distinct": {
+        "pairs_80_4000hz": {
+          "PIANO_vs_CELLO": {
+            "median_abs_db": 5.249,
+            "rms_db": 6.762
+          },
+          "PIANO_vs_ORGAN": {
+            "median_abs_db": 3.089,
+            "rms_db": 4.881
+          },
+          "CELLO_vs_ORGAN": {
+            "median_abs_db": 2.512,
+            "rms_db": 3.21
+          }
+        },
+        "min_median_abs_db": 2.512,
+        "pass_gt_1p5db": true
+      },
+      "voicing_distinct_min_median_db": 2.512,
+      "cpu_estimate": {
+        "cycles_per_sample": 620,
+        "rtf_48k": 0.0099,
+        "note": "two 65 ms partitioned convolutions (~10 partitions FFT-1024) or wood-FDN, feedback, triode, guard, anchor"
+      }
+    }
+  },
+  "per_track": {
+    "G1_20_rach": {
+      "voicing": "PIANO",
+      "meta": {
+        "source_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "sr": 48000,
+        "excerpt_bounds_s": [
+          3.933,
+          19.933
+        ],
+        "di_peak_dbfs": -6.0,
+        "di_rms_dbfs": -21.697
+      },
+      "DRY": {
+        "sr": 48000,
+        "channels": 2,
+        "finite": true,
+        "non_finite_count": 0,
+        "dc_offset_dbfs": -86.898,
+        "sharpness_acum": 0.5105,
+        "roughness_asper": 0.3225,
+        "fluctuation_vacil": 0.245,
+        "spectral_centroid_hz": 376.57,
+        "T1": 0.0016,
+        "T2": 0.1301,
+        "T3": 0.8684,
+        "side_to_mid_db": -111.23,
+        "side_below_120hz_db": -124.43,
+        "mono_coloration_db": 0.0001
+      },
+      "paths": {
+        "PathA_Console": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -112.873,
+            "sharpness_acum": 0.6206,
+            "roughness_asper": 0.2939,
+            "fluctuation_vacil": 0.2008,
+            "spectral_centroid_hz": 490.99,
+            "T1": 0.007,
+            "T2": 0.1118,
+            "T3": 0.8813,
+            "side_to_mid_db": -13.0,
+            "side_below_120hz_db": -46.65,
+            "mono_coloration_db": 1.624,
+            "voicing": "PIANO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 14.0,
+              "g": 2.2,
+              "bias": 0.28,
+              "gain_comp": 0.12329
+            },
+            "opto": {
+              "depth_db": 5.6,
+              "threshold_db": -34.0,
+              "mean_gr_db": 5.454,
+              "p95_gr_db": 5.6,
+              "max_gr_db": 5.6,
+              "makeup_db": 2.52,
+              "depth_db_max": 5.6
+            },
+            "formant_q_range": [
+              1.25,
+              2.2
+            ],
+            "formant_count": 6,
+            "bank_gain": 2.6,
+            "side_gain": 0.31,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathB_DiffuseWood": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -105.682,
+            "sharpness_acum": 0.5254,
+            "roughness_asper": 0.4475,
+            "fluctuation_vacil": 0.2114,
+            "spectral_centroid_hz": 380.16,
+            "T1": 0.0109,
+            "T2": 0.1114,
+            "T3": 0.8778,
+            "side_to_mid_db": -12.87,
+            "side_below_120hz_db": -50.84,
+            "mono_coloration_db": 0.8821,
+            "voicing": "PIANO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 11.0,
+              "g": 2.0,
+              "bias": 0.26,
+              "gain_comp": 0.16803
+            },
+            "opto": {
+              "depth_db": 2.5,
+              "threshold_db": -30.0,
+              "mean_gr_db": 2.414,
+              "p95_gr_db": 2.5,
+              "max_gr_db": 2.5,
+              "makeup_db": 0.875,
+              "depth_db_max": 2.5
+            },
+            "low_modes": 8,
+            "low_q_range": [
+              1.8,
+              3.1
+            ],
+            "low_gain": 0.42,
+            "diffuse": {
+              "length_ms": 28.0,
+              "decay_ms": 6.5,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 1.84013,
+              "side_pink_gain_raw": 1.85397,
+              "taps": 1344,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 1.25,
+            "side_gain": 0.43,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathC_Transformer": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -112.837,
+            "sharpness_acum": 0.6945,
+            "roughness_asper": 0.2656,
+            "fluctuation_vacil": 0.2337,
+            "spectral_centroid_hz": 562.34,
+            "T1": 0.0119,
+            "T2": 0.049,
+            "T3": 0.9391,
+            "side_to_mid_db": -9.61,
+            "side_below_120hz_db": -42.05,
+            "mono_coloration_db": 1.1803,
+            "voicing": "PIANO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.3,
+              "gain_comp": 0.11274
+            },
+            "bloom": {
+              "band_hz": [
+                140.0,
+                1600.0
+              ],
+              "drive_db": 18.0,
+              "mix": 0.3,
+              "bias": 0.3,
+              "g": 2.3,
+              "gain_comp": 0.09711
+            },
+            "dynamics": {
+              "voicing": "PIANO",
+              "hammer_boost_db": 3.5,
+              "transient_peak": 0.966,
+              "compressor": {
+                "threshold_db": -28.0,
+                "ratio": 2.0,
+                "mean_gr_db": 4.815,
+                "p95_gr_db": 5.747,
+                "max_gr_db": 5.911,
+                "makeup_db": 1.5
+              }
+            },
+            "diffuse": {
+              "length_ms": 42.0,
+              "decay_ms": 9.0,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 1.69301,
+              "side_pink_gain_raw": 1.72686,
+              "taps": 2016,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 2.0,
+            "side_gain": 0.41,
+            "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+          }
+        },
+        "PathD_DenseBodyIR": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -107.801,
+            "sharpness_acum": 0.5871,
+            "roughness_asper": 0.315,
+            "fluctuation_vacil": 0.205,
+            "spectral_centroid_hz": 494.4,
+            "T1": 0.0212,
+            "T2": 0.0931,
+            "T3": 0.8857,
+            "side_to_mid_db": -11.6,
+            "side_below_120hz_db": -45.72,
+            "mono_coloration_db": 0.2906,
+            "voicing": "PIANO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.32,
+              "gain_comp": 0.11285
+            },
+            "dense_ir": {
+              "n_modes_mid": 320,
+              "n_modes_side": 180,
+              "length_ms": 65.0,
+              "taps": 3120,
+              "freq_range_hz": [
+                55.0,
+                6800.0
+              ],
+              "t60_range_s": [
+                0.0274,
+                0.2057
+              ],
+              "minimum_phase_core": true,
+              "stereo_decorrelation_hz": 350.0,
+              "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+              "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+            },
+            "body_gain": 1.05,
+            "side_gain": 0.34,
+            "g_fb": 0.62,
+            "feedback_max": 0.25314
+          }
+        }
+      }
+    },
+    "G2_18_legnani_fp_bridge": {
+      "voicing": "ORGAN",
+      "meta": {
+        "source_file": "G2_TT-Custom_Legnani_Kapris-op20-7_akkordy-forte-i-piano_bridzh.wav",
+        "sr": 48000,
+        "excerpt_bounds_s": [
+          20.0,
+          36.0
+        ],
+        "di_peak_dbfs": -6.0,
+        "di_rms_dbfs": -26.409
+      },
+      "DRY": {
+        "sr": 48000,
+        "channels": 2,
+        "finite": true,
+        "non_finite_count": 0,
+        "dc_offset_dbfs": -106.342,
+        "sharpness_acum": 0.4735,
+        "roughness_asper": 0.1666,
+        "fluctuation_vacil": 0.7024,
+        "spectral_centroid_hz": 311.33,
+        "T1": 0.2204,
+        "T2": 0.4463,
+        "T3": 0.3333,
+        "side_to_mid_db": -118.6,
+        "side_below_120hz_db": -134.97,
+        "mono_coloration_db": 0.0
+      },
+      "paths": {
+        "PathA_Console": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -131.165,
+            "sharpness_acum": 0.5732,
+            "roughness_asper": 0.1371,
+            "fluctuation_vacil": 0.6689,
+            "spectral_centroid_hz": 408.78,
+            "T1": 0.28,
+            "T2": 0.2563,
+            "T3": 0.4637,
+            "side_to_mid_db": -15.33,
+            "side_below_120hz_db": -61.12,
+            "mono_coloration_db": 0.3479,
+            "voicing": "ORGAN"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 14.0,
+              "g": 2.2,
+              "bias": 0.28,
+              "gain_comp": 0.12329
+            },
+            "opto": {
+              "depth_db": 5.6,
+              "threshold_db": -34.0,
+              "mean_gr_db": 5.16,
+              "p95_gr_db": 5.6,
+              "max_gr_db": 5.6,
+              "makeup_db": 2.52,
+              "depth_db_max": 5.6
+            },
+            "formant_q_range": [
+              1.25,
+              2.2
+            ],
+            "formant_count": 6,
+            "bank_gain": 2.6,
+            "side_gain": 0.31,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathB_DiffuseWood": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -134.913,
+            "sharpness_acum": 0.4805,
+            "roughness_asper": 0.1814,
+            "fluctuation_vacil": 0.6435,
+            "spectral_centroid_hz": 343.59,
+            "T1": 0.1902,
+            "T2": 0.4146,
+            "T3": 0.3952,
+            "side_to_mid_db": -12.91,
+            "side_below_120hz_db": -53.9,
+            "mono_coloration_db": 0.6457,
+            "voicing": "ORGAN"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 11.0,
+              "g": 2.0,
+              "bias": 0.26,
+              "gain_comp": 0.16803
+            },
+            "opto": {
+              "depth_db": 2.5,
+              "threshold_db": -30.0,
+              "mean_gr_db": 2.011,
+              "p95_gr_db": 2.5,
+              "max_gr_db": 2.5,
+              "makeup_db": 0.875,
+              "depth_db_max": 2.5
+            },
+            "low_modes": 8,
+            "low_q_range": [
+              1.8,
+              3.1
+            ],
+            "low_gain": 0.42,
+            "diffuse": {
+              "length_ms": 28.0,
+              "decay_ms": 6.5,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 1.98128,
+              "side_pink_gain_raw": 1.82255,
+              "taps": 1344,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 1.25,
+            "side_gain": 0.43,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathC_Transformer": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -142.721,
+            "sharpness_acum": 0.5724,
+            "roughness_asper": 0.2864,
+            "fluctuation_vacil": 0.4998,
+            "spectral_centroid_hz": 494.5,
+            "T1": 0.0738,
+            "T2": 0.3567,
+            "T3": 0.5695,
+            "side_to_mid_db": -10.61,
+            "side_below_120hz_db": -43.83,
+            "mono_coloration_db": 0.4365,
+            "voicing": "ORGAN"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.3,
+              "gain_comp": 0.11274
+            },
+            "bloom": {
+              "band_hz": [
+                120.0,
+                1800.0
+              ],
+              "drive_db": 21.0,
+              "mix": 0.42,
+              "bias": 0.34,
+              "g": 2.4,
+              "gain_comp": 0.08746
+            },
+            "dynamics": {
+              "voicing": "ORGAN",
+              "compressor": {
+                "threshold_db": -32.0,
+                "ratio": 4.0,
+                "mean_gr_db": 7.891,
+                "p95_gr_db": 10.833,
+                "max_gr_db": 11.37,
+                "makeup_db": 1.5
+              }
+            },
+            "diffuse": {
+              "length_ms": 42.0,
+              "decay_ms": 9.0,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 1.76688,
+              "side_pink_gain_raw": 1.82584,
+              "taps": 2016,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 2.0,
+            "side_gain": 0.41,
+            "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+          }
+        },
+        "PathD_DenseBodyIR": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -142.326,
+            "sharpness_acum": 0.4558,
+            "roughness_asper": 0.1291,
+            "fluctuation_vacil": 0.6524,
+            "spectral_centroid_hz": 211.5,
+            "T1": 0.4397,
+            "T2": 0.3046,
+            "T3": 0.2558,
+            "side_to_mid_db": -12.57,
+            "side_below_120hz_db": -57.96,
+            "mono_coloration_db": 1.7775,
+            "voicing": "ORGAN"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.32,
+              "gain_comp": 0.11285
+            },
+            "dense_ir": {
+              "n_modes_mid": 320,
+              "n_modes_side": 180,
+              "length_ms": 65.0,
+              "taps": 3120,
+              "freq_range_hz": [
+                55.0,
+                6800.0
+              ],
+              "t60_range_s": [
+                0.0274,
+                0.2057
+              ],
+              "minimum_phase_core": true,
+              "stereo_decorrelation_hz": 350.0,
+              "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+              "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+            },
+            "body_gain": 1.05,
+            "side_gain": 0.34,
+            "g_fb": 0.62,
+            "feedback_max": 0.14105
+          }
+        }
+      }
+    },
+    "G2_tsvetok_melody": {
+      "voicing": "CELLO",
+      "meta": {
+        "source_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "sr": 48000,
+        "excerpt_bounds_s": [
+          8.733,
+          24.733
+        ],
+        "di_peak_dbfs": -6.0,
+        "di_rms_dbfs": -23.608
+      },
+      "DRY": {
+        "sr": 48000,
+        "channels": 2,
+        "finite": true,
+        "non_finite_count": 0,
+        "dc_offset_dbfs": -103.893,
+        "sharpness_acum": 0.4603,
+        "roughness_asper": 0.3985,
+        "fluctuation_vacil": 0.2276,
+        "spectral_centroid_hz": 329.63,
+        "T1": 0.135,
+        "T2": 0.5858,
+        "T3": 0.2792,
+        "side_to_mid_db": -122.88,
+        "side_below_120hz_db": -134.61,
+        "mono_coloration_db": 0.0
+      },
+      "paths": {
+        "PathA_Console": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -100.015,
+            "sharpness_acum": 0.5338,
+            "roughness_asper": 0.3623,
+            "fluctuation_vacil": 0.1613,
+            "spectral_centroid_hz": 240.13,
+            "T1": 0.265,
+            "T2": 0.5789,
+            "T3": 0.1561,
+            "side_to_mid_db": -20.96,
+            "side_below_120hz_db": -63.54,
+            "mono_coloration_db": 1.3344,
+            "voicing": "CELLO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 14.0,
+              "g": 2.2,
+              "bias": 0.28,
+              "gain_comp": 0.12329
+            },
+            "opto": {
+              "depth_db": 5.6,
+              "threshold_db": -34.0,
+              "mean_gr_db": 5.583,
+              "p95_gr_db": 5.6,
+              "max_gr_db": 5.6,
+              "makeup_db": 2.52,
+              "depth_db_max": 5.6
+            },
+            "formant_q_range": [
+              1.25,
+              2.2
+            ],
+            "formant_count": 6,
+            "bank_gain": 2.6,
+            "side_gain": 0.31,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathB_DiffuseWood": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -111.364,
+            "sharpness_acum": 0.4776,
+            "roughness_asper": 0.4033,
+            "fluctuation_vacil": 0.2168,
+            "spectral_centroid_hz": 327.06,
+            "T1": 0.1495,
+            "T2": 0.5522,
+            "T3": 0.2982,
+            "side_to_mid_db": -13.02,
+            "side_below_120hz_db": -52.58,
+            "mono_coloration_db": 1.6017,
+            "voicing": "CELLO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 11.0,
+              "g": 2.0,
+              "bias": 0.26,
+              "gain_comp": 0.16803
+            },
+            "opto": {
+              "depth_db": 2.5,
+              "threshold_db": -30.0,
+              "mean_gr_db": 2.476,
+              "p95_gr_db": 2.5,
+              "max_gr_db": 2.5,
+              "makeup_db": 0.875,
+              "depth_db_max": 2.5
+            },
+            "low_modes": 8,
+            "low_q_range": [
+              1.8,
+              3.1
+            ],
+            "low_gain": 0.42,
+            "diffuse": {
+              "length_ms": 28.0,
+              "decay_ms": 6.5,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 2.06896,
+              "side_pink_gain_raw": 1.72671,
+              "taps": 1344,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 1.25,
+            "side_gain": 0.43,
+            "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+          }
+        },
+        "PathC_Transformer": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -126.696,
+            "sharpness_acum": 0.629,
+            "roughness_asper": 0.3618,
+            "fluctuation_vacil": 0.1989,
+            "spectral_centroid_hz": 516.36,
+            "T1": 0.0763,
+            "T2": 0.562,
+            "T3": 0.3617,
+            "side_to_mid_db": -9.74,
+            "side_below_120hz_db": -41.31,
+            "mono_coloration_db": 0.8193,
+            "voicing": "CELLO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.3,
+              "gain_comp": 0.11274
+            },
+            "bloom": {
+              "band_hz": [
+                120.0,
+                1400.0
+              ],
+              "drive_db": 19.0,
+              "mix": 0.34,
+              "bias": 0.32,
+              "g": 2.3,
+              "gain_comp": 0.0935
+            },
+            "dynamics": {
+              "voicing": "CELLO",
+              "transient_duck_db": 7.0,
+              "duck_peak": 0.963,
+              "compressor": {
+                "threshold_db": -29.0,
+                "ratio": 2.2,
+                "mean_gr_db": 3.857,
+                "p95_gr_db": 4.675,
+                "max_gr_db": 4.841,
+                "makeup_db": 2.0
+              }
+            },
+            "diffuse": {
+              "length_ms": 42.0,
+              "decay_ms": 9.0,
+              "band_hz": [
+                450.0,
+                5000.0
+              ],
+              "side_band_hz": [
+                350.0,
+                5000.0
+              ],
+              "mid_pink_gain_raw": 1.8861,
+              "side_pink_gain_raw": 1.99013,
+              "taps": 2016,
+              "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+            },
+            "diff_gain": 2.0,
+            "side_gain": 0.41,
+            "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+          }
+        },
+        "PathD_DenseBodyIR": {
+          "metrics": {
+            "sr": 48000,
+            "channels": 2,
+            "finite": true,
+            "non_finite_count": 0,
+            "dc_offset_dbfs": -113.04,
+            "sharpness_acum": 0.4698,
+            "roughness_asper": 0.3576,
+            "fluctuation_vacil": 0.1483,
+            "spectral_centroid_hz": 224.14,
+            "T1": 0.3523,
+            "T2": 0.5034,
+            "T3": 0.1444,
+            "side_to_mid_db": -13.39,
+            "side_below_120hz_db": -55.87,
+            "mono_coloration_db": 3.3646,
+            "voicing": "CELLO"
+          },
+          "stats": {
+            "triode": {
+              "drive_db": 15.0,
+              "g": 2.3,
+              "bias": 0.32,
+              "gain_comp": 0.11285
+            },
+            "dense_ir": {
+              "n_modes_mid": 320,
+              "n_modes_side": 180,
+              "length_ms": 65.0,
+              "taps": 3120,
+              "freq_range_hz": [
+                55.0,
+                6800.0
+              ],
+              "t60_range_s": [
+                0.0274,
+                0.2053
+              ],
+              "minimum_phase_core": true,
+              "stereo_decorrelation_hz": 350.0,
+              "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+              "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+            },
+            "body_gain": 1.05,
+            "side_gain": 0.34,
+            "g_fb": 0.62,
+            "feedback_max": 0.10589
+          }
+        }
+      }
+    }
+  },
+  "path_stats": {
+    "PathA_Console": [
+      {
+        "clip": "G1_20_rach",
+        "voicing": "PIANO",
+        "triode": {
+          "drive_db": 14.0,
+          "g": 2.2,
+          "bias": 0.28,
+          "gain_comp": 0.12329
+        },
+        "opto": {
+          "depth_db": 5.6,
+          "threshold_db": -34.0,
+          "mean_gr_db": 5.454,
+          "p95_gr_db": 5.6,
+          "max_gr_db": 5.6,
+          "makeup_db": 2.52,
+          "depth_db_max": 5.6
+        },
+        "formant_q_range": [
+          1.25,
+          2.2
+        ],
+        "formant_count": 6,
+        "bank_gain": 2.6,
+        "side_gain": 0.31,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      },
+      {
+        "clip": "G2_18_legnani_fp_bridge",
+        "voicing": "ORGAN",
+        "triode": {
+          "drive_db": 14.0,
+          "g": 2.2,
+          "bias": 0.28,
+          "gain_comp": 0.12329
+        },
+        "opto": {
+          "depth_db": 5.6,
+          "threshold_db": -34.0,
+          "mean_gr_db": 5.16,
+          "p95_gr_db": 5.6,
+          "max_gr_db": 5.6,
+          "makeup_db": 2.52,
+          "depth_db_max": 5.6
+        },
+        "formant_q_range": [
+          1.25,
+          2.2
+        ],
+        "formant_count": 6,
+        "bank_gain": 2.6,
+        "side_gain": 0.31,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      },
+      {
+        "clip": "G2_tsvetok_melody",
+        "voicing": "CELLO",
+        "triode": {
+          "drive_db": 14.0,
+          "g": 2.2,
+          "bias": 0.28,
+          "gain_comp": 0.12329
+        },
+        "opto": {
+          "depth_db": 5.6,
+          "threshold_db": -34.0,
+          "mean_gr_db": 5.583,
+          "p95_gr_db": 5.6,
+          "max_gr_db": 5.6,
+          "makeup_db": 2.52,
+          "depth_db_max": 5.6
+        },
+        "formant_q_range": [
+          1.25,
+          2.2
+        ],
+        "formant_count": 6,
+        "bank_gain": 2.6,
+        "side_gain": 0.31,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      }
+    ],
+    "PathB_DiffuseWood": [
+      {
+        "clip": "G1_20_rach",
+        "voicing": "PIANO",
+        "triode": {
+          "drive_db": 11.0,
+          "g": 2.0,
+          "bias": 0.26,
+          "gain_comp": 0.16803
+        },
+        "opto": {
+          "depth_db": 2.5,
+          "threshold_db": -30.0,
+          "mean_gr_db": 2.414,
+          "p95_gr_db": 2.5,
+          "max_gr_db": 2.5,
+          "makeup_db": 0.875,
+          "depth_db_max": 2.5
+        },
+        "low_modes": 8,
+        "low_q_range": [
+          1.8,
+          3.1
+        ],
+        "low_gain": 0.42,
+        "diffuse": {
+          "length_ms": 28.0,
+          "decay_ms": 6.5,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 1.84013,
+          "side_pink_gain_raw": 1.85397,
+          "taps": 1344,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 1.25,
+        "side_gain": 0.43,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      },
+      {
+        "clip": "G2_18_legnani_fp_bridge",
+        "voicing": "ORGAN",
+        "triode": {
+          "drive_db": 11.0,
+          "g": 2.0,
+          "bias": 0.26,
+          "gain_comp": 0.16803
+        },
+        "opto": {
+          "depth_db": 2.5,
+          "threshold_db": -30.0,
+          "mean_gr_db": 2.011,
+          "p95_gr_db": 2.5,
+          "max_gr_db": 2.5,
+          "makeup_db": 0.875,
+          "depth_db_max": 2.5
+        },
+        "low_modes": 8,
+        "low_q_range": [
+          1.8,
+          3.1
+        ],
+        "low_gain": 0.42,
+        "diffuse": {
+          "length_ms": 28.0,
+          "decay_ms": 6.5,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 1.98128,
+          "side_pink_gain_raw": 1.82255,
+          "taps": 1344,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 1.25,
+        "side_gain": 0.43,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      },
+      {
+        "clip": "G2_tsvetok_melody",
+        "voicing": "CELLO",
+        "triode": {
+          "drive_db": 11.0,
+          "g": 2.0,
+          "bias": 0.26,
+          "gain_comp": 0.16803
+        },
+        "opto": {
+          "depth_db": 2.5,
+          "threshold_db": -30.0,
+          "mean_gr_db": 2.476,
+          "p95_gr_db": 2.5,
+          "max_gr_db": 2.5,
+          "makeup_db": 0.875,
+          "depth_db_max": 2.5
+        },
+        "low_modes": 8,
+        "low_q_range": [
+          1.8,
+          3.1
+        ],
+        "low_gain": 0.42,
+        "diffuse": {
+          "length_ms": 28.0,
+          "decay_ms": 6.5,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 2.06896,
+          "side_pink_gain_raw": 1.72671,
+          "taps": 1344,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 1.25,
+        "side_gain": 0.43,
+        "side_diffuser": "5x Schroeder allpass (2.3-15.7 ms)"
+      }
+    ],
+    "PathC_Transformer": [
+      {
+        "clip": "G1_20_rach",
+        "voicing": "PIANO",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.3,
+          "gain_comp": 0.11274
+        },
+        "bloom": {
+          "band_hz": [
+            140.0,
+            1600.0
+          ],
+          "drive_db": 18.0,
+          "mix": 0.3,
+          "bias": 0.3,
+          "g": 2.3,
+          "gain_comp": 0.09711
+        },
+        "dynamics": {
+          "voicing": "PIANO",
+          "hammer_boost_db": 3.5,
+          "transient_peak": 0.966,
+          "compressor": {
+            "threshold_db": -28.0,
+            "ratio": 2.0,
+            "mean_gr_db": 4.815,
+            "p95_gr_db": 5.747,
+            "max_gr_db": 5.911,
+            "makeup_db": 1.5
+          }
+        },
+        "diffuse": {
+          "length_ms": 42.0,
+          "decay_ms": 9.0,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 1.69301,
+          "side_pink_gain_raw": 1.72686,
+          "taps": 2016,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 2.0,
+        "side_gain": 0.41,
+        "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+      },
+      {
+        "clip": "G2_18_legnani_fp_bridge",
+        "voicing": "ORGAN",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.3,
+          "gain_comp": 0.11274
+        },
+        "bloom": {
+          "band_hz": [
+            120.0,
+            1800.0
+          ],
+          "drive_db": 21.0,
+          "mix": 0.42,
+          "bias": 0.34,
+          "g": 2.4,
+          "gain_comp": 0.08746
+        },
+        "dynamics": {
+          "voicing": "ORGAN",
+          "compressor": {
+            "threshold_db": -32.0,
+            "ratio": 4.0,
+            "mean_gr_db": 7.891,
+            "p95_gr_db": 10.833,
+            "max_gr_db": 11.37,
+            "makeup_db": 1.5
+          }
+        },
+        "diffuse": {
+          "length_ms": 42.0,
+          "decay_ms": 9.0,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 1.76688,
+          "side_pink_gain_raw": 1.82584,
+          "taps": 2016,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 2.0,
+        "side_gain": 0.41,
+        "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+      },
+      {
+        "clip": "G2_tsvetok_melody",
+        "voicing": "CELLO",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.3,
+          "gain_comp": 0.11274
+        },
+        "bloom": {
+          "band_hz": [
+            120.0,
+            1400.0
+          ],
+          "drive_db": 19.0,
+          "mix": 0.34,
+          "bias": 0.32,
+          "g": 2.3,
+          "gain_comp": 0.0935
+        },
+        "dynamics": {
+          "voicing": "CELLO",
+          "transient_duck_db": 7.0,
+          "duck_peak": 0.963,
+          "compressor": {
+            "threshold_db": -29.0,
+            "ratio": 2.2,
+            "mean_gr_db": 3.857,
+            "p95_gr_db": 4.675,
+            "max_gr_db": 4.841,
+            "makeup_db": 2.0
+          }
+        },
+        "diffuse": {
+          "length_ms": 42.0,
+          "decay_ms": 9.0,
+          "band_hz": [
+            450.0,
+            5000.0
+          ],
+          "side_band_hz": [
+            350.0,
+            5000.0
+          ],
+          "mid_pink_gain_raw": 1.8861,
+          "side_pink_gain_raw": 1.99013,
+          "taps": 2016,
+          "kind": "short stereo diffuse wood field (mid/side, pink-normalized)"
+        },
+        "diff_gain": 2.0,
+        "side_gain": 0.41,
+        "side_diffuser": "5x Schroeder allpass (5.3-35.3 ms)"
+      }
+    ],
+    "PathD_DenseBodyIR": [
+      {
+        "clip": "G1_20_rach",
+        "voicing": "PIANO",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.32,
+          "gain_comp": 0.11285
+        },
+        "dense_ir": {
+          "n_modes_mid": 320,
+          "n_modes_side": 180,
+          "length_ms": 65.0,
+          "taps": 3120,
+          "freq_range_hz": [
+            55.0,
+            6800.0
+          ],
+          "t60_range_s": [
+            0.0274,
+            0.2057
+          ],
+          "minimum_phase_core": true,
+          "stereo_decorrelation_hz": 350.0,
+          "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+          "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+        },
+        "body_gain": 1.05,
+        "side_gain": 0.34,
+        "g_fb": 0.62,
+        "feedback_max": 0.25314
+      },
+      {
+        "clip": "G2_18_legnani_fp_bridge",
+        "voicing": "ORGAN",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.32,
+          "gain_comp": 0.11285
+        },
+        "dense_ir": {
+          "n_modes_mid": 320,
+          "n_modes_side": 180,
+          "length_ms": 65.0,
+          "taps": 3120,
+          "freq_range_hz": [
+            55.0,
+            6800.0
+          ],
+          "t60_range_s": [
+            0.0274,
+            0.2057
+          ],
+          "minimum_phase_core": true,
+          "stereo_decorrelation_hz": 350.0,
+          "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+          "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+        },
+        "body_gain": 1.05,
+        "side_gain": 0.34,
+        "g_fb": 0.62,
+        "feedback_max": 0.14105
+      },
+      {
+        "clip": "G2_tsvetok_melody",
+        "voicing": "CELLO",
+        "triode": {
+          "drive_db": 15.0,
+          "g": 2.3,
+          "bias": 0.32,
+          "gain_comp": 0.11285
+        },
+        "dense_ir": {
+          "n_modes_mid": 320,
+          "n_modes_side": 180,
+          "length_ms": 65.0,
+          "taps": 3120,
+          "freq_range_hz": [
+            55.0,
+            6800.0
+          ],
+          "t60_range_s": [
+            0.0274,
+            0.2053
+          ],
+          "minimum_phase_core": true,
+          "stereo_decorrelation_hz": 350.0,
+          "method": "dense log-modal magnitude -> real-cepstrum minimum-phase kernel; side = decorrelated >250 Hz modal kernel; mono fold-down = mid",
+          "cpp_realization": "two short partitioned convolutions (65 ms / 3120 taps) or wood-FDN"
+        },
+        "body_gain": 1.05,
+        "side_gain": 0.34,
+        "g_fb": 0.62,
+        "feedback_max": 0.10589
+      }
+    ]
+  },
+  "voicing_distinct": {
+    "PathA_Console": {
+      "pairs_80_4000hz": {
+        "PIANO_vs_CELLO": {
+          "median_abs_db": 3.279,
+          "rms_db": 4.465
+        },
+        "PIANO_vs_ORGAN": {
+          "median_abs_db": 2.086,
+          "rms_db": 2.688
+        },
+        "CELLO_vs_ORGAN": {
+          "median_abs_db": 4.202,
+          "rms_db": 4.486
+        }
+      },
+      "min_median_abs_db": 2.086,
+      "pass_gt_1p5db": true
+    },
+    "PathB_DiffuseWood": {
+      "pairs_80_4000hz": {
+        "PIANO_vs_CELLO": {
+          "median_abs_db": 3.91,
+          "rms_db": 6.993
+        },
+        "PIANO_vs_ORGAN": {
+          "median_abs_db": 3.951,
+          "rms_db": 6.247
+        },
+        "CELLO_vs_ORGAN": {
+          "median_abs_db": 4.132,
+          "rms_db": 6.49
+        }
+      },
+      "min_median_abs_db": 3.91,
+      "pass_gt_1p5db": true
+    },
+    "PathC_Transformer": {
+      "pairs_80_4000hz": {
+        "PIANO_vs_CELLO": {
+          "median_abs_db": 4.764,
+          "rms_db": 7.079
+        },
+        "PIANO_vs_ORGAN": {
+          "median_abs_db": 7.717,
+          "rms_db": 9.786
+        },
+        "CELLO_vs_ORGAN": {
+          "median_abs_db": 5.696,
+          "rms_db": 7.672
+        }
+      },
+      "min_median_abs_db": 4.764,
+      "pass_gt_1p5db": true
+    },
+    "PathD_DenseBodyIR": {
+      "pairs_80_4000hz": {
+        "PIANO_vs_CELLO": {
+          "median_abs_db": 5.249,
+          "rms_db": 6.762
+        },
+        "PIANO_vs_ORGAN": {
+          "median_abs_db": 3.089,
+          "rms_db": 4.881
+        },
+        "CELLO_vs_ORGAN": {
+          "median_abs_db": 2.512,
+          "rms_db": 3.21
+        }
+      },
+      "min_median_abs_db": 2.512,
+      "pass_gt_1p5db": true
+    }
+  },
+  "tone_harmonics": {
+    "PathA_Console": {
+      "h2_db_tone220_rms_minus22": -17.85,
+      "h3_db_tone220_rms_minus22": -17.84
+    },
+    "PathB_DiffuseWood": {
+      "h2_db_tone220_rms_minus22": -17.8,
+      "h3_db_tone220_rms_minus22": -25.56
+    },
+    "PathC_Transformer": {
+      "h2_db_tone220_rms_minus22": -5.1,
+      "h3_db_tone220_rms_minus22": -10.82
+    },
+    "PathD_DenseBodyIR": {
+      "h2_db_tone220_rms_minus22": -11.57,
+      "h3_db_tone220_rms_minus22": -14.03
+    }
+  },
+  "audition": {
+    "root": "data/iter_2a3/audition",
+    "main_dir": "data/iter_2a3/audition",
+    "voicings_dir": "data/iter_2a3/audition/voicings",
+    "main_count": 15,
+    "voicings_count": 9,
+    "rms_target_dbfs": -18.0,
+    "peak_ceiling_dbfs": -1.0,
+    "format": "float32, 48 kHz, stereo, 16 s centered usable excerpts",
+    "files": {
+      "G1_20_rach_00_DRY.wav": {
+        "group": "main",
+        "clip": "G1_20_rach",
+        "path": "DRY",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.303,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G1_20_rach_PathA_Console.wav": {
+        "group": "main",
+        "clip": "G1_20_rach",
+        "path": "PathA_Console",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.934,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G1_20_rach_PathB_DiffuseWood.wav": {
+        "group": "main",
+        "clip": "G1_20_rach",
+        "path": "PathB_DiffuseWood",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.405,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G1_20_rach_PathC_Transformer.wav": {
+        "group": "main",
+        "clip": "G1_20_rach",
+        "path": "PathC_Transformer",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.304,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G1_20_rach_PathD_DenseBodyIR.wav": {
+        "group": "main",
+        "clip": "G1_20_rach",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.955,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_18_legnani_fp_bridge_00_DRY.wav": {
+        "group": "main",
+        "clip": "G2_18_legnani_fp_bridge",
+        "path": "DRY",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.271,
+        "peak_limited": true,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_18_legnani_fp_bridge_PathA_Console.wav": {
+        "group": "main",
+        "clip": "G2_18_legnani_fp_bridge",
+        "path": "PathA_Console",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.024,
+        "peak_limited": true,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_18_legnani_fp_bridge_PathB_DiffuseWood.wav": {
+        "group": "main",
+        "clip": "G2_18_legnani_fp_bridge",
+        "path": "PathB_DiffuseWood",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.025,
+        "peak_limited": true,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_18_legnani_fp_bridge_PathC_Transformer.wav": {
+        "group": "main",
+        "clip": "G2_18_legnani_fp_bridge",
+        "path": "PathC_Transformer",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.294,
+        "peak_limited": true,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_18_legnani_fp_bridge_PathD_DenseBodyIR.wav": {
+        "group": "main",
+        "clip": "G2_18_legnani_fp_bridge",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.063,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_tsvetok_melody_00_DRY.wav": {
+        "group": "main",
+        "clip": "G2_tsvetok_melody",
+        "path": "DRY",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.115,
+        "peak_limited": true,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_tsvetok_melody_PathA_Console.wav": {
+        "group": "main",
+        "clip": "G2_tsvetok_melody",
+        "path": "PathA_Console",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.537,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_tsvetok_melody_PathB_DiffuseWood.wav": {
+        "group": "main",
+        "clip": "G2_tsvetok_melody",
+        "path": "PathB_DiffuseWood",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.218,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_tsvetok_melody_PathC_Transformer.wav": {
+        "group": "main",
+        "clip": "G2_tsvetok_melody",
+        "path": "PathC_Transformer",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -5.276,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "G2_tsvetok_melody_PathD_DenseBodyIR.wav": {
+        "group": "main",
+        "clip": "G2_tsvetok_melody",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -7.127,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathB_DiffuseWood_PIANO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathB_DiffuseWood",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.405,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathB_DiffuseWood_CELLO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathB_DiffuseWood",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.851,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathB_DiffuseWood_ORGAN.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathB_DiffuseWood",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.555,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathC_Transformer_PIANO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathC_Transformer",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.304,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathC_Transformer_CELLO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathC_Transformer",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.307,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathC_Transformer_ORGAN.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathC_Transformer",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.685,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathD_DenseBodyIR_PIANO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "PIANO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.955,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathD_DenseBodyIR_CELLO.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "CELLO",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.174,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      },
+      "voicings/G1_20_rach_PathD_DenseBodyIR_ORGAN.wav": {
+        "group": "voicings",
+        "clip": "G1_20_rach",
+        "path": "PathD_DenseBodyIR",
+        "voicing": "ORGAN",
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.95,
+        "peak_limited": false,
+        "frames": 768000,
+        "sr": 48000
+      }
+    }
+  },
+  "summary": {
+    "passed": 9,
+    "failed": 1,
+    "total": 10,
+    "all_pass": false
+  },
+  "gates": {
+    "hygiene_finite_dc_anchor_mono_sharp": {
+      "status": "FAIL",
+      "pass": false,
+      "detail": {
+        "non_finite_count": 0,
+        "worst_dc_dbfs": -142.721,
+        "worst_side_below_120hz_db": -41.31,
+        "worst_mono_coloration_db": 3.3646,
+        "worst_sharpness_acum": 0.6945
+      }
+    },
+    "pathA_t4b_gr_4_6db": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "T4B_GR_mean_db": 5.399,
+        "T4B_GR_p95_db": 5.6,
+        "range_db": [
+          4.0,
+          6.0
+        ]
+      }
+    },
+    "pathA_side_mid_minus18_minus15": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "side_to_mid_db": -16.43,
+        "range_db": [
+          -18.0,
+          -15.0
+        ]
+      }
+    },
+    "pathB_side_mid_minus15_minus11": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "side_to_mid_db": -12.9333,
+        "range_db": [
+          -15.0,
+          -11.0
+        ]
+      }
+    },
+    "pathC_side_mid_minus12_minus8": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "side_to_mid_db": -9.9867,
+        "range_db": [
+          -12.0,
+          -8.0
+        ]
+      }
+    },
+    "pathC_organ_sustain_gr_6_9db": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "organ_sustain_GR_mean_db": 7.891,
+        "organ_sustain_GR_p95_db": 10.833,
+        "organ_sustain_GR_max_db": 11.37,
+        "range_db": [
+          6.0,
+          9.0
+        ]
+      }
+    },
+    "voicing_distinct_all_paths_gt_1p5": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "PathA_Console": 2.086,
+        "PathB_DiffuseWood": 3.91,
+        "PathC_Transformer": 4.764,
+        "PathD_DenseBodyIR": 2.512
+      }
+    },
+    "warmth_audible_all_paths": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "PathA_Console": {
+          "h2_tone_db": -17.85,
+          "h3_tone_db": -17.84
+        },
+        "PathB_DiffuseWood": {
+          "h2_tone_db": -17.8,
+          "h3_tone_db": -25.56
+        },
+        "PathC_Transformer": {
+          "h2_tone_db": -5.1,
+          "h3_tone_db": -10.82
+        },
+        "PathD_DenseBodyIR": {
+          "h2_tone_db": -11.57,
+          "h3_tone_db": -14.03
+        }
+      }
+    },
+    "audition_15_plus_9_float32_rms18_peak_ceiling": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "main_count": 15,
+        "voicings_count": 9,
+        "worst_peak_dbfs": -1.024,
+        "rms_dbfs_range": [
+          -18.0,
+          -18.0
+        ],
+        "target_rms_dbfs": -18.0,
+        "peak_ceiling_dbfs": -1.0,
+        "all_float32_48k_stereo_finite": true
+      }
+    },
+    "plot_comparison_png": {
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "file": "paths_comparison_2a3.png",
+        "width": 2340,
+        "height": 1300,
+        "luma_std": 60.568,
+        "size_bytes": 167379
+      }
+    }
+  },
+  "plot": {
+    "file": "docs/iterations/iter_2a3/plots/paths_comparison_2a3.png",
+    "width": 2340,
+    "height": 1300,
+    "luma_std": 60.568,
+    "size_bytes": 167379
+  }
+}

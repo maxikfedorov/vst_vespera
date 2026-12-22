@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Added — Итерация 2A3 (экспериментальный стенд 4 DSP-путей `WARMTH + CHAMBER`, Фаза A)
+
+- Добавлен `src/scripts/explore_paths_2a3.py`: 4 ортогональных DSP-пути на реальных DI G1/G2 (`PathA_Console` — гейн-стейджинг ADAA1 триода, калиброванный T4B Opto (`5.40` дБ mean GR), 6 сверхшироких формант и деликатный allpass-ореол; `PathB_DiffuseWood` — 8 мягких низких мод + 28 мс диффузное дерево + allpass-ширина; `PathC_Transformer` — агрессивный драйв + полосовой even harmonic bloom + динамика PIANO/CELLO/ORGAN (`7.89` дБ GR ORGAN) + 42 мс дерево; `PathD_DenseBodyIR` — минимум-фазовое 320-модовое 65 мс ядро деки + поющий фидбэк).
+- Сгенерированы 15 основных + 9 voicing audition WAV (48 кГц float32 stereo, 16 с, RMS `-18.0 dBFS`, peak `<= -1.0 dBFS`) в `data/iter_2a3/audition/` (gitignored), сводка `docs/iterations/iter_2a3/plots/comparison_2a3.json` (**9 PASS / 1 FAIL**), график `paths_comparison_2a3.png` и отчёт `docs/iterations/iter_2a3/iter_2a3_report.md`; `TODO.md` дополнен ожиданием ушного выбора Заказчика перед `2B`. `docs/SPEC.md`, RFC 2B, `proto_warmth_chamber_2a.py`, боевой C++ и `user/` не изменялись.
+
 ### Changed / Fixed — Итерация 2A2 (рекалибровка `WARMTH + CHAMBER` на живых DI G1/G2, Фаза A)
 
 - Выполнена read-only EDA 20 записей `user/gtr_audio/my_di/` (`src/scripts/eda_my_di_2a2.py` → `docs/iterations/iter_2a2/plots/my_di_eda.json`): 48 кГц / 24-bit stereo, 18 dual-mono + 2 near-mono, 3 клипующих файла (`G1_15`, `G2_akkordy-s-pauzami`, `G2_akkordy-s-pauzami_nek`), полезная длина `10.0–56.0 s`; выбран репрезентативный поднабор 8 неклипующих треков G1+G2.
