@@ -5,6 +5,15 @@
 
 ## [Unreleased]
 
+### Added — Итерация 2B (`v0.2.0`, боевой C++20/SSE2 `WARMTH + CHAMBER`)
+
+- Реализованы `src/dsp/warmth_stage.h` (Hammer Felt + 2× HIIR<10> ADAA1 Class-A triode + 20% band-limited even harmonic bloom + Opto-Sustain T4B Pre/Post) и `src/dsp/chamber_stage.h` (8 мягких низких мод в `2× __m128` TPT/ZDF SVF, voicing formant tilt 2A2, 5-ступенчатый Schroeder allpass Side 5.3–33.7 мс, Mid-anchor LR4+LR4, controlled semi-hollow feedback с RMS-лимитером); гибрид **80% `PathB_DiffuseWood` + 20% `PathC_Transformer`** с чистым рабочим гейн-стейджингом и без Dynamic Anti-Boxiness Guard.
+- Добавлен `src/dsp/fast_math.h` (быстрые `expNeg`, кубическая Hermite-таблица `logCosh` без libm в сэмпловом цикле); `src/dsp/vespera_engine.*` интегрирует `WARMTH → (Pre Opto) → CHAMBER → (Post Opto) → SYS_MIX (когерентный линейный кроссфейд) → SYS_OUTPUT → SafetyLimiter`, сохраняет 0 аллокаций, hard-bypass, hibernation и `ScopedNoDenormals`.
+- `vespera_cli` расширен режимами `--preset P1..P6`, `--dead-control-2b`, `--feedback-stress-test`, `--triode-core`; JSON `--process` дополнен `pre_limiter_peak_db` и `opto_gr_mean_db`.
+- `CMakeLists.txt`: `VERSION 0.2.0`, include-путь для HIIR; строгие SSE2-флаги сохранены. Обновлён `docs/iterations/iter_2a/iter_2a_rfc_2b.md` под фактический гибрид.
+- Добавлен `src/scripts/validate_iter_2b.py`: **24 PASS / 0 FAIL** (`docs/iterations/iter_2b/plots/validation_iter_2b.json`), включая регресс 1B, alias-SNAR `78.832 dB`, feedback pre/post `-17.578373/-0.124381033 dBFS`, DC `-98.4280766 dBFS`, mono coloration `1.4157 dB`/Side<120 `-43.224 dB`, zero-bypass `1.4901161193847656e-08`, Multi-SR `0.281 dB`, dead-control 14/14, sharpness `0.5679 Acum`, voicing distinct `1.646 dB`, SYS_MIX bump `0.0 dB`, RTF 48k `0.0114244602` / 96k `0.022211843`, hibernation `148.6×`; сгенерированы 8 C++ audition WAV (`data/iter_2b/audition/`, gitignored).
+- Windows x64 Release `Vespera.vst3` (`v0.2.0`) пересобран (0 MinGW DLL, 3 экспорта, stripped) и задеплоен в системный VST3 (MD5 `6f26d2d31d2641220a7e875672c2ffc2`, source==dest, per-user дубль отсутствует); `SYS_MIX` 50% без +3 dB горба; UI snapshot и версии обновлены на `v0.2.0`.
+
 ### Added — Итерация 2A3 (экспериментальный стенд 4 DSP-путей `WARMTH + CHAMBER`, Фаза A)
 
 - Добавлен `src/scripts/explore_paths_2a3.py`: 4 ортогональных DSP-пути на реальных DI G1/G2 (`PathA_Console` — гейн-стейджинг ADAA1 триода, калиброванный T4B Opto (`5.40` дБ mean GR), 6 сверхшироких формант и деликатный allpass-ореол; `PathB_DiffuseWood` — 8 мягких низких мод + 28 мс диффузное дерево + allpass-ширина; `PathC_Transformer` — агрессивный драйв + полосовой even harmonic bloom + динамика PIANO/CELLO/ORGAN (`7.89` дБ GR ORGAN) + 42 мс дерево; `PathD_DenseBodyIR` — минимум-фазовое 320-модовое 65 мс ядро деки + поющий фидбэк).

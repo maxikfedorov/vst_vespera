@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Vespera VERSION 0.1.0 LANGUAGES C CXX)
+project(Vespera VERSION 0.2.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -41,7 +41,7 @@ add_library(vespera_dsp STATIC
     src/dsp/vespera_engine.cpp
 )
 target_include_directories(vespera_dsp
-    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/dsp" "${HIIR_DIR}"
+    PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src/dsp" "${HIIR_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}/external"
 )
 target_compile_features(vespera_dsp PUBLIC cxx_std_20)
 target_compile_options(vespera_dsp PRIVATE ${VESPERA_ARCH_FLAGS})
@@ -74,6 +74,7 @@ target_include_directories(VesperaPlugin PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/ui"
     "${CMAKE_CURRENT_SOURCE_DIR}/src/dsp"
     "${HIIR_DIR}"
+    "${CMAKE_CURRENT_SOURCE_DIR}/external"
 )
 target_link_libraries(VesperaPlugin
     PUBLIC vespera_dsp

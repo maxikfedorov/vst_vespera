@@ -1,11 +1,14 @@
-// VESPERA - clean C++20 stereo engine skeleton (Iteration 1B).
+// VESPERA - clean C++20 stereo engine (Iteration 2B: WARMTH + CHAMBER).
 // Pure DSP core: no JUCE, no plugin-state, no file I/O, no allocations in process().
 #pragma once
 
 #include "parameter_registry.h"
+#include "warmth_stage.h"
+#include "chamber_stage.h"
 
 #include <atomic>
 #include <cstdint>
+#include <vector>
 
 #if defined(__SSE2__) || defined(_M_X64) || defined(_M_IX86)
 #include <xmmintrin.h>
@@ -52,6 +55,8 @@ struct EngineDiagnostics
     std::int64_t sleepTransitions = 0;
     std::int64_t wakeTransitions = 0;
     std::int64_t nonFiniteCount = 0;
+    float preLimiterPeakDb = -160.0f;
+    float optoGrMeanDb = 0.0f;
 };
 
 class VesperaEngine
@@ -76,6 +81,8 @@ public:
 
     float inputPeakDb() const noexcept { return inputPeakDb_.load(std::memory_order_relaxed); }
     float outputPeakDb() const noexcept { return outputPeakDb_.load(std::memory_order_relaxed); }
+    float preLimiterPeakDb() const noexcept { return preLimiterPeakDb_.load(std::memory_order_relaxed); }
+    float optoGrMeanDb() const noexcept { return optoGrMeanDb_.load(std::memory_order_relaxed); }
     EngineDiagnostics diagnostics() const noexcept
     {
         const auto flags = diagFlags_.load(std::memory_order_relaxed);
@@ -85,12 +92,18 @@ public:
         d.sleepTransitions = sleepTransitions_.load(std::memory_order_relaxed);
         d.wakeTransitions = wakeTransitions_.load(std::memory_order_relaxed);
         d.nonFiniteCount = nonFiniteCount_.load(std::memory_order_relaxed);
+        d.preLimiterPeakDb = preLimiterPeakDb_.load(std::memory_order_relaxed);
+        d.optoGrMeanDb = optoGrMeanDb_.load(std::memory_order_relaxed);
         return d;
     }
 
 private:
-    void publishPeaks(float inPeak, float outPeak) noexcept;
+    void publishPeaks(float inPeak, float outPeak, float preLimPeak) noexcept;
     void resetAudioState() noexcept;
+    void processChunk(const float* const* inputs, float* const* outputs, int channels, int numSamples,
+                      const ParameterSnapshot& snapshot, bool active, bool enteringBypass,
+                      double trimTarget, double mix01, double outputGain, double& gainWet,
+                      float& outPeak, float& preLimPeak) noexcept;
 
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
@@ -98,6 +111,9 @@ private:
     bool prepared_ = false;
 
     // Audio-thread state (no locks, no allocations).
+    WarmthStage warmth_;
+    ChamberStage chamber_;
+    std::vector<float> dryL_, dryR_, workL_, workR_;
     double trimGain_[2] = {1.0, 1.0};
     double trimCoeff_ = 0.002;
     double wetGain_ = 0.0;
@@ -114,6 +130,8 @@ private:
     alignas(64) std::atomic<std::int64_t> sleepTransitions_{0};
     alignas(64) std::atomic<std::int64_t> wakeTransitions_{0};
     alignas(64) std::atomic<std::int64_t> nonFiniteCount_{0};
+    alignas(64) std::atomic<float> preLimiterPeakDb_{-160.0f};
+    alignas(64) std::atomic<float> optoGrMeanDb_{0.0f};
 };
 
 static_assert(std::atomic<float>::is_always_lock_free, "inputPeakDb must be lock-free");

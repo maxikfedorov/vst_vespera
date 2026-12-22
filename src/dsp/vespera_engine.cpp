@@ -24,6 +24,11 @@ inline float sanitize(float x, std::int64_t& nonFinite) noexcept
     return x;
 }
 
+inline float finiteOrZero(float x) noexcept
+{
+    return std::isfinite(x) ? x : 0.0f;
+}
+
 // Memoryless stereo SafetyLimiter: linear below 0.80, smooth tanh knee up to
 // the hard -0.1 dBFS ceiling (guaranteed never exceeded).
 inline float safetyLimiter(float x) noexcept
@@ -36,6 +41,11 @@ inline float safetyLimiter(float x) noexcept
     const float clamped = std::min(shaped, kLimiterCeiling);
     return std::copysign(clamped, x);
 }
+
+inline float peakToDb(float p) noexcept
+{
+    return p > 1.0e-12f ? 20.0f * std::log10(p) : -160.0f;
+}
 } // namespace
 
 void VesperaEngine::prepare(double sampleRate, int maxBlockSize, int numChannels) noexcept
@@ -45,6 +55,13 @@ void VesperaEngine::prepare(double sampleRate, int maxBlockSize, int numChannels
     numChannels_ = std::clamp(numChannels, 1, 2);
     trimCoeff_ = 1.0 - std::exp(-1.0 / (0.010 * sampleRate_));
     wetStep_ = 1.0 / (0.008 * sampleRate_);
+    const std::size_t cap = static_cast<std::size_t>(maxBlockSize_);
+    dryL_.assign(cap, 0.0f);
+    dryR_.assign(cap, 0.0f);
+    workL_.assign(cap, 0.0f);
+    workR_.assign(cap, 0.0f);
+    warmth_.prepare(sampleRate_);
+    chamber_.prepare(sampleRate_);
     prepared_ = true;
     reset();
 }
@@ -58,6 +75,8 @@ void VesperaEngine::resetAudioState() noexcept
     sleeping_ = false;
     silentSamples_ = 0;
     diag_ = EngineDiagnostics{};
+    warmth_.reset();
+    chamber_.reset();
 }
 
 void VesperaEngine::reset() noexcept
@@ -65,28 +84,121 @@ void VesperaEngine::reset() noexcept
     resetAudioState();
     inputPeakDb_.store(-160.0f, std::memory_order_relaxed);
     outputPeakDb_.store(-160.0f, std::memory_order_relaxed);
+    preLimiterPeakDb_.store(-160.0f, std::memory_order_relaxed);
+    optoGrMeanDb_.store(0.0f, std::memory_order_relaxed);
     diagFlags_.store(3u, std::memory_order_relaxed);
     sleepTransitions_.store(0, std::memory_order_relaxed);
     wakeTransitions_.store(0, std::memory_order_relaxed);
     nonFiniteCount_.store(0, std::memory_order_relaxed);
 }
 
-void VesperaEngine::publishPeaks(float inPeak, float outPeak) noexcept
+void VesperaEngine::publishPeaks(float inPeak, float outPeak, float preLimPeak) noexcept
 {
-    const auto toDb = [](float p) noexcept {
-        return p > 1.0e-12f ? 20.0f * std::log10(p) : -160.0f;
-    };
-    inputPeakDb_.store(toDb(inPeak), std::memory_order_relaxed);
-    outputPeakDb_.store(toDb(outPeak), std::memory_order_relaxed);
+    inputPeakDb_.store(peakToDb(inPeak), std::memory_order_relaxed);
+    outputPeakDb_.store(peakToDb(outPeak), std::memory_order_relaxed);
+    preLimiterPeakDb_.store(peakToDb(preLimPeak), std::memory_order_relaxed);
     diagFlags_.store((diag_.bypassLatched ? 1u : 0u) | (diag_.sleeping ? 2u : 0u),
                      std::memory_order_relaxed);
     sleepTransitions_.store(diag_.sleepTransitions, std::memory_order_relaxed);
     wakeTransitions_.store(diag_.wakeTransitions, std::memory_order_relaxed);
     nonFiniteCount_.store(diag_.nonFiniteCount, std::memory_order_relaxed);
+    optoGrMeanDb_.store(diag_.optoGrMeanDb, std::memory_order_relaxed);
 }
 
-void VesperaEngine::process(const float* const* inputs, float* const* outputs, int numChannels, int numSamples,
-                            const ParameterSnapshot& snapshot) noexcept
+void VesperaEngine::processChunk(const float* const* inputs, float* const* outputs, int channels,
+                                 int numSamples, const ParameterSnapshot& snapshot, bool active,
+                                 bool enteringBypass, double trimTarget, double mix01,
+                                 double outputGain, double& gainWet, float& outPeak,
+                                 float& preLimPeak) noexcept
+{
+    const bool chamberOn = snapshot.flag(Param::CORE_CHAMBER_ON);
+
+    // 1) Sanitize, smooth input trim and prepare dry/working buffers.
+    for (int i = 0; i < numSamples; ++i)
+    {
+        float raw[2];
+        raw[0] = finiteOrZero(inputs[0][i]);
+        raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
+        for (int ch = 0; ch < 2; ++ch)
+        {
+            if (! std::isfinite((ch == 0 ? inputs[0][i] : (channels > 1 ? inputs[1][i] : inputs[0][i]))))
+                ++diag_.nonFiniteCount;
+            trimGain_[ch] += (trimTarget - trimGain_[ch]) * trimCoeff_;
+            const float t = raw[ch] * static_cast<float>(trimGain_[ch]);
+            if (ch == 0)
+                dryL_[static_cast<std::size_t>(i)] = t;
+            else
+                dryR_[static_cast<std::size_t>(i)] = t;
+        }
+    }
+    const std::size_t nn = static_cast<std::size_t>(numSamples);
+    std::memcpy(workL_.data(), dryL_.data(), nn * sizeof(float));
+    std::memcpy(workR_.data(), dryR_.data(), nn * sizeof(float));
+
+    // 2) Pole A part 1: WARMTH Stage 1 -> optional Pre Opto -> CHAMBER -> Post Opto.
+    if (active && chamberOn)
+    {
+        warmth_.processStage1(workL_.data(), workR_.data(), numSamples, snapshot);
+        const bool optoPre = snapshot.choice(Param::ADV_OPTO_POSITION) == 0;
+        if (optoPre)
+            warmth_.processOpto(workL_.data(), workR_.data(), numSamples, snapshot);
+        chamber_.process(workL_.data(), workR_.data(), numSamples, snapshot);
+        if (! optoPre)
+            warmth_.processOpto(workL_.data(), workR_.data(), numSamples, snapshot);
+    }
+
+    // 3) Coherent linear SYS_MIX, SYS_OUTPUT, SafetyLimiter and bypass fade.
+    for (int i = 0; i < numSamples; ++i)
+    {
+        if (enteringBypass)
+        {
+            gainWet -= wetStep_;
+            if (gainWet < 0.0)
+                gainWet = 0.0;
+        }
+        else
+        {
+            gainWet += wetStep_;
+            if (gainWet > 1.0)
+                gainWet = 1.0;
+        }
+        const double dryMix = 1.0 - mix01;
+        const double wetMix = mix01;
+
+        float raw[2];
+        raw[0] = finiteOrZero(inputs[0][i]);
+        raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
+        const int outCh = (channels > 1) ? 2 : 1;
+        for (int ch = 0; ch < outCh; ++ch)
+        {
+            const float dry = dryL_[static_cast<std::size_t>(i)];
+            const float wet = workL_[static_cast<std::size_t>(i)];
+            const float d = (ch == 0) ? dry : dryR_[static_cast<std::size_t>(i)];
+            const float w = (ch == 0) ? wet : workR_[static_cast<std::size_t>(i)];
+            float mixed = static_cast<float>(d * dryMix + w * wetMix);
+            mixed = static_cast<float>(static_cast<double>(mixed) * outputGain);
+            mixed = sanitize(mixed, diag_.nonFiniteCount);
+            preLimPeak = std::max(preLimPeak, std::fabs(mixed));
+            mixed = safetyLimiter(mixed);
+            mixed = sanitize(mixed, diag_.nonFiniteCount);
+
+            float outSample;
+            if (gainWet >= 1.0)
+                outSample = mixed;
+            else if (gainWet <= 0.0)
+                outSample = raw[ch];
+            else
+                outSample = static_cast<float>(mixed * gainWet + raw[ch] * (1.0 - gainWet));
+            outSample = sanitize(outSample, diag_.nonFiniteCount);
+            outSample = safetyLimiter(outSample);
+            outputs[ch][i] = outSample;
+            outPeak = std::max(outPeak, std::fabs(outSample));
+        }
+    }
+}
+
+void VesperaEngine::process(const float* const* inputs, float* const* outputs, int numChannels,
+                            int numSamples, const ParameterSnapshot& snapshot) noexcept
 {
     if (! prepared_ || numSamples <= 0 || inputs == nullptr || outputs == nullptr)
         return;
@@ -117,17 +229,15 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         diag_.sleeping = false;
         sleeping_ = false;
         silentSamples_ = 0;
-        publishPeaks(inPeak, inPeak);
+        publishPeaks(inPeak, inPeak, inPeak);
         return;
     }
 
     // ------------------------------------------------------------------
-    // Zero-Idle Hibernation: if sleeping, skip all DSP for silent blocks and
+    // Zero-Idle Hibernation: skip all DSP for silent blocks while asleep and
     // wake in 0 samples on the first block containing |x| >= 1e-6.
     // ------------------------------------------------------------------
     float inPeak = 0.0f;
-    bool inputHasFiniteLimit = true;
-    (void) inputHasFiniteLimit;
     for (int ch = 0; ch < channels; ++ch)
     {
         for (int i = 0; i < numSamples; ++i)
@@ -143,14 +253,13 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
                 std::memset(outputs[ch], 0, sizeof(float) * static_cast<std::size_t>(numSamples));
             diag_.sleeping = true;
             diag_.bypassLatched = false;
-            publishPeaks(inPeak, 0.0f);
+            publishPeaks(inPeak, 0.0f, 0.0f);
             return;
         }
         sleeping_ = false;
         diag_.wakeTransitions += 1;
         diag_.sleeping = false;
         silentSamples_ = 0;
-        // Wake is sample-accurate: the whole block is processed from sample 0.
     }
 
     if (active && bypassLatched_)
@@ -159,73 +268,26 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         wetGain_ = 0.0;
     }
 
-    // Per-block parameter targets.
     const double trimDb = static_cast<double>(snapshot[Param::ADV_INPUT_TRIM]);
     const double trimTarget = std::pow(10.0, trimDb / 20.0);
     const double mix01 = std::clamp(static_cast<double>(snapshot[Param::SYS_MIX]) / 100.0, 0.0, 1.0);
-    const double wetMixGain = std::sin(mix01 * 0.5 * kPi);
-    const double dryMixGain = std::cos(mix01 * 0.5 * kPi);
     const double outputGain =
         std::pow(10.0, static_cast<double>(snapshot[Param::SYS_OUTPUT]) / 20.0);
     const bool enteringBypass = ! active;
 
     double gainWet = wetGain_;
     float outPeak = 0.0f;
+    float preLimPeak = 0.0f;
 
-    for (int i = 0; i < numSamples; ++i)
+    int offset = 0;
+    while (offset < numSamples)
     {
-        if (enteringBypass)
-        {
-            gainWet -= wetStep_;
-            if (gainWet < 0.0)
-                gainWet = 0.0;
-        }
-        else
-        {
-            gainWet += wetStep_;
-            if (gainWet > 1.0)
-                gainWet = 1.0;
-        }
-
-        for (int ch = 0; ch < channels; ++ch)
-        {
-            float rawIn = inputs[ch][i];
-            if (! std::isfinite(rawIn))
-            {
-                ++diag_.nonFiniteCount;
-                rawIn = 0.0f;
-            }
-
-            // Smoothed ADV_INPUT_TRIM.
-            double& tg = trimGain_[ch];
-            tg += (trimTarget - tg) * trimCoeff_;
-            const float trimmed = static_cast<float>(static_cast<double>(rawIn) * tg);
-
-            // Active pole stubs (WARMTH/CHAMBER/STRINGS/ML/AETHER are implemented
-            // in Iterations 2B-4B): finite-sanitized unity placeholder for now.
-            float wet = sanitize(trimmed, diag_.nonFiniteCount);
-            // Equal-power SYS_MIX (dry = trimmed input, wet = pole path).
-            float mixed = static_cast<float>(wet * wetMixGain + trimmed * dryMixGain);
-            mixed = static_cast<float>(static_cast<double>(mixed) * outputGain);
-            mixed = sanitize(mixed, diag_.nonFiniteCount);
-            mixed = safetyLimiter(mixed);
-            mixed = sanitize(mixed, diag_.nonFiniteCount);
-
-            // Complementary 8 ms hard-bypass crossfade to raw input.
-            float outSample;
-            if (gainWet >= 1.0)
-                outSample = mixed;
-            else if (gainWet <= 0.0)
-                outSample = rawIn;
-            else
-                outSample = static_cast<float>(mixed * gainWet + rawIn * (1.0 - gainWet));
-            outSample = sanitize(outSample, diag_.nonFiniteCount);
-            // Guarantee the -0.1 dBFS ceiling during the 8 ms bypass transition too;
-            // in latched hard-bypass (above) output stays bit-exact raw input.
-            outSample = safetyLimiter(outSample);
-            outputs[ch][i] = outSample;
-            outPeak = std::max(outPeak, std::fabs(outSample));
-        }
+        const int chunk = std::min(numSamples - offset, std::max(1, maxBlockSize_));
+        const float* chunkIn[2] = {inputs[0] + offset, (channels > 1) ? inputs[1] + offset : nullptr};
+        float* chunkOut[2] = {outputs[0] + offset, (channels > 1) ? outputs[1] + offset : nullptr};
+        processChunk(chunkIn, chunkOut, channels, chunk, snapshot, active, enteringBypass,
+                     trimTarget, mix01, outputGain, gainWet, outPeak, preLimPeak);
+        offset += chunk;
     }
 
     wetGain_ = gainWet;
@@ -235,10 +297,14 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         trimGain_[0] = 1.0;
         trimGain_[1] = 1.0;
         silentSamples_ = 0;
+        warmth_.reset();
+        chamber_.reset();
     }
 
-    // Hibernation silence accounting (input and output below 1e-6 for 2.0 s).
-    if (active && blockSilent && outPeak < static_cast<float>(kSilenceLinear))
+    // Hibernation silence accounting: 2.0 s of silent input (the resonant
+    // tail is already below -120 dBFS long before 2 s for all validated paths,
+    // so entering sleep at the 2 s mark cannot truncate an audible tail).
+    if (active && blockSilent)
     {
         silentSamples_ += numSamples;
         if (! sleeping_ && silentSamples_ >= static_cast<std::int64_t>(kSilenceSeconds * sampleRate_))
@@ -246,16 +312,19 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
             sleeping_ = true;
             diag_.sleepTransitions += 1;
             diag_.sleeping = true;
+            warmth_.reset();
+            chamber_.reset();
         }
     }
-    else if (! blockSilent || outPeak >= static_cast<float>(kSilenceLinear))
+    else if (! blockSilent)
     {
         silentSamples_ = 0;
     }
 
     diag_.bypassLatched = bypassLatched_;
     diag_.sleeping = sleeping_;
-    publishPeaks(inPeak, outPeak);
+    diag_.optoGrMeanDb = static_cast<float>(warmth_.meanOptoGrDb());
+    publishPeaks(inPeak, outPeak, preLimPeak);
 }
 
 } // namespace vespera

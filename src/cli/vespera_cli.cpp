@@ -1,4 +1,4 @@
-// VESPERA offline CLI: registry dump, WAV processing and 1B invariant probes.
+// VESPERA offline CLI: registry dump, WAV processing and 1B/2B invariant probes.
 #include "parameter_registry.h"
 #include "vespera_engine.h"
 #include "wav_io.h"
@@ -147,6 +147,7 @@ struct Args
     std::string out;
     std::string json;
     int block = 512;
+    std::string preset;
     std::vector<std::pair<int, float>> params;
 };
 
@@ -272,6 +273,258 @@ int runDump()
     return 0;
 }
 
+
+bool applyPreset(ParameterSnapshot& s, const std::string& name)
+{
+    auto set = [&](const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0)
+            s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set("CORE_CHAMBER_ON", 1.0f);
+    set("CORE_AETHER_ON", 1.0f);
+    set("SYS_MIX", 100.0f);
+    set("SYS_OUTPUT", 0.0f);
+    set("ADV_SUB_ANCHOR_HZ", 110.0f);
+    set("ADV_OPTO_POSITION", 1.0f);
+    if (name == "P1" || name == "P1_Concert_Grand")
+    {
+        set("CORE_VOICING", 0.0f); set("CORE_WARMTH", 55.0f); set("CORE_CHAMBER", 45.0f);
+        set("ADV_HAMMER_ATTACK", 30.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 35.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 10.0f); set("ADV_SOUNDBOARD_WIDTH", 70.0f);
+        return true;
+    }
+    if (name == "P2" || name == "P2_Intimate_Felt")
+    {
+        set("CORE_VOICING", 0.0f); set("CORE_WARMTH", 65.0f); set("CORE_CHAMBER", 25.0f);
+        set("ADV_HAMMER_ATTACK", 80.0f); set("ADV_TRIODE_BIAS", 40.0f); set("ADV_OPTO_SUSTAIN", 25.0f);
+        set("ADV_BODY_SIZE", 0.96f); set("ADV_BODY_DAMPING", 55.0f); set("ADV_FHOLE_AIR", 40.0f);
+        set("ADV_FEEDBACK_BLOOM", 5.0f); set("ADV_SOUNDBOARD_WIDTH", 50.0f);
+        return true;
+    }
+    if (name == "P3" || name == "P3_Solo_Cello")
+    {
+        set("CORE_VOICING", 1.0f); set("CORE_WARMTH", 70.0f); set("CORE_CHAMBER", 60.0f);
+        set("ADV_HAMMER_ATTACK", 45.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 45.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 42.0f); set("ADV_FHOLE_AIR", 65.0f);
+        set("ADV_FEEDBACK_BLOOM", 15.0f); set("ADV_SOUNDBOARD_WIDTH", 65.0f);
+        return true;
+    }
+    if (name == "P4" || name == "P4_Opera_Baritone")
+    {
+        set("CORE_VOICING", 1.0f); set("CORE_WARMTH", 75.0f); set("CORE_CHAMBER", 55.0f);
+        set("ADV_HAMMER_ATTACK", 40.0f); set("ADV_TRIODE_BIAS", 65.0f); set("ADV_OPTO_SUSTAIN", 55.0f);
+        set("ADV_BODY_SIZE", 1.02f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 15.0f); set("ADV_SOUNDBOARD_WIDTH", 60.0f);
+        return true;
+    }
+    if (name == "P5" || name == "P5_Cathedral_Organ")
+    {
+        set("CORE_VOICING", 2.0f); set("CORE_WARMTH", 60.0f); set("CORE_CHAMBER", 70.0f);
+        set("ADV_HAMMER_ATTACK", 35.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 60.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 20.0f); set("ADV_SOUNDBOARD_WIDTH", 80.0f);
+        return true;
+    }
+    if (name == "P6" || name == "P6_Monolith_Bloom")
+    {
+        set("CORE_VOICING", 1.0f); set("CORE_WARMTH", 65.0f); set("CORE_CHAMBER", 70.0f);
+        set("ADV_HAMMER_ATTACK", 40.0f); set("ADV_TRIODE_BIAS", 55.0f); set("ADV_OPTO_SUSTAIN", 45.0f);
+        set("ADV_BODY_SIZE", 1.05f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 45.0f); set("ADV_SOUNDBOARD_WIDTH", 100.0f);
+        return true;
+    }
+    return false;
+}
+
+void makeProbeSignal(std::vector<float>& l, std::vector<float>& r, int sr, int frames)
+{
+    l.resize(static_cast<std::size_t>(frames));
+    r.resize(static_cast<std::size_t>(frames));
+    std::uint32_t state = 0x9E3779B9u;
+    for (int i = 0; i < frames; ++i)
+    {
+        const double t = static_cast<double>(i) / sr;
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+        const double noise = (static_cast<double>(state & 0xFFFFu) / 32767.5 - 1.0) * 0.06;
+        const double v = 0.18 * std::sin(2.0 * 3.14159265358979323846 * 110.0 * t)
+                       + 0.10 * std::sin(2.0 * 3.14159265358979323846 * 220.0 * t)
+                       + 0.06 * std::sin(2.0 * 3.14159265358979323846 * 440.0 * t) + noise;
+        l[static_cast<std::size_t>(i)] = static_cast<float>(v);
+        r[static_cast<std::size_t>(i)] = static_cast<float>(v * 0.92 + 0.02 * std::sin(2.0 * 3.14159265358979323846 * 330.0 * t));
+    }
+}
+
+std::vector<float> runEngineOnStereo(const ParameterSnapshot& snapshot, const std::vector<float>& l,
+                                     const std::vector<float>& r, int sr, int block, int& nonFinite)
+{
+    AudioBuffer in;
+    in.sampleRate = sr;
+    in.channels = 2;
+    in.interleaved.resize(l.size() * 2);
+    for (std::size_t i = 0; i < l.size(); ++i)
+    {
+        in.interleaved[i * 2] = l[i];
+        in.interleaved[i * 2 + 1] = r[i];
+    }
+    VesperaEngine engine;
+    engine.prepare(static_cast<double>(sr), block, 2);
+    AudioBuffer out;
+    processInterleaved(engine, snapshot, in, out, block);
+    nonFinite = static_cast<int>(engine.diagnostics().nonFiniteCount);
+    return out.interleaved;
+}
+
+int runDeadControl2B(const Args& args)
+{
+    int sr = 48000;
+    const int frames = static_cast<int>(1.5 * sr);
+    std::vector<float> l, r;
+    if (! args.in.empty())
+    {
+        AudioBuffer input;
+        std::string error;
+        if (! loadInput(args.in, input, error))
+        {
+            std::cerr << error << std::endl;
+            return 2;
+        }
+        sr = input.sampleRate;
+        const int ch = input.channels;
+        const int fr = std::min(input.frames(), frames);
+        l.resize(static_cast<std::size_t>(fr));
+        r.resize(static_cast<std::size_t>(fr));
+        for (int i = 0; i < fr; ++i)
+        {
+            l[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch];
+            r[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch + (ch > 1 ? 1 : 0)];
+        }
+    }
+    else
+    {
+        makeProbeSignal(l, r, sr, frames);
+    }
+    auto base = makeDefaultSnapshot();
+    auto set = [&](ParameterSnapshot& s, const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set(base, "CORE_WARMTH", 60.0f); set(base, "CORE_CHAMBER", 60.0f); set(base, "CORE_VOICING", 0.0f);
+    set(base, "ADV_INPUT_TRIM", 0.0f); set(base, "ADV_HAMMER_ATTACK", 40.0f);
+    set(base, "ADV_TRIODE_BIAS", 45.0f); set(base, "ADV_OPTO_SUSTAIN", 50.0f);
+    set(base, "ADV_BODY_SIZE", 1.0f); set(base, "ADV_BODY_DAMPING", 45.0f);
+    set(base, "ADV_FHOLE_AIR", 50.0f); set(base, "ADV_FEEDBACK_BLOOM", 30.0f);
+    set(base, "ADV_SOUNDBOARD_WIDTH", 70.0f); set(base, "ADV_SUB_ANCHOR_HZ", 110.0f);
+    set(base, "ADV_OPTO_POSITION", 1.0f);
+    int nfBase = 0;
+    const auto yBase = runEngineOnStereo(base, l, r, sr, 512, nfBase);
+
+    struct Variant { const char* id; float value; };
+    const Variant variants[] = {
+        {"CORE_WARMTH", 85.0f}, {"CORE_CHAMBER", 25.0f}, {"CORE_VOICING", 1.0f},
+        {"ADV_INPUT_TRIM", 3.0f}, {"ADV_HAMMER_ATTACK", 90.0f}, {"ADV_TRIODE_BIAS", 90.0f},
+        {"ADV_OPTO_SUSTAIN", 90.0f}, {"ADV_BODY_SIZE", 1.15f}, {"ADV_BODY_DAMPING", 85.0f},
+        {"ADV_FHOLE_AIR", 95.0f}, {"ADV_FEEDBACK_BLOOM", 90.0f},
+        {"ADV_SOUNDBOARD_WIDTH", 20.0f}, {"ADV_SUB_ANCHOR_HZ", 160.0f},
+        {"ADV_OPTO_POSITION", 0.0f}};
+    Json j;
+    j.key("mode"); j.value(std::string("dead-control-2b"));
+    j.key("diffs"); j.rawObjectBegin();
+    bool allOk = true;
+    int nonFinite = nfBase;
+    for (const auto& v : variants)
+    {
+        auto snap = base;
+        set(snap, v.id, v.value);
+        int nf = 0;
+        const auto y = runEngineOnStereo(snap, l, r, sr, 512, nf);
+        nonFinite += nf;
+        double diff = 0.0;
+        for (std::size_t i = 0; i < y.size(); ++i)
+            diff = std::max(diff, std::fabs(static_cast<double>(y[i]) - yBase[i]));
+        j.key(v.id); j.value(diff);
+        if (! (diff > 1.0e-3))
+            allOk = false;
+    }
+    j.endObject();
+    j.key("count"); j.value(static_cast<long long>(sizeof(variants) / sizeof(variants[0])));
+    j.key("threshold"); j.value(1.0e-3);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    const bool pass = allOk && nonFinite == 0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
+int runFeedbackStressTest(const Args& args)
+{
+    (void) args;
+    const int sr = 48000;
+    const int frames = 10 * sr;
+    std::vector<float> l(static_cast<std::size_t>(frames));
+    std::vector<float> r(static_cast<std::size_t>(frames));
+    std::uint32_t state = 0x1234567u;
+    for (int i = 0; i < frames; ++i)
+    {
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+        float v = static_cast<float>((static_cast<double>(state & 0xFFFFu) / 32767.5 - 1.0));
+        if (i == 0) v += 1.0f;
+        l[static_cast<std::size_t>(i)] = v;
+        r[static_cast<std::size_t>(i)] = v;
+    }
+    auto snap = makeDefaultSnapshot();
+    auto set = [&](const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) snap.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set("CORE_WARMTH", 100.0f); set("CORE_CHAMBER", 100.0f);
+    set("ADV_FEEDBACK_BLOOM", 100.0f); set("SYS_MIX", 100.0f);
+    set("SYS_OUTPUT", 0.0f); set("CORE_CHAMBER_ON", 1.0f); set("CORE_AETHER_ON", 1.0f);
+    AudioBuffer in;
+    in.sampleRate = sr; in.channels = 2; in.interleaved.resize(l.size() * 2);
+    for (std::size_t i = 0; i < l.size(); ++i)
+    {
+        in.interleaved[i * 2] = l[i];
+        in.interleaved[i * 2 + 1] = r[i];
+    }
+    VesperaEngine engine;
+    engine.prepare(sr, 512, 2);
+    AudioBuffer out;
+    processInterleaved(engine, snap, in, out, 512);
+    const auto diag = engine.diagnostics();
+    double postPeak = 0.0, dcL = 0.0, dcR = 0.0;
+    long long nonFinite = diag.nonFiniteCount;
+    const int ch = out.channels;
+    for (int i = 0; i < out.frames(); ++i)
+    {
+        const float a = out.interleaved[static_cast<std::size_t>(i) * ch];
+        const float b = out.interleaved[static_cast<std::size_t>(i) * ch + 1];
+        if (! std::isfinite(a) || ! std::isfinite(b)) ++nonFinite;
+        postPeak = std::max(postPeak, std::fabs(static_cast<double>(a)));
+        postPeak = std::max(postPeak, std::fabs(static_cast<double>(b)));
+        dcL += a; dcR += b;
+    }
+    dcL /= static_cast<double>(out.frames());
+    dcR /= static_cast<double>(out.frames());
+    const double dcAbs = std::max(std::fabs(dcL), std::fabs(dcR));
+    auto toDb = [](double v) { return v > 1.0e-12 ? 20.0 * std::log10(v) : -1000.0; };
+    const double preDb = static_cast<double>(engine.preLimiterPeakDb());
+    const double postDb = toDb(postPeak);
+    const double dcDb = toDb(dcAbs);
+    const bool pass = nonFinite == 0 && preDb <= 6.0 && postDb <= -0.09 && dcDb < -70.0;
+    Json j;
+    j.key("mode"); j.value(std::string("feedback-stress-test"));
+    j.key("frames"); j.value(static_cast<long long>(out.frames()));
+    j.key("pre_limiter_peak_dbfs"); j.value(preDb);
+    j.key("post_limiter_peak_dbfs"); j.value(postDb);
+    j.key("dc_offset_dbfs"); j.value(dcDb);
+    j.key("non_finite"); j.value(nonFinite);
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
 int runProcess(const Args& args)
 {
     AudioBuffer input;
@@ -287,6 +540,11 @@ int runProcess(const Args& args)
         return 2;
     }
     auto snapshot = makeDefaultSnapshot();
+    if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
+    {
+        std::cerr << "unknown preset: " << args.preset << std::endl;
+        return 2;
+    }
     applyParams(snapshot, args);
 
     VesperaEngine engine;
@@ -312,6 +570,64 @@ int runProcess(const Args& args)
     j.value(peakDbfs(output.interleaved));
     j.key("non_finite");
     j.value(static_cast<long long>(diag.nonFiniteCount));
+    j.key("pre_limiter_peak_db");
+    j.value(static_cast<double>(engine.preLimiterPeakDb()));
+    j.key("opto_gr_mean_db");
+    j.value(static_cast<double>(engine.optoGrMeanDb()));
+    std::cout << j.finish() << std::endl;
+    return 0;
+}
+
+int runTriodeCore(const Args& args)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    if (args.out.empty())
+    {
+        std::cerr << "--out is required" << std::endl;
+        return 2;
+    }
+    auto snapshot = makeDefaultSnapshot();
+    applyParams(snapshot, args);
+    const int frames = input.frames();
+    const int inCh = input.channels;
+    std::vector<float> l(static_cast<std::size_t>(frames));
+    std::vector<float> r(static_cast<std::size_t>(frames));
+    for (int i = 0; i < frames; ++i)
+    {
+        l[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * inCh];
+        r[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * inCh + (inCh > 1 ? 1 : 0)];
+    }
+    WarmthStage stage;
+    stage.prepare(static_cast<double>(input.sampleRate));
+    stage.processTriodeCore(l.data(), r.data(), frames, snapshot);
+    AudioBuffer output;
+    output.sampleRate = input.sampleRate;
+    output.channels = 2;
+    output.interleaved.resize(static_cast<std::size_t>(frames) * 2);
+    double peak = 0.0;
+    for (int i = 0; i < frames; ++i)
+    {
+        output.interleaved[static_cast<std::size_t>(i) * 2] = l[static_cast<std::size_t>(i)];
+        output.interleaved[static_cast<std::size_t>(i) * 2 + 1] = r[static_cast<std::size_t>(i)];
+        peak = std::max(peak, std::fabs(static_cast<double>(l[static_cast<std::size_t>(i)])));
+        peak = std::max(peak, std::fabs(static_cast<double>(r[static_cast<std::size_t>(i)])));
+    }
+    if (! writeWavFloat32(args.out, output, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    Json j;
+    j.key("mode"); j.value(std::string("triode-core"));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("sample_rate"); j.value(static_cast<long long>(input.sampleRate));
+    j.key("peak_db"); j.value(peak > 0.0 ? 20.0 * std::log10(peak) : -1000.0);
     std::cout << j.finish() << std::endl;
     return 0;
 }
@@ -800,10 +1116,11 @@ int runLimiterTest(const Args& args)
 
 void printHelp()
 {
-    std::cout << "vespera_cli --dump-params | --in file.wav --out out.wav [--param ID=VAL ...]\n"
+    std::cout << "vespera_cli --dump-params | --in file.wav --out out.wav [--preset P1..P6] [--param ID=VAL ...]\n"
                  "            | --null-test --in file.wav\n"
                  "            | --silence-test | --rt-alloc-test | --multi-sr-test\n"
                  "            | --hibernation-test | --limiter-test\n"
+                 "            | --dead-control-2b [--in file.wav] | --feedback-stress-test\n"
                  "            [--block N]\n";
 }
 
@@ -833,12 +1150,20 @@ int main(int argc, char** argv)
             args.mode = "hibernation-test";
         else if (a == "--limiter-test")
             args.mode = "limiter-test";
+        else if (a == "--dead-control-2b")
+            args.mode = "dead-control-2b";
+        else if (a == "--feedback-stress-test")
+            args.mode = "feedback-stress-test";
+        else if (a == "--triode-core")
+            args.mode = "triode-core";
         else if (a == "--in")
             next(args.in);
         else if (a == "--out")
             next(args.out);
         else if (a == "--json")
             next(args.json);
+        else if (a == "--preset")
+            next(args.preset);
         else if (a == "--block" && i + 1 < argc)
             args.block = std::max(1, std::stoi(argv[++i]));
         else if (a == "--param" && i + 1 < argc)
@@ -921,6 +1246,8 @@ int main(int argc, char** argv)
         return runDump();
     if (args.mode == "process")
         return runProcess(args);
+    if (args.mode == "triode-core")
+        return runTriodeCore(args);
     if (args.mode == "null-test")
         return runNullTest(args);
     if (args.mode == "silence-test")
@@ -933,6 +1260,10 @@ int main(int argc, char** argv)
         return runHibernationTest(args);
     if (args.mode == "limiter-test")
         return runLimiterTest(args);
+    if (args.mode == "dead-control-2b")
+        return runDeadControl2B(args);
+    if (args.mode == "feedback-stress-test")
+        return runFeedbackStressTest(args);
     printHelp();
     return 2;
 }
