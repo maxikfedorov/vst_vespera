@@ -458,7 +458,7 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
         "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, "
                 "26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), "
                 "Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left "
-                "MIX jack (20 px, opacity 80%, original aspect from TENEBRA native 84x91/91x111); "
+                "MIX jack (20 px, opacity 60% / transparency 40%, original aspect from TENEBRA native 84x91/91x111); "
                 "RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint.",
     }
 
@@ -1075,7 +1075,7 @@ def generate_sprites() -> dict[str, Any]:
     render_vector("icon_gear.png", draw_gear_icon)
     render_vector("icon_mixlock.png", draw_mixlock_icon)
     # Lock glyphs: native tight pixels from TENEBRA/APHELION originals (keep
-    # exact original 84x91 / 91x111 aspect; C++ blits centred at 80% opacity).
+    # exact original 84x91 / 91x111 aspect; C++ blits centred at 60% opacity (40% transparency)).
     for name in ("icon_lock_closed.png", "icon_lock_open.png"):
         sib = ROOT.parent / "vst_tenebrae" / "assets" / name
         src = Image.open(sib if sib.exists() else ASSETS / name)

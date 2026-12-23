@@ -1037,7 +1037,7 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         drawSpriteCentred(g, use,
                           juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
                                                  layout_.mixLockCenter.y - lh * 0.5f,
-                                                 lw, lh), 0.80f);
+                                                 lw, lh), 0.60f);
     }
 
     // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.

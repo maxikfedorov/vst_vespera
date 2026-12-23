@@ -236,7 +236,7 @@ def main() -> int:
         if 'render_vector("icon_save.png"' not in cal_src or 'render_vector("icon_gear.png"' not in cal_src:
             issues.append("Save/Gear not re-rendered as high-res vectors")
         # Mix-Lock native tight pixels keep TENEBRA/APHELION original aspect
-        # (closed 84x91, open 91x111); C++ blits centred at 80% opacity.
+        # (closed 84x91, open 91x111); C++ blits centred at 60% opacity (40% transparency).
         lock_quality = {}
         for name, expected, src_aspect in (("icon_lock_closed.png", (84, 91), 84.0 / 91.0),
                                            ("icon_lock_open.png", (91, 111), 91.0 / 111.0)):
@@ -248,8 +248,8 @@ def main() -> int:
                 issues.append(f"{name} aspect/size mismatch {im.size}")
         ui_src_check = (ROOT / "src/ui/vespera_console_ui.cpp").read_text(encoding="utf-8")
         lock_seg = ui_src_check.split("BottomConsoleBar::paint", 1)[1].split("void ", 1)[0]
-        if "drawSpriteCentred" not in lock_seg or "0.80f" not in lock_seg:
-            issues.append("Mix-Lock not blitted centred at 0.80 opacity")
+        if "drawSpriteCentred" not in lock_seg or "0.60f" not in lock_seg:
+            issues.append("Mix-Lock not blitted centred at 0.60 opacity")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -291,7 +291,7 @@ def main() -> int:
                              "r_over_g": round(tg_rg, 3), "g_over_b": round(tg_gb, 3)},
             "save_gear_icon_quality": icon_quality,
             "lock_icon_aspect": lock_quality,
-            "mix_lock_opacity": 0.80,
+            "mix_lock_opacity": 0.60,
         })
     except Exception as exc:
         gate("layout_roi_fixed", False, {"error": str(exc)})

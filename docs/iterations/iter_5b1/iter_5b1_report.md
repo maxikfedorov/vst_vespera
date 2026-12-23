@@ -17,7 +17,7 @@
 | Гейт | Статус | Ключевые факты |
 | :--- | :---: | :--- |
 | `assets_le_6mib` | **PASS** | Бюджет assets: 2 188 949 B = 2.0875 MiB / 6.0 MiB, 26 файлов |
-| `layout_roi_fixed` | **PASS** | ROI-фикс + polish: ручки 56, A/B 42 исходный цвет, HARMONY `51.5×86.5` (+3%) с латунным тинтом, Mix-Lock 20×20 нативный аспект `84×91`/`91×111` + opacity 80%, Undo/Redo `26×19.09` без сплющивания, Save/Gear crisp `256×256`, рамка капсулы на месте |
+| `layout_roi_fixed` | **PASS** | ROI-фикс + polish: ручки 56, A/B 42 исходный цвет, HARMONY `51.5×86.5` (+3%) с латунным тинтом, Mix-Lock 20×20 нативный аспект `84×91`/`91×111` + opacity `0.60` (прозрачность 40%), Undo/Redo `26×19.09`, Save/Gear crisp `256×256`, рамка капсулы на месте |
 | `no_duplicate_baked_text_audit` | **PASS** | Аудит запечённого текста: 0 нарушений; f-hole strings отсутствуют; BottomConsoleBar без текста |
 | `ui_snapshots_3_states_nonblank` | **PASS** | 3 состояния UI: idle/active/about 960×720; diff 0.0148 / 0.1184; метры 32.3→82.2; sprite cache 19 |
 | `ui_scale_85_150_fixed` | **PASS** | Масштабы 85/150%: 816×612 / 1440×1080; resizable=false; возврат 960×720 |
@@ -30,12 +30,12 @@
 | `dsp_rt_alloc_zero` | **PASS** | RT allocations: 0 allocations, 0 non-finite |
 | `dsp_null_test_bitexact` | **PASS** | Hard-bypass null test: max_abs_diff=0.0, stereo_isolation=true |
 | `dsp_silence_sweep_lt_minus120` | **PASS** | Silence sweep: worst_peak=-1000 dB, DC=0.0, non-finite=0 |
-| `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` | **PASS** | Multi-SR 25/25 + CPU: RTF 0.014292 @48k / 0.027043 @96k, 25/25 finite |
+| `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` | **PASS** | Multi-SR 25/25 + CPU: RTF 0.014165 @48k / 0.026711 @96k, 25/25 finite |
 | `dsp_hibernation_ge_3x` | **PASS** | Hibernation: speedup 236.6×, 0-sample wake, locked_ok=true |
 | `dsp_dead_control_48_of_48` | **PASS** | Dead-control 48/48: 47 аудио + SYS_MIDI_CHANNEL, non-finite=0 |
 | `registry_48_frozen` | **PASS** | Реестр 48 параметров: 48/48 ID и display_name совпадают с layout.json |
-| `windows_vst3_v050_build_deploy` | **PASS** | Windows VST3 v0.5.0: 8 966 634 B, MD5 74739534246a64170965dfc74180d713, 0 MinGW DLL, 3 экспорта, stripped, dest MD5 совпадает, per-user дубля нет |
-| `review_sheet_built` | **PASS** | Review sheet: 1920×1440, 1 915 916 B, std 29.14 |
+| `windows_vst3_v050_build_deploy` | **PASS** | Windows VST3 v0.5.0: 8 966 634 B, MD5 8d4646ba73126f448f80c2ad0d07a8a5, 0 MinGW DLL, 3 экспорта, stripped, dest MD5 совпадает, per-user дубля нет |
+| `review_sheet_built` | **PASS** | Review sheet: 1920×1440, 1 915 699 B, std 29.06 |
 
 **Фактический stdout `validate_iter_5b1.py`:**
 
@@ -43,7 +43,7 @@
 [gate] assets_le_6mib: PASS {"total_bytes": 2188949, "budget_bytes": 6291456, "total_mib": 2.0875, "file_count": 26}
 [gate] layout_roi_fixed: PASS {"issues": [], "roi_checks": {"undo": {"layout_center": [91.0, 106.0], "reference_roi_center": [91.0, 106.0], "error_px": 0.0}, "redo": {"layout_center": [126.0, 105.5], "reference_roi_center": [126.0, 105.5], "error_px": 0.0}, "ab": {"layo
 [gate] no_duplicate_baked_text_audit: PASS {"issues": [], "offenders": [], "baked_tokens_checked": ["FEDOROV", "ADVANCED", "WARMTH", "CHAMBER", "STRINGS", "STRETCH", "SHEEN", "PEDAL", "PIANO", "CELLO", "ORGAN", "RAW", "ADAPT", "LOCK", "\"IN\"", "\"OUT\"", "\"MIX\"", "+6", "-48"], "p
-[gate] ui_snapshots_3_states_nonblank: PASS {"issues": [], "stats": {"idle": {"size": [960, 720], "bytes": 749728, "mean": 45.536, "std": 28.94}, "active": {"size": [960, 720], "bytes": 757469, "mean": 47.58, "std": 32.757}, "about": {"size": [960, 720], "bytes": 365204, "mean": 21.3
+[gate] ui_snapshots_3_states_nonblank: PASS {"issues": [], "stats": {"idle": {"size": [960, 720], "bytes": 749728, "mean": 45.527, "std": 28.909}, "active": {"size": [960, 720], "bytes": 757461, "mean": 47.566, "std": 32.715}, "about": {"size": [960, 720], "bytes": 365174, "mean": 21
 [gate] ui_scale_85_150_fixed: PASS {"w85": 816, "h85": 612, "w150": 1440, "h150": 1080, "resizable": false, "back_to_100_w": 960, "back_to_100_h": 720, "scale_85_png": [816, 612], "scale_150_png": [1440, 1080]}
 [gate] gui_idle_timer_stops_audit: PASS {"idle_timer_stops": true, "idle_repaint_count": 0, "timer_running_after_audit": false, "note": "60 Hz timer stops with 0 repaints once telemetry is idle"}
 [gate] presets_15_user_ab_undo_redo_mixlock: PASS {"ok": true, "preset_count": 16, "factory_count": 15, "presets_roundtrip_worst_diff": 3.814697265625e-06, "mix_lock_ok": true, "mix_unlock_ok": true, "mix_locked_value": 73.0, "mix_unlocked_value": 100.0, "ab_ok": true, "ab_slots": [1, 0],
@@ -54,12 +54,12 @@
 [gate] dsp_rt_alloc_zero: PASS {"mode": "rt-alloc-test", "allocations": 0, "blocks": 64, "samples": 32768, "non_finite": 0, "pass": true}
 [gate] dsp_null_test_bitexact: PASS {"mode": "null-test", "frames": 288000, "channels": 2, "sample_rate": 48000, "max_abs_diff": 0, "max_abs_diff_l": 0, "max_abs_diff_r": 0, "stereo_isolation": true, "non_finite": 0, "pass": true}
 [gate] dsp_silence_sweep_lt_minus120: PASS {"mode": "silence-test", "worst_peak_db": -1000, "max_abs_dc": 0, "dc_offset": 0, "peak_db": -1000, "non_finite": 0, "pass": true}
-[gate] dsp_multi_sr_25_25_cpu_lt_0p015_0p030: PASS {"mode": "multi-sr-test", "combinations_total": 25, "combinations_passed": 25, "total": 25, "passed": 25, "all_finite": true, "rtf_48k": 0.0142919679, "rtf_96k": 0.027043051, "rtf_48k_ok": true, "rtf_96k_ok": true, "warmth_stage1_rtf_48k":
-[gate] dsp_hibernation_ge_3x: PASS {"mode": "hibernation-test", "sleeping": true, "sleep_transitions": 1, "wake_transitions": 1, "waited_blocks_to_sleep": 595, "waited_seconds_to_sleep": 6.34666667, "active_seconds": 0.027274403, "sleep_seconds_per_run": 0.00013773928, "spee
+[gate] dsp_multi_sr_25_25_cpu_lt_0p015_0p030: PASS {"mode": "multi-sr-test", "combinations_total": 25, "combinations_passed": 25, "total": 25, "passed": 25, "all_finite": true, "rtf_48k": 0.0141651502, "rtf_96k": 0.026710536, "rtf_48k_ok": true, "rtf_96k_ok": true, "warmth_stage1_rtf_48k":
+[gate] dsp_hibernation_ge_3x: PASS {"mode": "hibernation-test", "sleeping": true, "sleep_transitions": 1, "wake_transitions": 1, "waited_blocks_to_sleep": 595, "waited_seconds_to_sleep": 6.34666667, "active_seconds": 0.026798537, "sleep_seconds_per_run": 0.00013702319, "spee
 [gate] dsp_dead_control_48_of_48: PASS {"mode": "dead-control-all", "diffs": {"CORE_WARMTH": 0.194685876, "CORE_CHAMBER": 0.0510794222, "CORE_STRINGS": 0.256522134, "CORE_STRETCH": 0.045405373, "CORE_SHEEN": 0.013975583, "CORE_PEDAL": 0.124529526, "CORE_HARMONY": 0.150861707, "C
 [gate] registry_48_frozen: PASS {"count": 48, "unique": 48, "ids_match_layout": true, "display_names_match": true}
-[gate] windows_vst3_v050_build_deploy: PASS {"version_0p5_0": true, "vst3_bytes": 8966634, "vst3_md5": "74739534246a64170965dfc74180d713", "standalone_bytes": 10170968, "dll_count": 17, "bad_mingw_dlls": [], "standalone_bad_mingw_dlls": [], "exports": ["ExitDll", "GetPluginFactory",
-[gate] review_sheet_built: PASS {"path": "docs/iterations/iter_5b1/plots/ui_5b1_review_sheet.png", "size": [1920, 1440], "bytes": 1915916, "std": 29.143}
+[gate] windows_vst3_v050_build_deploy: PASS {"version_0p5_0": true, "vst3_bytes": 8966634, "vst3_md5": "8d4646ba73126f448f80c2ad0d07a8a5", "standalone_bytes": 10170968, "dll_count": 17, "bad_mingw_dlls": [], "standalone_bad_mingw_dlls": [], "exports": ["ExitDll", "GetPluginFactory",
+[gate] review_sheet_built: PASS {"path": "docs/iterations/iter_5b1/plots/ui_5b1_review_sheet.png", "size": [1920, 1440], "bytes": 1915699, "std": 29.064}
 {
   "out": "docs/iterations/iter_5b1/plots/validation_iter_5b1.json",
   "summary": {
@@ -141,7 +141,7 @@
   `53.0 px` с `draw_rings=false` (никаких дополнительных колец/обводок поверх запечённых дуг).
   **Polish по аудиту Заказчика (финальная итерация):** `Mix-Lock` — `20×20` (чуть меньше `Save 21×21`),
   нативные tight-пиксели TENEBRA/APHELION **`84×91` / `91×111`** (исходный аспект `0.9231`/`0.8198`
-  сохранён без ресемпла), блит `drawSpriteCentred` с прозрачностью **0.80**; `A/B` — `draw_size_canvas=42`
+  сохранён без ресемпла), блит `drawSpriteCentred` с прозрачностью **0.60** (40% transparency); `A/B` — `draw_size_canvas=42`
   в исходном тёмном цвете (`mean RGB 71.8/63.5/52.7`); трёхпозиционный `RAW/ADAPT/LOCK` — `51.5×86.5`
   (+3% к `50×84`) с латунно-медовым тинтом (`42% к honey_amber`, `mean RGB 124.8/109.4/86.0`,
   `R/G=1.141`, `G/B=1.271`); `Undo/Redo` — TENEBRA/APHELION antique brass, `128×94` → `26×19.09`
@@ -171,7 +171,7 @@
   `LedSegmentMeter` (52 сегмента/канал, attack 4 мс / decay 120 мс, peak-hold 1.2 с, градиент
   янтарь→шампань, unlit `#231E18`), `TopConsoleBar` (без программных рамок/фонов: имя `14.5 px` + `◀/▶`,
   `Save 21×21` crisp, `Undo/Redo 26×19.09` dimmed, `Gear 26×26` crisp, `A/B 42 px`), `BottomConsoleBar`
-  (`MIX/OUT d=44`, `Mix-Lock 20×20` native aspect + 80% opacity, `ADVANCED` hover/press + tooltip), `AboutOverlay`.
+  (`MIX/OUT d=44`, `Mix-Lock 20×20` native aspect + 60% opacity (40% transparency), `ADVANCED` hover/press + tooltip), `AboutOverlay`.
 - **Пресеты и состояние.** `PresetManager` парсит `presets_5a.json` (15 заводских), читает/пишет
   `User` JSON в `AppData/Vespera/Presets`; `A/B` хранит два полных снапшота 48 параметров;
   `Undo/Redo` использует `UndoManager` APVTS (одна транзакция на загрузку/жест); `Mix-Lock`
@@ -203,14 +203,14 @@
 | `mix_lock` | `[147.5, 661.0]` | `[145.0, 658.5]` | 3.54 |
 
 - Капсула: `outer_rect=[320,47,320,35]` (запечённая рамка на месте, `y47=161.8 / y81=142.7`), стрелки `◀` слева / `▶` справа; `hall_blend=0.0`.
-- Polish-размеры: ручки педали `d=56`, `A/B=42` (исходный цвет), `HARMONY=51.5×86.5` (латунно-медовый тинт), `Mix-Lock=20×20` (нативный аспект `84×91`/`91×111`, opacity 80%), `Gear=26×26` (crisp 256), `Save=21×21` (crisp 256), `Undo/Redo=26×19.09` (ассет `128×94`, пропорции `1.3617` vs исходные `1.368`).
+- Polish-размеры: ручки педали `d=56`, `A/B=42` (исходный цвет), `HARMONY=51.5×86.5` (латунно-медовый тинт), `Mix-Lock=20×20` (нативный аспект `84×91`/`91×111`, opacity 60% (прозрачность 40%)), `Gear=26×26` (crisp 256), `Save=21×21` (crisp 256), `Undo/Redo=26×19.09` (ассет `128×94`, пропорции `1.3617` vs исходные `1.368`).
 - `MIX/OUT`: ручка `d=44.0` в гнезде `d=53.0`, `draw_rings=false`.
 - `assets/`: `2 188 949 B` = `2.0875 MiB` при бюджете `6.0 MiB`, 26 файлов.
 
 ### 3.2. UI-снимки и реактивность
 
-- `ui_5b1_idle_960x720.png`: `mean=45.536`, `std=28.940`; `ui_5b1_active_960x720.png`: `mean=47.580`,
-  `std=32.757`; `ui_5b1_about_960x720.png`: `mean=21.358` (панель + затемнение фона).
+- `ui_5b1_idle_960x720.png`: `mean=45.527`, `std=28.909`; `ui_5b1_active_960x720.png`: `mean=47.566`,
+  `std=32.715`; `ui_5b1_about_960x720.png`: `mean=21.353` (панель + затемнение фона).
 - `idle_vs_active_mean_abs_diff=0.0147` (>0.005), `active_vs_about_mean_abs_diff=0.1179` (>0.05).
 - Метр `IN L`: idle `32.3` → active `82.2` (max `242`); `OUT R`: idle `29.5` → active `113.7` (max `243`).
 - Уголок `about` затемнён: `26.8` против `idle 71.3`; `sprite_cache_ready=true`, декодировано `19` изображений.
@@ -221,7 +221,7 @@
   `SYS_OUTPUT=3.0` восстановлен), `undo_redo_ok=true` (`0.0 → -7.0`), `user_preset_ok=true`,
   `state_persistence_ok=true`.
 - `ui_5b1_review_sheet.png`: `1920×1440` (2×2: `idle`, `active`, `about` + 2× зумы верхних/нижних
-  контролов), `1 915 916 B`, `std=29.14` (перерендер после polish).
+  контролов), `1 915 699 B`, `std=29.06` (перерендер после polish).
 
 ### 3.3. DSP-регрессия и Windows-деплой
 
@@ -229,12 +229,12 @@
 - `dsp_null_test_bitexact`: `max_abs_diff=0.0` (`288 000` кадров, stereo isolation).
 - `dsp_silence_sweep_lt_minus120`: `worst_peak_db=-1000`, `max_abs_dc=0.0`, `non_finite=0`.
 - `dsp_multi_sr_25_25_cpu_lt_0p015_0p030`: `25/25`, `all_finite=true`,
-  `RTF=0.014292 @48 kHz` (<0.015), `RTF=0.027043 @96 kHz` (<0.030).
+  `RTF=0.014165 @48 kHz` (<0.015), `RTF=0.026711 @96 kHz` (<0.030).
 - `dsp_hibernation_ge_3x`: `speedup=236.6×`, `zero_sample_wake=true`, `locked_ok=true`,
   `locked_sleeping=false`, `denormal_tail_cpu_ratio < 1.05`.
 - `dsp_dead_control_48_of_48`: `count=48`, `audio_active_count=47`, `midi_channel_checked=true`.
 - `registry_48_frozen`: 48 уникальных ID, `display_name` совпадают с `layout.json`.
-- Windows VST3 `v0.5.0`: `8 966 634 B`, MD5 `74739534246a64170965dfc74180d713`, `dll_count=17`,
+- Windows VST3 `v0.5.0`: `8 966 634 B`, MD5 `8d4646ba73126f448f80c2ad0d07a8a5`, `dll_count=17`,
   `bad_mingw_dlls=[]`, `standalone_bad_mingw_dlls=[]`, экспорты `ExitDll/GetPluginFactory/InitDll`,
   `debug_sections=[]`, `splash_off=true`; системный деплой
   `C:\Program Files\Common Files\VST3\Vespera.vst3` — MD5 совпадает, per-user дубль отсутствует.
@@ -276,12 +276,12 @@
 - **Рамка капсулы пресета на картинке vs программная.** По уточнению Заказчика удалены только
   программно нарисованные рамки/фоны в `TopConsoleBar`; запечённая рамка на `console_plate.jpg`
   восстановлена (инпейнтинг отменён, `console_plate.jpg = 108 819 B`, `y47=161.8 / y81=142.7`).
-- **Mix-Lock: аспект оригинала и прозрачность 80%.** В предыдущих итерациях lock-иконки
+- **Mix-Lock: аспект оригинала и прозрачность 40% (opacity 60%).** В предыдущих итерациях lock-иконки
   пересемплировались в square 128×128 с паддингом; для исключения любых искажений теперь
   используются нативные tight-пиксели оригиналов TENEBRA/APHELION: `icon_lock_closed.png = 84×91`
   (`aspect 0.9231`), `icon_lock_open.png = 91×111` (`aspect 0.8198`) — точное совпадение с исходником.
   В `BottomConsoleBar` блит выполняется `drawSpriteCentred` (`RectanglePlacement::centred`) в квадрат
-  `20×20` с прозрачностью **`0.80f`** (через `beginTransparencyLayer(0.8)`), поэтому обе иконки
+  `20×20` с прозрачностью **`0.60f`** (через `beginTransparencyLayer(0.6)`), поэтому обе иконки
   сохраняют исходные пропорции и выглядят мягче/прозрачнее.
 - **Мелкие иконки, качество Save/Gear и пропорции Undo/Redo.** `icon_undo/redo` — не-квадратный
   tight `128×94` (исходник `171×125`), draw bbox `26×19.09` → aspect `1.3617`/`1.3620` без сплющивания.
@@ -312,28 +312,19 @@
 ### `git diff --stat` (с пояснением по каждому файлу)
 
 ```text
- CHANGELOG.md                                       |   8 +-  — финальные уточнения 5B1: Mix-Lock original aspect + 80% opacity, RAW/ADAPT/LOCK +3%, Save/Gear 256 crisp; новые MD5/CPU
- assets/icon_gear.png                               | Bin 10335 -> 20154 bytes  — crisp-вектор Gear `1024 px (S=16) → 256×256`, контент 256×256, `aa_edge_ratio 0.101`
- assets/icon_lock_closed.png                        | Bin 10506 -> 4280 bytes  — нативный tight-кроп TENEBRA `84×91` (аспект 0.9231 = исходник, без ресемпла)
- assets/icon_lock_open.png                          | Bin 8353 -> 4772 bytes  — нативный tight-кроп TENEBRA `91×111` (аспект 0.8198 = исходник)
- assets/icon_mixlock.png                            | Bin 9767 -> 21183 bytes  — crisp-вектор fallback/мокап `1024 px → 256×256`
- assets/icon_save.png                               | Bin 2994 -> 4612 bytes  — crisp-вектор Save `1024 px (S=16) → 256×256`, контент 256×256, `aa_edge_ratio 0.093`
- assets/layout.json                                 |  10 +-  — `HARMONY` draw rect 51.5×86.5 (+3%), Mix-Lock 20×20, A/B 42, Undo/Redo 26×19.09
- docs/SPEC.md                                       |  19 +--  — As-Is `v0.5.0`: Mix-Lock native aspect + opacity 80%, HARMONY 51.5×86.5, Save/Gear 256, новые ассеты/MD5/CPU
- .../plots/ui_mockup_console_states_2x2_5a.png      | Bin 1731048 -> 1730984 bytes
- docs/iterations/iter_5b1/iter_5b1_report.md        | 127 +++++++++++----------  — отчёт 5B1 обновлён: Mix-Lock aspect/opacity, HARMONY +3%, Save/Gear 256, новый stdout/MD5/diffstat
- .../iter_5b1/plots/ui_5b1_about_960x720.png        | Bin 365365 -> 365204 bytes
- .../iter_5b1/plots/ui_5b1_active_960x720.png       | Bin 757590 -> 757469 bytes
- .../iter_5b1/plots/ui_5b1_idle_960x720.png         | Bin 750159 -> 749728 bytes
- .../iter_5b1/plots/ui_5b1_review_sheet.png         | Bin 1917311 -> 1915916 bytes
- .../iterations/iter_5b1/plots/ui_5b1_scale_150.png | Bin 1400682 -> 1400002 bytes
- docs/iterations/iter_5b1/plots/ui_5b1_scale_85.png | Bin 577669 -> 577274 bytes  — перерендер масштаба 85%
+ CHANGELOG.md                                       |   2 +-  — Mix-Lock opacity 0.60 (прозрачность 40%) + новые MD5/CPU
+ docs/SPEC.md                                       |   2 +-  — As-Is `v0.5.0`: Mix-Lock opacity 0.60 / прозрачность 40%, новые CPU/MD5
+ docs/iterations/iter_5b1/iter_5b1_report.md        |  75 +++++++++------------  — отчёт 5B1: Mix-Lock прозрачность 40%, новый stdout/CPU/MD5/diffstat
+ .../iter_5b1/plots/ui_5b1_about_960x720.png        | Bin 365204 -> 365174 bytes
+ .../iter_5b1/plots/ui_5b1_active_960x720.png       | Bin 757469 -> 757461 bytes
+ .../iter_5b1/plots/ui_5b1_idle_960x720.png         | Bin 749728 -> 749728 bytes
+ .../iter_5b1/plots/ui_5b1_review_sheet.png         | Bin 1915916 -> 1915699 bytes
+ .../iterations/iter_5b1/plots/ui_5b1_scale_150.png | Bin 1400002 -> 1400020 bytes
+ docs/iterations/iter_5b1/plots/ui_5b1_scale_85.png | Bin 577274 -> 577263 bytes  — перерендер масштаба 85%
  .../iterations/iter_5b1/plots/ui_5b1_snapshot.json |   2 +-
- .../iter_5b1/plots/validation_iter_5b1.json        | 111 +++++++++++-------
- src/scripts/calibrate_ui_5a.py                     |  32 ++++--  — lock native tight 84×91/91×111 из TENEBRA; HARMONY 51.5×86.5; Save/Gear/MixLock crisp 256; A/B 42 без тинта
- src/scripts/validate_iter_5b1.py                   |  27 ++++-  — проверки: lock native размер/аспект + opacity 0.80, HARMONY 51.5×86.5, Save/Gear crisp 256×256
- src/ui/sprite_mip_cache.cpp                        |  16 +++  — новый `drawSpriteCentred` (RectanglePlacement::centred + transparency layer opacity)
- src/ui/sprite_mip_cache.h                          |   2 +  — объявление `drawSpriteCentred`
- src/ui/vespera_console_ui.cpp                      |  22 ++--  — иконки через centred-блит; Mix-Lock `drawSpriteCentred(..., 0.80f)`; иконки/рычажки по layout
- 23 files changed, 225 insertions(+), 151 deletions(-)
+ .../iter_5b1/plots/validation_iter_5b1.json        |  54 +++++++--------
+ src/scripts/calibrate_ui_5a.py                     |   4 +-  — комментарии/примечание: Mix-Lock opacity 60% (transparency 40%)
+ src/scripts/validate_iter_5b1.py                   |   8 +--  — проверка Mix-Lock opacity 0.60 (прозрачность 40%)
+ src/ui/vespera_console_ui.cpp                      |   2 +-  — Mix-Lock `drawSpriteCentred(..., 0.60f)` — прозрачность 40%
+ 14 files changed, 70 insertions(+), 79 deletions(-)
 ```

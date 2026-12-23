@@ -2,7 +2,7 @@
   "iteration": "5B1",
   "version": "0.5.0",
   "validator": "src/scripts/validate_iter_5b1.py",
-  "elapsed_s": 8.6,
+  "elapsed_s": 8.51,
   "summary": {
     "passed": 20,
     "failed": 0,
@@ -243,7 +243,7 @@
             "source_aspect": 0.8198
           }
         },
-        "mix_lock_opacity": 0.8
+        "mix_lock_opacity": 0.6
       }
     },
     "no_duplicate_baked_text_audit": {
@@ -290,30 +290,30 @@
               720
             ],
             "bytes": 749728,
-            "mean": 45.536,
-            "std": 28.94
+            "mean": 45.527,
+            "std": 28.909
           },
           "active": {
             "size": [
               960,
               720
             ],
-            "bytes": 757469,
-            "mean": 47.58,
-            "std": 32.757
+            "bytes": 757461,
+            "mean": 47.566,
+            "std": 32.715
           },
           "about": {
             "size": [
               960,
               720
             ],
-            "bytes": 365204,
-            "mean": 21.358,
-            "std": 20.331
+            "bytes": 365174,
+            "mean": 21.353,
+            "std": 20.322
           }
         },
-        "idle_vs_active_mean_abs_diff": 0.01468837183800719,
-        "active_vs_about_mean_abs_diff": 0.1179423660300492,
+        "idle_vs_active_mean_abs_diff": 0.0146604786977264,
+        "active_vs_about_mean_abs_diff": 0.1179093023802067,
         "meter_inL_idle_mean": 32.3,
         "meter_inL_active_mean": 82.24,
         "about_corner_mean": 26.84,
@@ -482,15 +482,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0142919679,
-        "rtf_96k": 0.027043051,
+        "rtf_48k": 0.0141651502,
+        "rtf_96k": 0.026710536,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.0027569705,
-        "strings_stage_rtf_48k": 0.0034373755,
-        "ml_brain_rtf_48k": 0.001764713,
-        "chamber_stage_rtf_48k": 0.002314217,
-        "aether_stage_rtf_48k": 0.003090173,
+        "warmth_stage1_rtf_48k": 0.002867504,
+        "strings_stage_rtf_48k": 0.0034187045,
+        "ml_brain_rtf_48k": 0.0018040525,
+        "chamber_stage_rtf_48k": 0.002347003,
+        "aether_stage_rtf_48k": 0.0031291545,
         "stage_cpu_ok": true,
         "pass": true,
         "thresholds": {
@@ -510,12 +510,12 @@
         "wake_transitions": 1,
         "waited_blocks_to_sleep": 595,
         "waited_seconds_to_sleep": 6.34666667,
-        "active_seconds": 0.027274403,
-        "sleep_seconds_per_run": 0.00013773928,
-        "speedup": 198.014706,
+        "active_seconds": 0.026798537,
+        "sleep_seconds_per_run": 0.00013702319,
+        "speedup": 195.576654,
         "woke": true,
         "zero_sample_wake": true,
-        "denormal_tail_cpu_ratio": 1.024246,
+        "denormal_tail_cpu_ratio": 1.01018987,
         "denormal_tail_ok": true,
         "locked_sleeping": false,
         "locked_sleep_transitions": 0,
@@ -606,7 +606,7 @@
       "detail": {
         "version_0p5_0": true,
         "vst3_bytes": 8966634,
-        "vst3_md5": "74739534246a64170965dfc74180d713",
+        "vst3_md5": "8d4646ba73126f448f80c2ad0d07a8a5",
         "standalone_bytes": 10170968,
         "dll_count": 17,
         "bad_mingw_dlls": [],
@@ -619,7 +619,7 @@
         "debug_sections": [],
         "splash_off": true,
         "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
-        "dest_md5": "74739534246a64170965dfc74180d713",
+        "dest_md5": "8d4646ba73126f448f80c2ad0d07a8a5",
         "md5_match": true,
         "per_user_duplicate_exists": false
       }
@@ -634,8 +634,8 @@
           1920,
           1440
         ],
-        "bytes": 1915916,
-        "std": 29.143
+        "bytes": 1915699,
+        "std": 29.064
       }
     }
   }
