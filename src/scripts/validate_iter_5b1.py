@@ -160,20 +160,53 @@ def main() -> int:
         knobs = layout["controls"]["main_knobs"]
         if any(abs(float(k.get("sprite_diameter_canvas", 0)) - 56.0) > 0.01 for k in knobs):
             issues.append("main knobs diameter != 56")
-        if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 42.0) > 0.01:
-            issues.append("A/B draw size != 42")
+        if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 44.0) > 0.01:
+            issues.append("A/B draw size != 44")
         harmony_rect = layout["controls"]["harmony"]["draw_rect_canvas"]
         if abs(harmony_rect[2] - 46.0) > 0.01 or abs(harmony_rect[3] - 78.0) > 0.01:
             issues.append(f"harmony draw rect {harmony_rect}")
-        if abs(ml["bbox"][2] - 28.0) > 0.01 or abs(ml["bbox"][3] - 28.0) > 0.01:
+        if abs(ml["bbox"][2] - 20.0) > 0.01 or abs(ml["bbox"][3] - 20.0) > 0.01:
             issues.append(f"mix_lock bbox {ml['bbox']}")
-        expected_bbox = {"save": (21, 21), "undo": (26, 19), "redo": (26, 19), "gear": (26, 26)}
+        if not (ml["bbox"][2] < icons["save"]["bbox"][2]):
+            issues.append("mix_lock must be slightly smaller than Save")
+        expected_bbox = {"save": (21, 21), "undo": (26, 19.09), "redo": (26, 19.09), "gear": (26, 26)}
         for k, (ew, eh) in expected_bbox.items():
             bw, bh = icons[k]["bbox"][2], icons[k]["bbox"][3]
-            if abs(bw - ew) > 0.01 or abs(bh - eh) > 0.01:
+            if abs(bw - ew) > 0.02 or abs(bh - eh) > 0.02:
                 issues.append(f"{k} bbox {bw}x{bh} != {ew}x{eh}")
         if "tenebrae" not in icons["undo"].get("source", "").lower():
             issues.append("undo not sourced from TENEBRA")
+        # Undo/Redo original aspect (171x125 TENEBRA glyphs), no squish.
+        aspect_checks = {}
+        for k in ("undo", "redo"):
+            im = Image.open(ASSETS / f"icon_{k}.png")
+            asset_aspect = im.size[0] / im.size[1]
+            bbox = icons[k]["bbox"]
+            bbox_aspect = bbox[2] / bbox[3]
+            src_aspect = 171.0 / 125.0
+            aspect_checks[k] = {"asset_size": list(im.size), "asset_aspect": round(asset_aspect, 4),
+                                "bbox_aspect": round(bbox_aspect, 4), "source_aspect": round(src_aspect, 4)}
+            if abs(asset_aspect / src_aspect - 1.0) > 0.015:
+                issues.append(f"{k} asset aspect distortion")
+            if abs(bbox_aspect / asset_aspect - 1.0) > 0.005:
+                issues.append(f"{k} draw bbox aspect mismatch")
+        # Baked capsule frame must remain in console_plate.jpg (only runtime frames removed).
+        cp = Image.open(ASSETS / "console_plate.jpg").convert("L").resize((960, 720), Image.LANCZOS)
+        cpa = np.asarray(cp, dtype=np.float32)
+        frame_top = float(cpa[47, 320:640].mean())
+        frame_bottom = float(cpa[81, 320:640].mean())
+        if frame_top < 115.0 or frame_bottom < 105.0:
+            issues.append(f"baked capsule frame missing ({frame_top:.1f}/{frame_bottom:.1f})")
+        if layout["background"].get("capsule_frame_removed"):
+            issues.append("capsule_frame_removed should be absent")
+        # A/B switch warmer/yellower brass tint check.
+        sw = np.asarray(Image.open(ASSETS / "switch_ab_2pos.png").convert("RGBA"), dtype=np.float32)
+        sw_rgb = sw[..., :3][sw[..., 3] > 128]
+        sw_mean = sw_rgb.mean(axis=0)
+        sw_rg = float(sw_mean[0] / max(sw_mean[1], 1e-6))
+        sw_gb = float(sw_mean[1] / max(sw_mean[2], 1e-6))
+        if not (sw_rg >= 1.15 and sw_gb >= 1.35):
+            issues.append(f"A/B tint not yellow-brass enough ({sw_rg:.2f}/{sw_gb:.2f})")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -207,6 +240,10 @@ def main() -> int:
             "save_center": sc, "arrow_directions": [cap["left_arrow_direction"], cap["right_arrow_direction"]],
             "jack_knob_diameter": bottom["mix"]["knob_diameter_canvas"],
             "jack_socket_diameter": bottom["mix"]["socket_diameter"],
+            "undo_redo_aspect": aspect_checks,
+            "baked_capsule_frame_luma": {"y47": round(frame_top, 2), "y81": round(frame_bottom, 2)},
+            "ab_switch_tint": {"mean_rgb": [round(float(x), 2) for x in sw_mean],
+                               "r_over_g": round(sw_rg, 3), "g_over_b": round(sw_gb, 3)},
         })
     except Exception as exc:
         gate("layout_roi_fixed", False, {"error": str(exc)})

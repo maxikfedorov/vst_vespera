@@ -2,7 +2,7 @@
   "iteration": "5B1",
   "version": "0.5.0",
   "validator": "src/scripts/validate_iter_5b1.py",
-  "elapsed_s": 8.97,
+  "elapsed_s": 9.21,
   "summary": {
     "passed": 20,
     "failed": 0,
@@ -37,9 +37,9 @@
       "status": "PASS",
       "pass": true,
       "detail": {
-        "total_bytes": 2186786,
+        "total_bytes": 2185633,
         "budget_bytes": 6291456,
-        "total_mib": 2.0855,
+        "total_mib": 2.0844,
         "file_count": 26
       }
     },
@@ -146,7 +146,40 @@
           "right"
         ],
         "jack_knob_diameter": 44.0,
-        "jack_socket_diameter": 53.0
+        "jack_socket_diameter": 53.0,
+        "undo_redo_aspect": {
+          "undo": {
+            "asset_size": [
+              128,
+              94
+            ],
+            "asset_aspect": 1.3617,
+            "bbox_aspect": 1.362,
+            "source_aspect": 1.368
+          },
+          "redo": {
+            "asset_size": [
+              128,
+              94
+            ],
+            "asset_aspect": 1.3617,
+            "bbox_aspect": 1.362,
+            "source_aspect": 1.368
+          }
+        },
+        "baked_capsule_frame_luma": {
+          "y47": 161.75,
+          "y81": 142.68
+        },
+        "ab_switch_tint": {
+          "mean_rgb": [
+            104.48,
+            86.49,
+            61.42
+          ],
+          "r_over_g": 1.208,
+          "g_over_b": 1.408
+        }
       }
     },
     "no_duplicate_baked_text_audit": {
@@ -192,35 +225,35 @@
               960,
               720
             ],
-            "bytes": 742029,
-            "mean": 45.714,
-            "std": 28.741
+            "bytes": 750038,
+            "mean": 45.512,
+            "std": 28.885
           },
           "active": {
             "size": [
               960,
               720
             ],
-            "bytes": 750126,
-            "mean": 47.769,
-            "std": 32.65
+            "bytes": 757896,
+            "mean": 47.556,
+            "std": 32.724
           },
           "about": {
             "size": [
               960,
               720
             ],
-            "bytes": 360288,
-            "mean": 21.431,
-            "std": 20.289
+            "bytes": 365593,
+            "mean": 21.349,
+            "std": 20.321
           }
         },
-        "idle_vs_active_mean_abs_diff": 0.01478781431561548,
-        "active_vs_about_mean_abs_diff": 0.1184046954448403,
+        "idle_vs_active_mean_abs_diff": 0.01471639357911103,
+        "active_vs_about_mean_abs_diff": 0.1178904037327879,
         "meter_inL_idle_mean": 32.3,
         "meter_inL_active_mean": 82.24,
-        "about_corner_mean": 26.83,
-        "idle_corner_mean": 71.33,
+        "about_corner_mean": 26.84,
+        "idle_corner_mean": 71.35,
         "sprite_decoded_count": 19,
         "status_utf8": "VESPERA v0.5.0 · 48 APVTS · Stereo"
       }
@@ -385,15 +418,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0149369163,
-        "rtf_96k": 0.028309365,
+        "rtf_48k": 0.0146594073,
+        "rtf_96k": 0.027740079,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.0027754065,
-        "strings_stage_rtf_48k": 0.003477758,
-        "ml_brain_rtf_48k": 0.0018560545,
-        "chamber_stage_rtf_48k": 0.002336605,
-        "aether_stage_rtf_48k": 0.003081657,
+        "warmth_stage1_rtf_48k": 0.002778003,
+        "strings_stage_rtf_48k": 0.0034750035,
+        "ml_brain_rtf_48k": 0.001814802,
+        "chamber_stage_rtf_48k": 0.0023315025,
+        "aether_stage_rtf_48k": 0.0032968535,
         "stage_cpu_ok": true,
         "pass": true,
         "thresholds": {
@@ -413,12 +446,12 @@
         "wake_transitions": 1,
         "waited_blocks_to_sleep": 595,
         "waited_seconds_to_sleep": 6.34666667,
-        "active_seconds": 0.029856068,
-        "sleep_seconds_per_run": 0.00013951832,
-        "speedup": 213.99389,
+        "active_seconds": 0.029716596,
+        "sleep_seconds_per_run": 0.000138732485,
+        "speedup": 214.200704,
         "woke": true,
         "zero_sample_wake": true,
-        "denormal_tail_cpu_ratio": 0.984005221,
+        "denormal_tail_cpu_ratio": 1.03167078,
         "denormal_tail_ok": true,
         "locked_sleeping": false,
         "locked_sleep_transitions": 0,
@@ -508,9 +541,9 @@
       "pass": true,
       "detail": {
         "version_0p5_0": true,
-        "vst3_bytes": 8964074,
-        "vst3_md5": "d99bd1e669a67e0907a1957d9b1a620f",
-        "standalone_bytes": 10168920,
+        "vst3_bytes": 8962538,
+        "vst3_md5": "db973d48883c4ba386ed69135e086721",
+        "standalone_bytes": 10167896,
         "dll_count": 17,
         "bad_mingw_dlls": [],
         "standalone_bad_mingw_dlls": [],
@@ -522,7 +555,7 @@
         "debug_sections": [],
         "splash_off": true,
         "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
-        "dest_md5": "d99bd1e669a67e0907a1957d9b1a620f",
+        "dest_md5": "db973d48883c4ba386ed69135e086721",
         "md5_match": true,
         "per_user_duplicate_exists": false
       }
@@ -537,8 +570,8 @@
           1920,
           1440
         ],
-        "bytes": 1901952,
-        "std": 29.212
+        "bytes": 1916470,
+        "std": 29.051
       }
     }
   }

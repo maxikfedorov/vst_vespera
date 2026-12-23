@@ -412,10 +412,10 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
          "bbox": icon_bbox(save["center"], 21.0, 21.0), "click_zone": [650, 46, 36, 36],
          "zone": "top_center_right_of_capsule", "source": "reference_roi_diff"},
         {"id": "undo", "label": "Undo", "center": undo["center"],
-         "bbox": icon_bbox(undo["center"], 26.0, 19.0), "click_zone": [74, 90, 36, 32],
+         "bbox": icon_bbox(undo["center"], 26.0, 19.09), "click_zone": [74, 90, 36, 32],
          "zone": "left_column_under_FEDOROV", "source": "tenebrae_icon_recolored_brass"},
         {"id": "redo", "label": "Redo", "center": redo["center"],
-         "bbox": icon_bbox(redo["center"], 26.0, 19.0), "click_zone": [110, 90, 36, 32],
+         "bbox": icon_bbox(redo["center"], 26.0, 19.09), "click_zone": [110, 90, 36, 32],
          "zone": "left_column_under_FEDOROV", "source": "tenebrae_icon_recolored_brass"},
         {"id": "gear", "label": "Gear", "center": gear["center"],
          "bbox": icon_bbox(gear["center"], 26.0, 26.0), "click_zone": [830, 44, 42, 40],
@@ -448,7 +448,7 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
             "socket_radius": 15.0,
             "socket_rect": ab_box["bbox"],
             "socket_diameter": 30.0,
-            "draw_size_canvas": 42.0,
+            "draw_size_canvas": 44.0,
             "labels": ["A", "B"],
             "baked_letters": {"A": [81, 130, 8, 9], "B": [129, 130, 8, 9]},
             "zone": "left_column_between_baked_A_and_B",
@@ -456,8 +456,9 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
             "source": "reference_roi_diff",
         },
         "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, "
-                "26x19), A/B between baked A and B (draw 42 px), Save right of capsule (21 px), "
-                "Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (28 px). No global icon row.",
+                "26x19.09 aspect-locked), A/B between baked A and B (draw 44 px, brass-tinted), "
+                "Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left "
+                "MIX jack (20 px, slightly smaller than Save). No global icon row.",
     }
 
 
@@ -619,8 +620,8 @@ def extract_bottom(clean: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
         "mix_lock": {
             "id": "mix_lock", "label": "Mix-Lock",
             "center": ml["center"],
-            "bbox": [round(ml["center"][0] - 14.0, 2), round(ml["center"][1] - 14.0, 2), 28.0, 28.0],
-            "click_zone": [round(ml["center"][0] - 18.0, 2), round(ml["center"][1] - 18.0, 2), 36.0, 36.0],
+            "bbox": [round(ml["center"][0] - 10.0, 2), round(ml["center"][1] - 10.0, 2), 20.0, 20.0],
+            "click_zone": [round(ml["center"][0] - 16.0, 2), round(ml["center"][1] - 16.0, 2), 32.0, 32.0],
             "asset": "assets/icon_mixlock.png",
             "asset_closed": "assets/icon_lock_closed.png",
             "asset_open": "assets/icon_lock_open.png",
@@ -805,30 +806,10 @@ def generate_pedal_assets(v1: np.ndarray, g4: np.ndarray) -> dict[str, Any]:
     }
 
 
-def erase_baked_capsule(img: Image.Image) -> Image.Image:
-    """Remove the baked preset-capsule bezel from console_plate.jpg (5B1 polish:
-    the preset selector is rendered as plain name + arrows, no frames/fills)."""
-    arr = np.asarray(img.convert("RGB"), dtype=np.float32)
-    h, w = arr.shape[:2]
-    sx, sy = w / 960.0, h / 720.0
-    x0, x1 = int(round(312 * sx)), int(round(649 * sx))
-    y0, y1 = int(round(39 * sy)), int(round(90 * sy))
-    left = np.mean(arr[y0:y1, max(0, x0 - 12):x0 - 2], axis=1, keepdims=True)
-    right = np.mean(arr[y0:y1, x1 + 2:min(w, x1 + 12)], axis=1, keepdims=True)
-    t = np.linspace(0.0, 1.0, x1 - x0, dtype=np.float32)[None, :, None]
-    fill = left * (1.0 - t) + right * t
-    yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]
-    dist = np.minimum(np.minimum(xx, x1 - x0 - 1 - xx), np.minimum(yy, y1 - y0 - 1 - yy))
-    m = np.clip(dist.astype(np.float32) / 4.0, 0.0, 1.0)[..., None]
-    arr[y0:y1, x0:x1] = arr[y0:y1, x0:x1] * (1.0 - m) + fill * m
-    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
-
-
 def generate_console_plate(hall_blend: float = 0.0) -> dict[str, Any]:
     clean_path = PEDAL / "console_plate_clean.jpeg"
     bg_path = PEDAL / "background_v1.jpeg"
     clean_img = Image.open(clean_path).convert("RGB").resize((1440, 1080), Image.LANCZOS)
-    clean_img = erase_baked_capsule(clean_img)
     clean = np.asarray(clean_img, dtype=np.float32)
     if hall_blend > 0.0:
         bg = np.asarray(Image.open(bg_path).convert("RGB").resize((1440, 1080), Image.LANCZOS),
@@ -838,7 +819,6 @@ def generate_console_plate(hall_blend: float = 0.0) -> dict[str, Any]:
     out.save(ASSETS / "console_plate.jpg", format="JPEG", quality=88, optimize=True, subsampling=1)
     return {"asset": "assets/console_plate.jpg", "size": [1440, 1080],
             "hall_blend": round(float(hall_blend), 3),
-            "capsule_frame_removed": True,
             "bytes": (ASSETS / "console_plate.jpg").stat().st_size,
             "real_format": pil_format(ASSETS / "console_plate.jpg")}
 
@@ -888,8 +868,11 @@ def recenter_rgba_sprite(img: Image.Image, thr: float = 32.0) -> Image.Image:
 
 
 def tight_icon_rgba(img: Image.Image, out_size: int = 128,
-                    recolor: tuple[int, int, int] | None = None) -> Image.Image:
-    """Crop to alpha bbox, preserve aspect, fit into out_size square."""
+                    recolor: tuple[int, int, int] | None = None,
+                    square: bool = False) -> Image.Image:
+    """Crop to alpha bbox, preserve aspect, fit into out_size.
+    square=False keeps the tight content aspect (undo/redo); square=True
+    centers inside a transparent square canvas (locks/save/gear)."""
     im = img.convert("RGBA")
     arr = np.asarray(im, dtype=np.float32)
     a = arr[..., 3]
@@ -908,18 +891,26 @@ def tight_icon_rgba(img: Image.Image, out_size: int = 128,
         target = np.array(recolor, dtype=np.float32)[None, None, :]
         ra[..., :3] = np.clip(target * (lum / mean_l)[..., None], 0.0, 255.0)
         res = Image.fromarray(np.clip(ra, 0, 255).astype(np.uint8))
+    if not square:
+        return res
     canvas = Image.new("RGBA", (out_size, out_size), (0, 0, 0, 0))
     canvas.paste(res, ((out_size - nw) // 2, (out_size - nh) // 2), res)
     return canvas
 
 
-def tint_brass_asset(img: Image.Image, amount: float = 0.30) -> Image.Image:
-    """Blend RGB toward antique brass while preserving luminance shading."""
+def tint_brass_asset(img: Image.Image, amount: float = 0.30,
+                     target_hex: str | None = None, lifted: bool = False) -> Image.Image:
+    """Blend RGB toward a brass target while preserving luminance shading.
+    lifted=True uses a raised-floor luminance ramp for brighter brass alloys."""
     arr = np.asarray(img.convert("RGBA"), dtype=np.float32)
     lum = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
-    brass = np.array(hex_rgb(PALETTE["antique_brass"]), dtype=np.float32)
-    brass_l = float(0.2126 * brass[0] + 0.7152 * brass[1] + 0.0722 * brass[2])
-    target = np.clip(brass[None, None, :] * (lum / brass_l)[..., None], 0.0, 255.0)
+    brass = np.array(hex_rgb(target_hex or PALETTE["antique_brass"]), dtype=np.float32)
+    if lifted:
+        scale = 0.55 + 0.45 * (lum / 255.0)
+    else:
+        brass_l = float(0.2126 * brass[0] + 0.7152 * brass[1] + 0.0722 * brass[2])
+        scale = lum / brass_l
+    target = np.clip(brass[None, None, :] * scale[..., None], 0.0, 255.0)
     out = arr.copy()
     out[..., :3] = arr[..., :3] * (1.0 - amount) + target * amount
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
@@ -994,6 +985,7 @@ def generate_sprites() -> dict[str, Any]:
         x0 = int(round(i * w / 2.0))
         x1 = int(round((i + 1) * w / 2.0))
         fr = im.crop((x0, 0, x1, h)).resize((fw, fh), Image.LANCZOS)
+        fr = tint_brass_asset(fr, 0.40, PALETTE["honey_amber"], lifted=True)
         fa = np.asarray(fr, dtype=np.float32)[..., 3]
         fa[fa < 8] = 0
         fr.putalpha(Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="L"))
@@ -1024,12 +1016,12 @@ def generate_sprites() -> dict[str, Any]:
     sibling_redo = ROOT.parent / "vst_tenebrae" / "assets" / "icon_redo.png"
     undo_src = Image.open(sibling_undo if sibling_undo.exists() else ASSETS / "icon_undo.png")
     redo_src = Image.open(sibling_redo if sibling_redo.exists() else ASSETS / "icon_redo.png")
-    tight_icon_rgba(undo_src, 128, brass).save(ASSETS / "icon_undo.png", optimize=True)
-    tight_icon_rgba(redo_src, 128, brass).save(ASSETS / "icon_redo.png", optimize=True)
+    tight_icon_rgba(undo_src, 128, brass, square=False).save(ASSETS / "icon_undo.png", optimize=True)
+    tight_icon_rgba(redo_src, 128, brass, square=False).save(ASSETS / "icon_redo.png", optimize=True)
     for name in ("icon_save.png", "icon_gear.png", "icon_mixlock.png"):
-        tight_icon_rgba(Image.open(ASSETS / name), 128).save(ASSETS / name, optimize=True)
+        tight_icon_rgba(Image.open(ASSETS / name), 128, square=True).save(ASSETS / name, optimize=True)
     for name in ("icon_lock_closed.png", "icon_lock_open.png"):
-        tight_icon_rgba(Image.open(ASSETS / name), 128).save(ASSETS / name, optimize=True)
+        tight_icon_rgba(Image.open(ASSETS / name), 128, square=True).save(ASSETS / name, optimize=True)
 
     info["icons"] = {
         "undo": "assets/icon_undo.png", "redo": "assets/icon_redo.png",

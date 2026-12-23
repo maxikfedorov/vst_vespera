@@ -47,8 +47,7 @@
       1080
     ],
     "hall_blend": 0.0,
-    "capsule_frame_removed": true,
-    "bytes": 104537,
+    "bytes": 108819,
     "real_format": "JPEG",
     "clean_source": "user/pedal/console_plate_clean.jpeg",
     "hall_source": "user/pedal/background_v1.jpeg",
@@ -3512,9 +3511,9 @@
         ],
         "bbox": [
           78.0,
-          96.5,
+          96.45,
           26.0,
-          19.0
+          19.09
         ],
         "click_zone": [
           74,
@@ -3534,9 +3533,9 @@
         ],
         "bbox": [
           113.0,
-          96.0,
+          95.95,
           26.0,
-          19.0
+          19.09
         ],
         "click_zone": [
           110,
@@ -3583,7 +3582,7 @@
         22
       ],
       "socket_diameter": 30.0,
-      "draw_size_canvas": 42.0,
+      "draw_size_canvas": 44.0,
       "labels": [
         "A",
         "B"
@@ -3606,7 +3605,7 @@
       "sprite": "assets/switch_ab_2pos.png",
       "source": "reference_roi_diff"
     },
-    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19), A/B between baked A and B (draw 42 px), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (28 px). No global icon row."
+    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 44 px, brass-tinted), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, slightly smaller than Save). No global icon row."
   },
   "meters": {
     "in": {
@@ -3842,16 +3841,16 @@
         661.0
       ],
       "bbox": [
-        133.5,
-        647.0,
-        28.0,
-        28.0
+        137.5,
+        651.0,
+        20.0,
+        20.0
       ],
       "click_zone": [
-        129.5,
-        643.0,
-        36.0,
-        36.0
+        131.5,
+        645.0,
+        32.0,
+        32.0
       ],
       "asset": "assets/icon_mixlock.png",
       "asset_closed": "assets/icon_lock_closed.png",
