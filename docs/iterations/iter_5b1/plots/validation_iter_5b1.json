@@ -2,7 +2,7 @@
   "iteration": "5B1",
   "version": "0.5.0",
   "validator": "src/scripts/validate_iter_5b1.py",
-  "elapsed_s": 8.87,
+  "elapsed_s": 8.97,
   "summary": {
     "passed": 20,
     "failed": 0,
@@ -37,9 +37,9 @@
       "status": "PASS",
       "pass": true,
       "detail": {
-        "total_bytes": 2147026,
+        "total_bytes": 2186786,
         "budget_bytes": 6291456,
-        "total_mib": 2.0476,
+        "total_mib": 2.0855,
         "file_count": 26
       }
     },
@@ -192,31 +192,31 @@
               960,
               720
             ],
-            "bytes": 746467,
-            "mean": 45.355,
-            "std": 28.888
+            "bytes": 742029,
+            "mean": 45.714,
+            "std": 28.741
           },
           "active": {
             "size": [
               960,
               720
             ],
-            "bytes": 753604,
-            "mean": 47.34,
-            "std": 32.62
+            "bytes": 750126,
+            "mean": 47.769,
+            "std": 32.65
           },
           "about": {
             "size": [
               960,
               720
             ],
-            "bytes": 362497,
-            "mean": 21.231,
-            "std": 20.319
+            "bytes": 360288,
+            "mean": 21.431,
+            "std": 20.289
           }
         },
-        "idle_vs_active_mean_abs_diff": 0.0142892497277427,
-        "active_vs_about_mean_abs_diff": 0.1173855074455813,
+        "idle_vs_active_mean_abs_diff": 0.01478781431561548,
+        "active_vs_about_mean_abs_diff": 0.1184046954448403,
         "meter_inL_idle_mean": 32.3,
         "meter_inL_active_mean": 82.24,
         "about_corner_mean": 26.83,
@@ -385,15 +385,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0149437029,
-        "rtf_96k": 0.027060156,
+        "rtf_48k": 0.0149369163,
+        "rtf_96k": 0.028309365,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.0027811005,
-        "strings_stage_rtf_48k": 0.0034726505,
-        "ml_brain_rtf_48k": 0.0018357,
-        "chamber_stage_rtf_48k": 0.0023525505,
-        "aether_stage_rtf_48k": 0.003165251,
+        "warmth_stage1_rtf_48k": 0.0027754065,
+        "strings_stage_rtf_48k": 0.003477758,
+        "ml_brain_rtf_48k": 0.0018560545,
+        "chamber_stage_rtf_48k": 0.002336605,
+        "aether_stage_rtf_48k": 0.003081657,
         "stage_cpu_ok": true,
         "pass": true,
         "thresholds": {
@@ -413,12 +413,12 @@
         "wake_transitions": 1,
         "waited_blocks_to_sleep": 595,
         "waited_seconds_to_sleep": 6.34666667,
-        "active_seconds": 0.027202806,
-        "sleep_seconds_per_run": 0.000149145035,
-        "speedup": 182.39163,
+        "active_seconds": 0.029856068,
+        "sleep_seconds_per_run": 0.00013951832,
+        "speedup": 213.99389,
         "woke": true,
         "zero_sample_wake": true,
-        "denormal_tail_cpu_ratio": 1.03681454,
+        "denormal_tail_cpu_ratio": 0.984005221,
         "denormal_tail_ok": true,
         "locked_sleeping": false,
         "locked_sleep_transitions": 0,
@@ -508,9 +508,9 @@
       "pass": true,
       "detail": {
         "version_0p5_0": true,
-        "vst3_bytes": 8924138,
-        "vst3_md5": "f7d23a264d57e8449b95989eac0519fa",
-        "standalone_bytes": 10128984,
+        "vst3_bytes": 8964074,
+        "vst3_md5": "d99bd1e669a67e0907a1957d9b1a620f",
+        "standalone_bytes": 10168920,
         "dll_count": 17,
         "bad_mingw_dlls": [],
         "standalone_bad_mingw_dlls": [],
@@ -522,7 +522,7 @@
         "debug_sections": [],
         "splash_off": true,
         "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
-        "dest_md5": "f7d23a264d57e8449b95989eac0519fa",
+        "dest_md5": "d99bd1e669a67e0907a1957d9b1a620f",
         "md5_match": true,
         "per_user_duplicate_exists": false
       }
@@ -537,8 +537,8 @@
           1920,
           1440
         ],
-        "bytes": 1903293,
-        "std": 28.77
+        "bytes": 1901952,
+        "std": 29.212
       }
     }
   }

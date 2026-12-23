@@ -34,7 +34,7 @@
 - `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `audit_iter_0.py`,
   `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..`validate_iter_5b1.py`,
   `calibrate_ui_5a.py`, прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`, `render_max_audition_2a2.py`.
-- `assets/` (26 файлов, `2 147 026 B` = `2.0476 MiB` при бюджете `6.0 MiB`): 4 TTF, `console_plate.jpg`,
+- `assets/` (26 файлов, `2 186 786 B` = `2.0855 MiB` при бюджете `6.0 MiB`): 4 TTF, `console_plate.jpg`,
   5 плит `pedal_plate_{1_v1,2_glow,3_glow_v2,4_glow_v3,5_glow_v4}.jpg`, `pedal_alpha_mask.png`,
   `knob_pedal.png`, `knob_console_brass.png`, `toggle_harmony_3pos.png`, `switch_ab_2pos.png`,
   `fs_button.png`, `icon_{undo,redo,save,gear,mixlock,lock_closed,lock_open}.png`, `layout.json`,
@@ -57,7 +57,7 @@
 - Windows Release (`build_win/`, gitignored, MinGW-w64 posix): `Vespera_VST3`, `Vespera_Standalone` (`v0.5.0`);
   `-static`, `strip --strip-unneeded`, `VST3_AUTO_MANIFEST FALSE`, `JUCE_DISPLAY_SPLASH_SCREEN=0`,
   `JUCE_MODAL_LOOPS_PERMITTED` отсутствует.
-- Windows VST3 `v0.5.0` (`8 924 138 B`, MD5 `f7d23a264d57e8449b95989eac0519fa`): `0` MinGW DLL,
+- Windows VST3 `v0.5.0` (`8 964 074 B`, MD5 `d99bd1e669a67e0907a1957d9b1a620f`): `0` MinGW DLL,
   3 экспорта (`ExitDll`, `GetPluginFactory`, `InitDll`), без debug/symtab; системный деплой
   `C:\Program Files\Common Files\VST3\Vespera.vst3`, MD5 совпадает, per-user дубль отсутствует.
 - `VesperaAssets`: BinaryData вшивает `assets/*.ttf`, `*.png`, `*.jpg`, `*.json`.
@@ -89,25 +89,29 @@
 
 - Окно фиксированное `960×720` (`setConstrainer(nullptr); setResizable(false,false)`), масштабы
   `85/100/115/130/150%` только через `setSize` (`816×612` .. `1440×1080`), без `setTransform`.
-- `ConsoleBackground`: `console_plate.jpg` (`hall_blend=0.0`), матовый графит; запечённые `FEDOROV`,
-  `A`, `B`, `IN`, `OUT`, деления `+6..-48`, `MIX`, `OUT`, `ADVANCED` и подписи педали не перерисовываются.
-- ROI-фикс `layout.json`: `Undo/Redo` в левой колонке под `FEDOROV` (`91.0,106.0` / `126.0,105.5`),
-  `A/B` между запечёнными `A` и `B` (`108.5,135.5`), `Save` справа от капсулы (`667.0,64.5`),
-  `Settings Gear` в правом верхнем углу (`850.5,64.0`), `Mix-Lock` справа от `MIX` (`147.5,661.0`);
-  стрелки капсулы `◀` влево / `▶` вправо.
+- `ConsoleBackground`: `console_plate.jpg` (`hall_blend=0.0`, запечённая рамка капсулы пресета удалена
+  инпейнтингом, `capsule_frame_removed=true`), матовый графит; запечённые `FEDOROV`, `A`, `B`, `IN`,
+  `OUT`, деления `+6..-48`, `MIX`, `OUT`, `ADVANCED` и подписи педали не перерисовываются.
+- ROI-фикс и polish `layout.json`: `Undo/Redo` в левой колонке под `FEDOROV` (`91.0,106.0` / `126.0,105.5`,
+  глифы TENEBRA/APHELION, перекрашены в antique brass, bbox `26×19`), `A/B` между запечёнными `A` и `B`
+  (`108.5,135.5`, `draw_size_canvas=42`), `Save` справа от капсулы (`667.0,64.5`, `21×21`),
+  `Settings Gear` справа вверху (`850.5,64.0`, `26×26`), `Mix-Lock` справа от `MIX` (`147.5,661.0`,
+  bbox `28×28`); стрелки капсулы `◀` влево / `▶` вправо; 6 ручек педали `d=56`; `HARMONY` draw rect
+  `46×78` с латунным оттенком ассета.
 - `PedalFaceplate`: плавный 5-ступенчатый кроссфейд плит `v1 → glow → glow_v2 → glow_v3 → glow_v4`
   по сглаженной энергии аудио и `CHAMBER/STRINGS/AETHER`; при `Reactive Artwork = off` — статичный `v1`;
   процедурные струны/полигоны эф не рисуются (используются плиты с золотыми струнами).
-- `PedalControls`: 6 ручек (`knob_pedal.png`, `-135°..+135°`, double-click default, Shift/Ctrl fine,
-  `KnobReadoutOverlay`), `HARMONY` 3-кадровый атлас, `VOICING` по углам
+- `PedalControls`: 6 ручек (`knob_pedal.png`, `d=56`, `-135°..+135°`, double-click default, Shift/Ctrl fine,
+  `KnobReadoutOverlay`), `HARMONY` 3-кадровый атлас `46×78` (латунный оттенок), `VOICING` по углам
   `PIANO -38.559° / CELLO +2.930° / ORGAN +43.072°`, 2 футсвича `fs_button.png` (press `0.955`,
   `dy +1.1 px`, `0.84`), 2 процедурных LED (`CHAMBER` янтарь, `AETHER` шампань).
 - `LedSegmentMeter`: `IN/OUT` стерео, 52 сегмента на канал, `dB→y` по 6 делениям, attack 4 мс /
   decay 120 мс, peak-hold 1.2 с, градиент янтарь→шампань, unlit `#231E18`; питание от lock-free пиков.
-- `TopConsoleBar`: капсула пресета, `◀/▶`, имя + маркер `*`, `Save`, `Undo/Redo` (dimmed), `Gear`,
-  `A/B` (`switch_ab_2pos.png`), клик `FEDOROV` → `AboutOverlay`.
+- `TopConsoleBar`: селектор пресета без рамок/фонов/обводок — только имя (шрифт `14.5 px`, воздух до
+  стрелок/краёв) + маркер `*` и стрелки `◀/▶`; иконки `Save`, `Undo/Redo` (dimmed), `Gear`,
+  `A/B` (`switch_ab_2pos.png`, `42 px`), клик `FEDOROV` → `AboutOverlay`.
 - `BottomConsoleBar`: `MIX`/`OUT` латунные ручки d=44 в гнёздах d=53 без лишних колец/обводок,
-  `Mix-Lock` (closed/open), кликабельный язычок `ADVANCED` с тултипом/подсветкой (шторка не раскрывается).
+  `Mix-Lock` (closed/open, `28×28`), кликабельный язычок `ADVANCED` с тултипом/подсветкой (шторка не раскрывается).
 - `PresetManager`: `Init` + 14 заводских из `presets_5a.json` + `User` в `AppData/Vespera/Presets`;
   выпадающее меню, `A/B` слоты всех 48 параметров, `Undo/Redo` через `UndoManager`, `Mix-Lock`
   сохраняет `SYS_MIX` при смене пресетов.
@@ -127,18 +131,18 @@
 ## 6. Валидация `validate_iter_5b1.py` и результаты
 
 - `src/scripts/validate_iter_5b1.py` → `docs/iterations/iter_5b1/plots/validation_iter_5b1.json`:
-  **20 PASS / 0 FAIL**: `assets_le_6mib` (`2.0476 MiB`), `layout_roi_fixed` (ошибки ROI `0.0 px`),
+  **20 PASS / 0 FAIL**: `assets_le_6mib` (`2.0855 MiB`), `layout_roi_fixed` (ошибки ROI `0.0 px`, новые размеры),
   `no_duplicate_baked_text_audit`, `ui_snapshots_3_states_nonblank` (`idle/active/about`, diff
-  `0.0143 / 0.1174`, метры `32.3 → 82.2`), `ui_scale_85_150_fixed` (`816×612`/`1440×1080`,
+  `0.0148 / 0.1184`, метры `32.3 → 82.2`), `ui_scale_85_150_fixed` (`816×612`/`1440×1080`,
   `resizable=false`), `gui_idle_timer_stops_audit` (`idle_repaint_count=0`), `presets_15_user_ab_undo_redo_mixlock`,
   `utf8_source_audit_zero`, `dsp_isolation_no_juce`, `sse2_flags_no_avx2`, `no_modal_loops_in_vst3`,
   `dsp_rt_alloc_zero`, `dsp_null_test_bitexact`, `dsp_silence_sweep_lt_minus120`,
-  `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` (CPU `0.014944 @48k` / `0.027060 @96k`), `dsp_hibernation_ge_3x`,
+  `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` (CPU `0.014937 @48k` / `0.028309 @96k`), `dsp_hibernation_ge_3x`,
   `dsp_dead_control_48_of_48`, `registry_48_frozen`, `windows_vst3_v050_build_deploy`, `review_sheet_built`.
 - Регрессия `validate_iter_4b.py`: **19 PASS / 0 FAIL** (включая 3B 37/37, CPU `0.014462 @48k` /
   `0.027363 @96k`, Windows build/deploy, 9 audition WAV).
 - `docs/iterations/iter_5b1/plots/ui_5b1_review_sheet.png` (`1920×1440`): 2×2 `idle`, `active`, `about`
-  и 2× зумы верхних/нижних консольных контролов.
+  и 2× зумы верхних/нижних консольных контролов (перерендер после polish).
 
 ## 7. Текущая граница: что отсутствует в репозитории
 

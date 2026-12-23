@@ -47,7 +47,8 @@
       1080
     ],
     "hall_blend": 0.0,
-    "bytes": 108819,
+    "capsule_frame_removed": true,
+    "bytes": 104537,
     "real_format": "JPEG",
     "clean_source": "user/pedal/console_plate_clean.jpeg",
     "hall_source": "user/pedal/background_v1.jpeg",
@@ -3098,7 +3099,7 @@
         ],
         "radius_canvas": 26.5,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0,
           100
@@ -3123,7 +3124,7 @@
         ],
         "radius_canvas": 24.5,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0,
           100
@@ -3148,7 +3149,7 @@
         ],
         "radius_canvas": 24.5,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0,
           100
@@ -3173,7 +3174,7 @@
         ],
         "radius_canvas": 24.5,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0.5,
           12
@@ -3198,7 +3199,7 @@
         ],
         "radius_canvas": 24.75,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0,
           100
@@ -3223,7 +3224,7 @@
         ],
         "radius_canvas": 24.5,
         "sprite": "assets/knob_pedal.png",
-        "sprite_diameter_canvas": 48.0,
+        "sprite_diameter_canvas": 56.0,
         "value_range": [
           0,
           100
@@ -3257,10 +3258,10 @@
         "LOCK"
       ],
       "draw_rect_canvas": [
-        260.03,
-        328.31,
-        30,
-        54
+        252.03,
+        316.31,
+        46,
+        78
       ]
     },
     "voicing": {
@@ -3488,10 +3489,10 @@
           64.5
         ],
         "bbox": [
-          657,
-          55,
-          21,
-          20
+          656.5,
+          54.0,
+          21.0,
+          21.0
         ],
         "click_zone": [
           650,
@@ -3510,10 +3511,10 @@
           106.0
         ],
         "bbox": [
-          81,
-          96,
-          21,
-          21
+          78.0,
+          96.5,
+          26.0,
+          19.0
         ],
         "click_zone": [
           74,
@@ -3522,7 +3523,7 @@
           32
         ],
         "zone": "left_column_under_FEDOROV",
-        "source": "reference_roi_diff"
+        "source": "tenebrae_icon_recolored_brass"
       },
       {
         "id": "redo",
@@ -3532,10 +3533,10 @@
           105.5
         ],
         "bbox": [
-          116,
-          96,
-          21,
-          20
+          113.0,
+          96.0,
+          26.0,
+          19.0
         ],
         "click_zone": [
           110,
@@ -3544,7 +3545,7 @@
           32
         ],
         "zone": "left_column_under_FEDOROV",
-        "source": "reference_roi_diff"
+        "source": "tenebrae_icon_recolored_brass"
       },
       {
         "id": "gear",
@@ -3554,10 +3555,10 @@
           64.0
         ],
         "bbox": [
-          837,
-          51,
-          28,
-          27
+          837.5,
+          51.0,
+          26.0,
+          26.0
         ],
         "click_zone": [
           830,
@@ -3574,14 +3575,15 @@
         108.5,
         135.5
       ],
-      "socket_radius": 13.0,
+      "socket_radius": 15.0,
       "socket_rect": [
         94,
         125,
         30,
         22
       ],
-      "socket_diameter": 26.0,
+      "socket_diameter": 30.0,
+      "draw_size_canvas": 42.0,
       "labels": [
         "A",
         "B"
@@ -3604,7 +3606,7 @@
       "sprite": "assets/switch_ab_2pos.png",
       "source": "reference_roi_diff"
     },
-    "note": "5B1 ROI fix: Undo/Redo under FEDOROV, A/B between baked A and B, Save right of capsule, Settings Gear top-right; Mix-Lock is at the bottom-left MIX jack (see bottom.mix_lock). No global icon row."
+    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19), A/B between baked A and B (draw 42 px), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (28 px). No global icon row."
   },
   "meters": {
     "in": {
@@ -3840,16 +3842,16 @@
         661.0
       ],
       "bbox": [
-        139,
-        651,
-        18,
-        21
+        133.5,
+        647.0,
+        28.0,
+        28.0
       ],
       "click_zone": [
-        134,
-        645,
-        32,
-        33
+        129.5,
+        643.0,
+        36.0,
+        36.0
       ],
       "asset": "assets/icon_mixlock.png",
       "asset_closed": "assets/icon_lock_closed.png",
@@ -4052,11 +4054,12 @@
       "save": "assets/icon_save.png",
       "gear": "assets/icon_gear.png",
       "mix_lock": "assets/icon_mixlock.png",
+      "source_undo_redo": "sibling vst_tenebrae/aphelion glyphs, recolored to antique_brass",
       "size": [
-        64,
-        64
+        128,
+        128
       ],
-      "supersample": 4
+      "tight_content": true
     }
   },
   "param_display_names": {

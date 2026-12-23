@@ -105,6 +105,7 @@ struct UiLayout
     std::array<UiIconSpec, 4> topIcons; // save, undo, redo, gear
     UiPoint abCenter;
     UiRect abRect;
+    float abDrawSize = 42.0f;
 
     UiRect meterInFrame;
     UiRect meterOutFrame;
@@ -117,6 +118,7 @@ struct UiLayout
     float jackKnobDiameter = 44.0f;
     UiPoint mixLockCenter;
     UiRect mixLockClick;
+    UiRect mixLockBBox;
 
     UiRect advancedBBox;
     std::array<UiPoint, 4> advancedPoly;

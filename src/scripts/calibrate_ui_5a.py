@@ -402,18 +402,23 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
         raise RuntimeError("Settings Gear ROI component not found")
     gear = _comp_to_box(gear_c, pad=1)
 
+    # 5B1 polish: tight 128px icon assets are drawn at their exact layout bbox;
+    # undo/redo/gear/save are enlarged per reference visual audit.
+    def icon_bbox(center, w, h):
+        return [round(center[0] - w / 2.0, 2), round(center[1] - h / 2.0, 2), w, h]
+
     icons = [
         {"id": "save", "label": "Save", "center": save["center"],
-         "bbox": save["bbox"], "click_zone": [650, 46, 36, 36],
+         "bbox": icon_bbox(save["center"], 21.0, 21.0), "click_zone": [650, 46, 36, 36],
          "zone": "top_center_right_of_capsule", "source": "reference_roi_diff"},
         {"id": "undo", "label": "Undo", "center": undo["center"],
-         "bbox": undo["bbox"], "click_zone": [74, 90, 36, 32],
-         "zone": "left_column_under_FEDOROV", "source": "reference_roi_diff"},
+         "bbox": icon_bbox(undo["center"], 26.0, 19.0), "click_zone": [74, 90, 36, 32],
+         "zone": "left_column_under_FEDOROV", "source": "tenebrae_icon_recolored_brass"},
         {"id": "redo", "label": "Redo", "center": redo["center"],
-         "bbox": redo["bbox"], "click_zone": [110, 90, 36, 32],
-         "zone": "left_column_under_FEDOROV", "source": "reference_roi_diff"},
+         "bbox": icon_bbox(redo["center"], 26.0, 19.0), "click_zone": [110, 90, 36, 32],
+         "zone": "left_column_under_FEDOROV", "source": "tenebrae_icon_recolored_brass"},
         {"id": "gear", "label": "Gear", "center": gear["center"],
-         "bbox": gear["bbox"], "click_zone": [830, 44, 42, 40],
+         "bbox": icon_bbox(gear["center"], 26.0, 26.0), "click_zone": [830, 44, 42, 40],
          "zone": "top_right_corner", "source": "reference_roi_diff"},
     ]
 
@@ -440,18 +445,19 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
         "icons": icons,
         "ab_switch": {
             "center": [ab_cx, ab_cy],
-            "socket_radius": 13.0,
+            "socket_radius": 15.0,
             "socket_rect": ab_box["bbox"],
-            "socket_diameter": 26.0,
+            "socket_diameter": 30.0,
+            "draw_size_canvas": 42.0,
             "labels": ["A", "B"],
             "baked_letters": {"A": [81, 130, 8, 9], "B": [129, 130, 8, 9]},
             "zone": "left_column_between_baked_A_and_B",
             "sprite": "assets/switch_ab_2pos.png",
             "source": "reference_roi_diff",
         },
-        "note": "5B1 ROI fix: Undo/Redo under FEDOROV, A/B between baked A and B, "
-                "Save right of capsule, Settings Gear top-right; Mix-Lock is at the "
-                "bottom-left MIX jack (see bottom.mix_lock). No global icon row.",
+        "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, "
+                "26x19), A/B between baked A and B (draw 42 px), Save right of capsule (21 px), "
+                "Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (28 px). No global icon row.",
     }
 
 
@@ -612,8 +618,9 @@ def extract_bottom(clean: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
         },
         "mix_lock": {
             "id": "mix_lock", "label": "Mix-Lock",
-            "center": ml["center"], "bbox": ml["bbox"],
-            "click_zone": [134, 645, 32, 33],
+            "center": ml["center"],
+            "bbox": [round(ml["center"][0] - 14.0, 2), round(ml["center"][1] - 14.0, 2), 28.0, 28.0],
+            "click_zone": [round(ml["center"][0] - 18.0, 2), round(ml["center"][1] - 18.0, 2), 36.0, 36.0],
             "asset": "assets/icon_mixlock.png",
             "asset_closed": "assets/icon_lock_closed.png",
             "asset_open": "assets/icon_lock_open.png",
@@ -798,10 +805,30 @@ def generate_pedal_assets(v1: np.ndarray, g4: np.ndarray) -> dict[str, Any]:
     }
 
 
+def erase_baked_capsule(img: Image.Image) -> Image.Image:
+    """Remove the baked preset-capsule bezel from console_plate.jpg (5B1 polish:
+    the preset selector is rendered as plain name + arrows, no frames/fills)."""
+    arr = np.asarray(img.convert("RGB"), dtype=np.float32)
+    h, w = arr.shape[:2]
+    sx, sy = w / 960.0, h / 720.0
+    x0, x1 = int(round(312 * sx)), int(round(649 * sx))
+    y0, y1 = int(round(39 * sy)), int(round(90 * sy))
+    left = np.mean(arr[y0:y1, max(0, x0 - 12):x0 - 2], axis=1, keepdims=True)
+    right = np.mean(arr[y0:y1, x1 + 2:min(w, x1 + 12)], axis=1, keepdims=True)
+    t = np.linspace(0.0, 1.0, x1 - x0, dtype=np.float32)[None, :, None]
+    fill = left * (1.0 - t) + right * t
+    yy, xx = np.mgrid[0:y1 - y0, 0:x1 - x0]
+    dist = np.minimum(np.minimum(xx, x1 - x0 - 1 - xx), np.minimum(yy, y1 - y0 - 1 - yy))
+    m = np.clip(dist.astype(np.float32) / 4.0, 0.0, 1.0)[..., None]
+    arr[y0:y1, x0:x1] = arr[y0:y1, x0:x1] * (1.0 - m) + fill * m
+    return Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8))
+
+
 def generate_console_plate(hall_blend: float = 0.0) -> dict[str, Any]:
     clean_path = PEDAL / "console_plate_clean.jpeg"
     bg_path = PEDAL / "background_v1.jpeg"
     clean_img = Image.open(clean_path).convert("RGB").resize((1440, 1080), Image.LANCZOS)
+    clean_img = erase_baked_capsule(clean_img)
     clean = np.asarray(clean_img, dtype=np.float32)
     if hall_blend > 0.0:
         bg = np.asarray(Image.open(bg_path).convert("RGB").resize((1440, 1080), Image.LANCZOS),
@@ -811,6 +838,7 @@ def generate_console_plate(hall_blend: float = 0.0) -> dict[str, Any]:
     out.save(ASSETS / "console_plate.jpg", format="JPEG", quality=88, optimize=True, subsampling=1)
     return {"asset": "assets/console_plate.jpg", "size": [1440, 1080],
             "hall_blend": round(float(hall_blend), 3),
+            "capsule_frame_removed": True,
             "bytes": (ASSETS / "console_plate.jpg").stat().st_size,
             "real_format": pil_format(ASSETS / "console_plate.jpg")}
 
@@ -859,6 +887,44 @@ def recenter_rgba_sprite(img: Image.Image, thr: float = 32.0) -> Image.Image:
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
+def tight_icon_rgba(img: Image.Image, out_size: int = 128,
+                    recolor: tuple[int, int, int] | None = None) -> Image.Image:
+    """Crop to alpha bbox, preserve aspect, fit into out_size square."""
+    im = img.convert("RGBA")
+    arr = np.asarray(im, dtype=np.float32)
+    a = arr[..., 3]
+    ys, xs = np.where(a > 16)
+    x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
+    crop = im.crop((x0, y0, x1, y1))
+    w, h = crop.size
+    scale = float(out_size) / float(max(w, h))
+    nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
+    res = crop.resize((nw, nh), Image.LANCZOS)
+    if recolor is not None:
+        ra = np.asarray(res, dtype=np.float32)
+        lum = 0.2126 * ra[..., 0] + 0.7152 * ra[..., 1] + 0.0722 * ra[..., 2]
+        alpha_w = ra[..., 3] / 255.0
+        mean_l = max(float(np.average(lum, weights=alpha_w)), 1e-6)
+        target = np.array(recolor, dtype=np.float32)[None, None, :]
+        ra[..., :3] = np.clip(target * (lum / mean_l)[..., None], 0.0, 255.0)
+        res = Image.fromarray(np.clip(ra, 0, 255).astype(np.uint8))
+    canvas = Image.new("RGBA", (out_size, out_size), (0, 0, 0, 0))
+    canvas.paste(res, ((out_size - nw) // 2, (out_size - nh) // 2), res)
+    return canvas
+
+
+def tint_brass_asset(img: Image.Image, amount: float = 0.30) -> Image.Image:
+    """Blend RGB toward antique brass while preserving luminance shading."""
+    arr = np.asarray(img.convert("RGBA"), dtype=np.float32)
+    lum = 0.2126 * arr[..., 0] + 0.7152 * arr[..., 1] + 0.0722 * arr[..., 2]
+    brass = np.array(hex_rgb(PALETTE["antique_brass"]), dtype=np.float32)
+    brass_l = float(0.2126 * brass[0] + 0.7152 * brass[1] + 0.0722 * brass[2])
+    target = np.clip(brass[None, None, :] * (lum / brass_l)[..., None], 0.0, 255.0)
+    out = arr.copy()
+    out[..., :3] = arr[..., :3] * (1.0 - amount) + target * amount
+    return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
+
+
 def generate_sprites() -> dict[str, Any]:
     info: dict[str, Any] = {}
     # knob_pedal from knob_tenebrae_flat_v2.png
@@ -899,7 +965,7 @@ def generate_sprites() -> dict[str, Any]:
                                   "axis_offset_from_center_px": round(math.hypot(cxo - 127.5, cyo - 127.5), 3),
                                   "source": "knob_console_brass.png"}
 
-    # toggle_harmony_3pos: 3 equal thirds -> 3 frames 128x216
+    # toggle_harmony_3pos: 3 equal thirds -> 3 frames 128x216, brass-tinted polish
     im = Image.open(PEDAL / "toggle_register_3pos.png").convert("RGBA")
     w, h = im.size
     fw, fh = 128, 216
@@ -908,6 +974,7 @@ def generate_sprites() -> dict[str, Any]:
         x0 = int(round(i * w / 3.0))
         x1 = int(round((i + 1) * w / 3.0))
         fr = im.crop((x0, 0, x1, h)).resize((fw, fh), Image.LANCZOS)
+        fr = tint_brass_asset(fr, 0.30)
         fa = np.asarray(fr, dtype=np.float32)[..., 3]
         fa[fa < 8] = 0
         fr.putalpha(Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="L"))
@@ -949,79 +1016,27 @@ def generate_sprites() -> dict[str, Any]:
                          "axis_offset_from_center_px": round(math.hypot(cxo - 127.5, cyo - 127.5), 3),
                          "source": "existing assets/fs_button.png (alpha noise cleaned)"}
 
-    # 5 vector icons at 64x64 RGBA via 4x supersampling.
-    S = 4
-    N = 64 * S
+    # 5B1 polish: tight 128x128 icons (content fills the square) so C++ draws
+    # them at their exact layout bbox. Undo/Redo are taken from the sibling
+    # TENEBRA/APHELION project and recolored to the common antique brass.
     brass = hex_rgb(PALETTE["antique_brass"])
-    ivory = hex_rgb(PALETTE["aged_ivory"])
-
-    def new_icon():
-        return Image.new("RGBA", (N, N), (0, 0, 0, 0)), ImageDraw.Draw(Image.new("RGBA", (N, N)))
-
-    def finish(img: Image.Image, name: str):
-        out = img.resize((64, 64), Image.LANCZOS)
-        a = np.asarray(out, dtype=np.float32)[..., 3]
-        a[a < 8] = 0
-        out.putalpha(Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), mode="L"))
-        out.save(ASSETS / name, optimize=True)
-        return out
-
-    def canvas_draw():
-        img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
-        return img, ImageDraw.Draw(img)
-
-    # undo: curved arrow counter-clockwise
-    img, d = canvas_draw()
-    d.arc([10 * S, 14 * S, 54 * S, 58 * S], 200, 340, fill=brass + (255,), width=4 * S)
-    d.polygon([(10 * S, 32 * S), (24 * S, 24 * S), (24 * S, 40 * S)], fill=brass + (255,))
-    finish(img, "icon_undo.png")
-
-    # redo: mirrored
-    img, d = canvas_draw()
-    d.arc([10 * S, 14 * S, 54 * S, 58 * S], 200, 340, fill=brass + (255,), width=4 * S)
-    d.polygon([(54 * S, 32 * S), (40 * S, 24 * S), (40 * S, 40 * S)], fill=brass + (255,))
-    finish(img, "icon_redo.png")
-
-    # save: floppy disk outline + label
-    img, d = canvas_draw()
-    d.rounded_rectangle([12 * S, 12 * S, 52 * S, 52 * S], radius=4 * S, outline=ivory + (255,), width=3 * S)
-    d.rectangle([22 * S, 12 * S, 42 * S, 26 * S], outline=ivory + (255,), width=2 * S)
-    d.rectangle([20 * S, 34 * S, 44 * S, 52 * S], outline=ivory + (255,), width=2 * S)
-    finish(img, "icon_save.png")
-
-    # gear: 8 teeth + hub
-    img, d = canvas_draw()
-    cx = cy = 32 * S
-    for k in range(8):
-        ang = k * math.pi / 4.0
-        x0 = cx + 15 * S * math.cos(ang)
-        y0 = cy + 15 * S * math.sin(ang)
-        x1 = cx + 22 * S * math.cos(ang)
-        y1 = cy + 22 * S * math.sin(ang)
-        d.line([(x0, y0), (x1, y1)], fill=brass + (255,), width=5 * S)
-    d.ellipse([17 * S, 17 * S, 47 * S, 47 * S], outline=brass + (255,), width=4 * S)
-    d.ellipse([27 * S, 27 * S, 37 * S, 37 * S], fill=brass + (255,))
-    finish(img, "icon_gear.png")
-
-    # mix-lock: padlock with sine wave inside
-    img, d = canvas_draw()
-    d.arc([20 * S, 8 * S, 44 * S, 34 * S], 180, 360, fill=brass + (255,), width=4 * S)
-    d.line([(20 * S, 21 * S), (20 * S, 28 * S)], fill=brass + (255,), width=4 * S)
-    d.line([(44 * S, 21 * S), (44 * S, 28 * S)], fill=brass + (255,), width=4 * S)
-    d.rounded_rectangle([14 * S, 27 * S, 50 * S, 54 * S], radius=4 * S, outline=ivory + (255,), width=3 * S)
-    pts = []
-    for i in range(33):
-        x = 19 * S + i * (26 * S / 32.0)
-        y = 41 * S - 4 * S * math.sin(i * math.pi / 4.0)
-        pts.append((x, y))
-    d.line(pts, fill=brass + (255,), width=2 * S)
-    finish(img, "icon_mixlock.png")
+    sibling_undo = ROOT.parent / "vst_tenebrae" / "assets" / "icon_undo.png"
+    sibling_redo = ROOT.parent / "vst_tenebrae" / "assets" / "icon_redo.png"
+    undo_src = Image.open(sibling_undo if sibling_undo.exists() else ASSETS / "icon_undo.png")
+    redo_src = Image.open(sibling_redo if sibling_redo.exists() else ASSETS / "icon_redo.png")
+    tight_icon_rgba(undo_src, 128, brass).save(ASSETS / "icon_undo.png", optimize=True)
+    tight_icon_rgba(redo_src, 128, brass).save(ASSETS / "icon_redo.png", optimize=True)
+    for name in ("icon_save.png", "icon_gear.png", "icon_mixlock.png"):
+        tight_icon_rgba(Image.open(ASSETS / name), 128).save(ASSETS / name, optimize=True)
+    for name in ("icon_lock_closed.png", "icon_lock_open.png"):
+        tight_icon_rgba(Image.open(ASSETS / name), 128).save(ASSETS / name, optimize=True)
 
     info["icons"] = {
         "undo": "assets/icon_undo.png", "redo": "assets/icon_redo.png",
         "save": "assets/icon_save.png", "gear": "assets/icon_gear.png",
         "mix_lock": "assets/icon_mixlock.png",
-        "size": [64, 64], "supersample": 4,
+        "source_undo_redo": "sibling vst_tenebrae/aphelion glyphs, recolored to antique_brass",
+        "size": [128, 128], "tight_content": True,
     }
     return info
 
@@ -1094,7 +1109,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
             "detected_center_canvas": det["canvas"],
             "radius_canvas": det["radius_canvas"],
             "sprite": "assets/knob_pedal.png",
-            "sprite_diameter_canvas": 48.0,
+            "sprite_diameter_canvas": 56.0,
             "value_range": [reg[pid]["min"], reg[pid]["max"]],
             "default_value": reg[pid]["default_value"],
         })
@@ -1171,8 +1186,8 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "sprite_atlas": sprites["toggle_harmony_3pos"]["atlas"],
                 "frame_size": sprites["toggle_harmony_3pos"]["frame_size"],
                 "labels": ["RAW", "ADAPT", "LOCK"],
-                "draw_rect_canvas": [round(harmony_canvas[0] - 15, 2),
-                                     round(harmony_canvas[1] - 27, 2), 30, 54],
+                "draw_rect_canvas": [round(harmony_canvas[0] - 23, 2),
+                                     round(harmony_canvas[1] - 39, 2), 46, 78],
             },
             "voicing": {
                 "id": "CORE_VOICING", "display_name": reg["CORE_VOICING"]["display_name"],
@@ -1613,13 +1628,10 @@ def draw_top_ui(img: Image.Image, layout: dict[str, Any], preset_name: str,
     d = ImageDraw.Draw(img)
     top = layout["top"]
     # FEDOROV is baked in console_plate.jpg; nothing redrawn here.
-    # capsule (outer bezel + inner readout)
+    # preset selector: no frames/fills, just name + arrows (5B1 polish)
     cap = top["preset_capsule"]
     ox, oy, ow, oh = [int(round(v)) for v in cap["outer_rect"]]
-    d.rounded_rectangle([ox, oy, ox + ow, oy + oh], radius=oh // 2,
-                        fill=(20, 17, 14, 220), outline=hex_rgb(PALETTE["antique_brass"]), width=2)
-    ix, iy, iw, ih = [int(round(v)) for v in cap["inner_rect"]]
-    d.text((ix + 26, iy + 3), preset_name, font=font("UISans-Regular.ttf", 12),
+    d.text((ox + 44, oy + 5), preset_name, font=font("UISans-Regular.ttf", 15),
            fill=hex_rgb(PALETTE["aged_ivory"]))
     la = cap["left_arrow_center"]
     ra = cap["right_arrow_center"]
@@ -1634,16 +1646,18 @@ def draw_top_ui(img: Image.Image, layout: dict[str, Any], preset_name: str,
     for ic in top["icons"]:
         p = ASSETS / icon_map[ic["id"]]
         if p.exists():
-            im = Image.open(p).convert("RGBA").resize((18, 18), Image.LANCZOS)
+            bw, bh = ic["bbox"][2], ic["bbox"][3]
+            im = Image.open(p).convert("RGBA").resize((int(round(bw)), int(round(bh))), Image.LANCZOS)
             cx, cy = ic["center"]
-            img.paste(im, (int(round(cx - 9)), int(round(cy - 9))), im)
+            img.paste(im, (int(round(cx - bw / 2)), int(round(cy - bh / 2))), im)
     # A/B switch between baked A and B letters (left column)
     sw = top["ab_switch"]
     cx, cy = sw["center"]
     sw_im = Image.open(ASSETS / "switch_ab_2pos.png").convert("RGBA")
     fr = sw_im.crop((0 if ab_state == "A" else 128, 0, 128 if ab_state == "A" else 256, 128))
-    fr = fr.resize((36, 36), Image.LANCZOS)
-    img.paste(fr, (int(round(cx - 18)), int(round(cy - 18))), fr)
+    ab_size = int(round(sw.get("draw_size_canvas", 42.0)))
+    fr = fr.resize((ab_size, ab_size), Image.LANCZOS)
+    img.paste(fr, (int(round(cx - ab_size / 2)), int(round(cy - ab_size / 2))), fr)
 
 
 def draw_meters(img: Image.Image, layout: dict[str, Any], lit: bool,
@@ -1707,8 +1721,10 @@ def draw_bottom_ui(img: Image.Image, layout: dict[str, Any]):
         ks = Image.open(ASSETS / "knob_console_brass.png").convert("RGBA").resize((kd, kd), Image.LANCZOS)
         img.alpha_composite(ks, (int(round(cx - kd / 2)), int(round(cy - kd / 2))))
     ml = bot["mix_lock"]
-    im = Image.open(ASSETS / "icon_mixlock.png").convert("RGBA").resize((18, 18), Image.LANCZOS)
-    img.paste(im, (int(round(ml["center"][0] - 9)), int(round(ml["center"][1] - 9))), im)
+    lw, lh = ml["bbox"][2], ml["bbox"][3]
+    im = Image.open(ASSETS / "icon_lock_closed.png").convert("RGBA")
+    im = im.resize((int(round(lw)), int(round(lh))), Image.LANCZOS)
+    img.paste(im, (int(round(ml["center"][0] - lw / 2)), int(round(ml["center"][1] - lh / 2))), im)
     ah = bot["advanced_handle"]
     d = ImageDraw.Draw(img)
     d.polygon([tuple(p) for p in ah["polygon"]], fill=(26, 22, 18),
@@ -1770,8 +1786,9 @@ def render_main_console(layout: dict[str, Any], active: bool = False,
     # controls on pedal
     for kn in layout["controls"]["main_knobs"]:
         cx, cy = kn["center_canvas"]
-        ks = Image.open(ASSETS / "knob_pedal.png").convert("RGBA").resize((48, 48), Image.LANCZOS)
-        img.alpha_composite(ks, (int(round(cx - 24)), int(round(cy - 24))))
+        kd = int(round(kn.get("sprite_diameter_canvas", 56.0)))
+        ks = Image.open(ASSETS / "knob_pedal.png").convert("RGBA").resize((kd, kd), Image.LANCZOS)
+        img.alpha_composite(ks, (int(round(cx - kd / 2)), int(round(cy - kd / 2))))
         d = ImageDraw.Draw(img)
         d.text((cx - 26, cy + 28), kn["label"], font=font("UISans-Bold.ttf", 8),
                fill=hex_rgb(PALETTE["aged_ivory"]) + (220,))

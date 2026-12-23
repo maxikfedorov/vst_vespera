@@ -156,6 +156,24 @@ def main() -> int:
                 issues.append(f"jack {k}")
         if layout["background"].get("hall_blend") != 0.0:
             issues.append("hall_blend != 0")
+        # 5B1 polish sizes: larger knobs/icons/A-B/harmony lever, brass undo/redo.
+        knobs = layout["controls"]["main_knobs"]
+        if any(abs(float(k.get("sprite_diameter_canvas", 0)) - 56.0) > 0.01 for k in knobs):
+            issues.append("main knobs diameter != 56")
+        if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 42.0) > 0.01:
+            issues.append("A/B draw size != 42")
+        harmony_rect = layout["controls"]["harmony"]["draw_rect_canvas"]
+        if abs(harmony_rect[2] - 46.0) > 0.01 or abs(harmony_rect[3] - 78.0) > 0.01:
+            issues.append(f"harmony draw rect {harmony_rect}")
+        if abs(ml["bbox"][2] - 28.0) > 0.01 or abs(ml["bbox"][3] - 28.0) > 0.01:
+            issues.append(f"mix_lock bbox {ml['bbox']}")
+        expected_bbox = {"save": (21, 21), "undo": (26, 19), "redo": (26, 19), "gear": (26, 26)}
+        for k, (ew, eh) in expected_bbox.items():
+            bw, bh = icons[k]["bbox"][2], icons[k]["bbox"][3]
+            if abs(bw - ew) > 0.01 or abs(bh - eh) > 0.01:
+                issues.append(f"{k} bbox {bw}x{bh} != {ew}x{eh}")
+        if "tenebrae" not in icons["undo"].get("source", "").lower():
+            issues.append("undo not sourced from TENEBRA")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -224,6 +242,10 @@ def main() -> int:
         seg_top = ui_src.split("TopConsoleBar::paint", 1)[1].split("void ", 1)[0] if "TopConsoleBar::paint" in ui_src else ""
         if "drawText(" in seg_top:
             issues.append("TopConsoleBar::paint draws static text")
+        for ln in seg_top.splitlines():
+            if ("fillRoundedRectangle" in ln or "drawRoundedRectangle" in ln) and any(
+                    k in ln for k in ("outer", "inner", "capsule", "radius")):
+                issues.append("TopConsoleBar::paint draws capsule frame/fill")
         gate("no_duplicate_baked_text_audit", not issues, {
             "issues": issues, "offenders": offenders,
             "baked_tokens_checked": forbidden,

@@ -315,19 +315,8 @@ void TopConsoleBar::paint(juce::Graphics& g)
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
-    // Capsule (bezel + dark readout pill). FEDOROV / A / B are baked in the plate.
-    const auto outer = layout_.capsuleOuter.toFloat();
-    const float radius = outer.getHeight() * 0.5f;
-    g.setColour(juce::Colour(0xE614110E));
-    g.fillRoundedRectangle(outer, radius);
-    g.setColour(layout_.brass.withAlpha(0.85f));
-    g.drawRoundedRectangle(outer.reduced(0.7f), radius, 1.4f);
-
-    const auto inner = layout_.capsuleInner.toFloat();
-    g.setColour(juce::Colour(0xD90E0C0A));
-    g.fillRoundedRectangle(inner, inner.getHeight() * 0.5f);
-    g.setColour(layout_.brassDark.withAlpha(0.55f));
-    g.drawRoundedRectangle(inner.reduced(0.5f), inner.getHeight() * 0.5f, 0.8f);
+    // Preset selector: no frames, fills or outlines - only name + arrows.
+    // FEDOROV / A / B are baked in the plate.
 
     // Arrows: left arrow points LEFT, right arrow points RIGHT.
     g.setColour(layout_.brass);
@@ -344,14 +333,16 @@ void TopConsoleBar::paint(juce::Graphics& g)
         g.fillPath(p);
     }
 
-    // Preset name + dirty marker.
+    // Preset name + dirty marker (larger type, generous air to arrows/edges).
     juce::String text = presetName_;
     if (dirty_)
         text += " *";
-    const auto textArea = inner.reduced(18.0f, 0.0f);
+    const auto outer = layout_.capsuleOuter.toFloat();
+    const juce::Rectangle<float> textArea(outer.getX() + 44.0f, outer.getY(),
+                                          outer.getWidth() - 88.0f, outer.getHeight());
     g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::uiFont(12.5f));
-    g.drawFittedText(text, textArea.toNearestInt(), juce::Justification::centred, 1, 0.78f);
+    g.setFont(VesperaLookAndFeel::uiFont(14.5f));
+    g.drawFittedText(text, textArea.toNearestInt(), juce::Justification::centred, 1, 0.72f);
 
     // Top vector icons in their reference ROIs.
     for (const auto& ic : layout_.topIcons)
@@ -362,9 +353,10 @@ void TopConsoleBar::paint(juce::Graphics& g)
             g.fillRoundedRectangle(ic.clickZone.toFloat().reduced(2.0f), 4.0f);
         }
         const auto img = cache_.icon(ic.id);
-        const float size = (ic.id == "gear") ? 20.0f : 18.0f;
-        const juce::Rectangle<float> dest(ic.center.x - size * 0.5f,
-                                          ic.center.y - size * 0.5f, size, size);
+        const float iw = ic.bbox.w > 0.0f ? ic.bbox.w : 24.0f;
+        const float ih = ic.bbox.h > 0.0f ? ic.bbox.h : 24.0f;
+        const juce::Rectangle<float> dest(ic.center.x - iw * 0.5f,
+                                          ic.center.y - ih * 0.5f, iw, ih);
         bool dim = false;
         if (ic.id == "undo") dim = ! canUndo_;
         if (ic.id == "redo") dim = ! canRedo_;
@@ -381,7 +373,7 @@ void TopConsoleBar::paint(juce::Graphics& g)
     }
 
     // A/B switch sprite, strictly between baked A and B letters.
-    const float abSize = 30.0f;
+    const float abSize = layout_.abDrawSize > 0.0f ? layout_.abDrawSize : 42.0f;
     const juce::Rectangle<float> abDest(layout_.abCenter.x - abSize * 0.5f,
                                         layout_.abCenter.y - abSize * 0.5f,
                                         abSize, abSize);
@@ -1049,10 +1041,11 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         const auto& img = cache_.icon(locked ? "lock_closed" : "lock_open");
         const juce::Image& fallback = cache_.icon("mix_lock");
         const juce::Image& use = img.isValid() ? img : fallback;
-        const float size = 20.0f;
-        drawSprite(g, use, juce::Rectangle<float>(layout_.mixLockCenter.x - size * 0.5f,
-                                                  layout_.mixLockCenter.y - size * 0.5f,
-                                                  size, size));
+        const float lw = layout_.mixLockBBox.w > 0.0f ? layout_.mixLockBBox.w : 28.0f;
+        const float lh = layout_.mixLockBBox.h > 0.0f ? layout_.mixLockBBox.h : 28.0f;
+        drawSprite(g, use, juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
+                                                  layout_.mixLockCenter.y - lh * 0.5f,
+                                                  lw, lh));
     }
 
     // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.

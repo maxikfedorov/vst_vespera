@@ -174,6 +174,7 @@ UiLayout loadUiLayoutFromBinary()
     const auto ab = prop(top, "ab_switch");
     L.abCenter = pointFromArray(prop(ab, "center"));
     L.abRect = rectFromArray(prop(ab, "socket_rect"));
+    L.abDrawSize = toFloat(prop(ab, "draw_size_canvas"), 42.0f);
 
     const auto meters = prop(root, "meters");
     const auto inM = prop(meters, "in");
@@ -199,6 +200,9 @@ UiLayout loadUiLayoutFromBinary()
     const auto mixLock = prop(bottom, "mix_lock");
     L.mixLockCenter = pointFromArray(prop(mixLock, "center"));
     L.mixLockClick = rectFromArray(prop(mixLock, "click_zone"));
+    L.mixLockBBox = rectFromArray(prop(mixLock, "bbox"));
+    if (L.mixLockBBox.w <= 0.0f || L.mixLockBBox.h <= 0.0f)
+        L.mixLockBBox = { L.mixLockCenter.x - 14.0f, L.mixLockCenter.y - 14.0f, 28.0f, 28.0f };
     const auto ah = prop(bottom, "advanced_handle");
     L.advancedBBox = rectFromArray(prop(ah, "bbox"));
     if (auto* poly = prop(ah, "polygon").getArray())
