@@ -148,4 +148,20 @@ void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
     g.addTransform(juce::AffineTransform::rotation(angleRadians, centre.x, centre.y));
     g.drawImage(image, dest, juce::RectanglePlacement::stretchToFit, false);
 }
+
+void drawSpriteCentred(juce::Graphics& g, const juce::Image& image,
+                       juce::Rectangle<float> area, float opacity)
+{
+    if (! image.isValid())
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    g.setColour(juce::Colours::white);
+    g.setOpacity(1.0f);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    if (opacity < 0.999f)
+        g.beginTransparencyLayer(juce::jlimit(0.0f, 1.0f, opacity));
+    g.drawImage(image, area, juce::RectanglePlacement::centred, false);
+    if (opacity < 0.999f)
+        g.endTransparencyLayer();
+}
 } // namespace vespera

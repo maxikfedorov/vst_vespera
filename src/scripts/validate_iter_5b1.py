@@ -163,7 +163,7 @@ def main() -> int:
         if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 42.0) > 0.01:
             issues.append("A/B draw size != 42")
         harmony_rect = layout["controls"]["harmony"]["draw_rect_canvas"]
-        if abs(harmony_rect[2] - 50.0) > 0.01 or abs(harmony_rect[3] - 84.0) > 0.01:
+        if abs(harmony_rect[2] - 51.5) > 0.01 or abs(harmony_rect[3] - 86.5) > 0.01:
             issues.append(f"harmony draw rect {harmony_rect}")
         if abs(ml["bbox"][2] - 20.0) > 0.01 or abs(ml["bbox"][3] - 20.0) > 0.01:
             issues.append(f"mix_lock bbox {ml['bbox']}")
@@ -215,7 +215,7 @@ def main() -> int:
         tg_gb = float(tg_mean[1] / max(tg_mean[2], 1e-6))
         if not (tg_rg >= 1.12 and tg_gb >= 1.25):
             issues.append(f"harmony brass tint too weak ({tg_rg:.2f}/{tg_gb:.2f})")
-        # Crisp vector Save/Gear icons: 128x128, content fills frame, AA edges.
+        # Crisp vector Save/Gear icons: 256x256, content fills frame, AA edges.
         icon_quality = {}
         for name in ("icon_save.png", "icon_gear.png"):
             im = Image.open(ASSETS / name).convert("RGBA")
@@ -228,13 +228,28 @@ def main() -> int:
                                                    int(xs.max() - xs.min() + 1),
                                                    int(ys.max() - ys.min() + 1)],
                                   "aa_edge_ratio": round(edge_ratio, 3)}
-            if im.size != (128, 128) or (xs.max() - xs.min() + 1) < 127 or (ys.max() - ys.min() + 1) < 127:
-                issues.append(f"{name} not full-frame crisp")
-            if edge_ratio < 0.10 or edge_ratio > 0.40:
+            if im.size != (256, 256) or (xs.max() - xs.min() + 1) < 255 or (ys.max() - ys.min() + 1) < 255:
+                issues.append(f"{name} not full-frame crisp 256")
+            if edge_ratio < 0.05 or edge_ratio > 0.40:
                 issues.append(f"{name} AA edge ratio {edge_ratio:.2f}")
         cal_src = (ROOT / "src/scripts/calibrate_ui_5a.py").read_text(encoding="utf-8")
         if 'render_vector("icon_save.png"' not in cal_src or 'render_vector("icon_gear.png"' not in cal_src:
             issues.append("Save/Gear not re-rendered as high-res vectors")
+        # Mix-Lock native tight pixels keep TENEBRA/APHELION original aspect
+        # (closed 84x91, open 91x111); C++ blits centred at 80% opacity.
+        lock_quality = {}
+        for name, expected, src_aspect in (("icon_lock_closed.png", (84, 91), 84.0 / 91.0),
+                                           ("icon_lock_open.png", (91, 111), 91.0 / 111.0)):
+            im = Image.open(ASSETS / name)
+            aspect = im.size[0] / im.size[1]
+            lock_quality[name] = {"size": list(im.size), "expected": list(expected),
+                                  "aspect": round(aspect, 4), "source_aspect": round(src_aspect, 4)}
+            if im.size != expected or abs(aspect / src_aspect - 1.0) > 0.005:
+                issues.append(f"{name} aspect/size mismatch {im.size}")
+        ui_src_check = (ROOT / "src/ui/vespera_console_ui.cpp").read_text(encoding="utf-8")
+        lock_seg = ui_src_check.split("BottomConsoleBar::paint", 1)[1].split("void ", 1)[0]
+        if "drawSpriteCentred" not in lock_seg or "0.80f" not in lock_seg:
+            issues.append("Mix-Lock not blitted centred at 0.80 opacity")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -275,6 +290,8 @@ def main() -> int:
             "harmony_tint": {"mean_rgb": [round(float(x), 2) for x in tg_mean],
                              "r_over_g": round(tg_rg, 3), "g_over_b": round(tg_gb, 3)},
             "save_gear_icon_quality": icon_quality,
+            "lock_icon_aspect": lock_quality,
+            "mix_lock_opacity": 0.80,
         })
     except Exception as exc:
         gate("layout_roi_fixed", False, {"error": str(exc)})

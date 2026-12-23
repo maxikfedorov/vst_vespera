@@ -458,7 +458,8 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
         "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, "
                 "26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), "
                 "Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left "
-                "MIX jack (20 px, slightly smaller than Save); RAW/ADAPT/LOCK draw 50x84, brass-honey tint.",
+                "MIX jack (20 px, opacity 80%, original aspect from TENEBRA native 84x91/91x111); "
+                "RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint.",
     }
 
 
@@ -867,12 +868,11 @@ def recenter_rgba_sprite(img: Image.Image, thr: float = 32.0) -> Image.Image:
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
-def tight_icon_rgba(img: Image.Image, out_size: int = 128,
+def tight_icon_rgba(img: Image.Image, out_size: int | None = 128,
                     recolor: tuple[int, int, int] | None = None,
                     square: bool = False) -> Image.Image:
-    """Crop to alpha bbox, preserve aspect, fit into out_size.
-    square=False keeps the tight content aspect (undo/redo); square=True
-    centers inside a transparent square canvas (locks/save/gear)."""
+    """Crop to alpha bbox, preserve aspect, optionally fit into out_size.
+    out_size=None keeps native tight pixels (locks, exact original aspect)."""
     im = img.convert("RGBA")
     arr = np.asarray(im, dtype=np.float32)
     a = arr[..., 3]
@@ -880,6 +880,16 @@ def tight_icon_rgba(img: Image.Image, out_size: int = 128,
     x0, x1, y0, y1 = int(xs.min()), int(xs.max()) + 1, int(ys.min()), int(ys.max()) + 1
     crop = im.crop((x0, y0, x1, y1))
     w, h = crop.size
+    if out_size is None:
+        if recolor is not None:
+            ra = np.asarray(crop, dtype=np.float32)
+            lum = 0.2126 * ra[..., 0] + 0.7152 * ra[..., 1] + 0.0722 * ra[..., 2]
+            alpha_w = ra[..., 3] / 255.0
+            mean_l = max(float(np.average(lum, weights=alpha_w)), 1e-6)
+            target = np.array(recolor, dtype=np.float32)[None, None, :]
+            ra[..., :3] = np.clip(target * (lum / mean_l)[..., None], 0.0, 255.0)
+            crop = Image.fromarray(np.clip(ra, 0, 255).astype(np.uint8))
+        return crop
     scale = float(out_size) / float(max(w, h))
     nw, nh = max(1, int(round(w * scale))), max(1, int(round(h * scale)))
     res = crop.resize((nw, nh), Image.LANCZOS)
@@ -1028,7 +1038,7 @@ def generate_sprites() -> dict[str, Any]:
         img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
         d = ImageDraw.Draw(img)
         draw_fn(d)
-        tight_icon_rgba(img, 128, square=True).save(ASSETS / name, optimize=True)
+        tight_icon_rgba(img, 256, square=True).save(ASSETS / name, optimize=True)
 
     def draw_save_icon(d):
         d.rounded_rectangle([12 * S, 12 * S, 52 * S, 52 * S], radius=4 * S,
@@ -1064,8 +1074,12 @@ def generate_sprites() -> dict[str, Any]:
     render_vector("icon_save.png", draw_save_icon)
     render_vector("icon_gear.png", draw_gear_icon)
     render_vector("icon_mixlock.png", draw_mixlock_icon)
+    # Lock glyphs: native tight pixels from TENEBRA/APHELION originals (keep
+    # exact original 84x91 / 91x111 aspect; C++ blits centred at 80% opacity).
     for name in ("icon_lock_closed.png", "icon_lock_open.png"):
-        tight_icon_rgba(Image.open(ASSETS / name), 128, square=True).save(ASSETS / name, optimize=True)
+        sib = ROOT.parent / "vst_tenebrae" / "assets" / name
+        src = Image.open(sib if sib.exists() else ASSETS / name)
+        tight_icon_rgba(src, None).save(ASSETS / name, optimize=True)
 
     info["icons"] = {
         "undo": "assets/icon_undo.png", "redo": "assets/icon_redo.png",
@@ -1222,8 +1236,8 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "sprite_atlas": sprites["toggle_harmony_3pos"]["atlas"],
                 "frame_size": sprites["toggle_harmony_3pos"]["frame_size"],
                 "labels": ["RAW", "ADAPT", "LOCK"],
-                "draw_rect_canvas": [round(harmony_canvas[0] - 25, 2),
-                                     round(harmony_canvas[1] - 42, 2), 50, 84],
+                "draw_rect_canvas": [round(harmony_canvas[0] - 25.75, 2),
+                                     round(harmony_canvas[1] - 43.25, 2), 51.5, 86.5],
             },
             "voicing": {
                 "id": "CORE_VOICING", "display_name": reg["CORE_VOICING"]["display_name"],

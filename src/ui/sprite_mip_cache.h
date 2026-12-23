@@ -58,4 +58,6 @@ private:
 void drawSprite(juce::Graphics& g, const juce::Image& image, juce::Rectangle<float> dest);
 void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
                        juce::Rectangle<float> dest, float angleRadians);
+void drawSpriteCentred(juce::Graphics& g, const juce::Image& image,
+                       juce::Rectangle<float> area, float opacity = 1.0f);
 } // namespace vespera

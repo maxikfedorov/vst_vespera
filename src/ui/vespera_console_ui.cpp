@@ -360,16 +360,7 @@ void TopConsoleBar::paint(juce::Graphics& g)
         bool dim = false;
         if (ic.id == "undo") dim = ! canUndo_;
         if (ic.id == "redo") dim = ! canRedo_;
-        if (dim)
-        {
-            g.beginTransparencyLayer(0.34f);
-            drawSprite(g, img, dest);
-            g.endTransparencyLayer();
-        }
-        else
-        {
-            drawSprite(g, img, dest);
-        }
+        drawSpriteCentred(g, img, dest, dim ? 0.34f : 1.0f);
     }
 
     // A/B switch sprite, strictly between baked A and B letters.
@@ -1041,11 +1032,12 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         const auto& img = cache_.icon(locked ? "lock_closed" : "lock_open");
         const juce::Image& fallback = cache_.icon("mix_lock");
         const juce::Image& use = img.isValid() ? img : fallback;
-        const float lw = layout_.mixLockBBox.w > 0.0f ? layout_.mixLockBBox.w : 28.0f;
-        const float lh = layout_.mixLockBBox.h > 0.0f ? layout_.mixLockBBox.h : 28.0f;
-        drawSprite(g, use, juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
-                                                  layout_.mixLockCenter.y - lh * 0.5f,
-                                                  lw, lh));
+        const float lw = layout_.mixLockBBox.w > 0.0f ? layout_.mixLockBBox.w : 20.0f;
+        const float lh = layout_.mixLockBBox.h > 0.0f ? layout_.mixLockBBox.h : 20.0f;
+        drawSpriteCentred(g, use,
+                          juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
+                                                 layout_.mixLockCenter.y - lh * 0.5f,
+                                                 lw, lh), 0.80f);
     }
 
     // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.

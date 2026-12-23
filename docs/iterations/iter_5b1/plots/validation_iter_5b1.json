@@ -2,7 +2,7 @@
   "iteration": "5B1",
   "version": "0.5.0",
   "validator": "src/scripts/validate_iter_5b1.py",
-  "elapsed_s": 9.24,
+  "elapsed_s": 8.6,
   "summary": {
     "passed": 20,
     "failed": 0,
@@ -37,9 +37,9 @@
       "status": "PASS",
       "pass": true,
       "detail": {
-        "total_bytes": 2175854,
+        "total_bytes": 2188949,
         "budget_bytes": 6291456,
-        "total_mib": 2.0751,
+        "total_mib": 2.0875,
         "file_count": 26
       }
     },
@@ -192,31 +192,58 @@
         "save_gear_icon_quality": {
           "icon_save.png": {
             "size": [
-              128,
-              128
+              256,
+              256
             ],
             "content_bbox": [
               0,
               0,
-              128,
-              128
+              256,
+              256
             ],
-            "aa_edge_ratio": 0.272
+            "aa_edge_ratio": 0.093
           },
           "icon_gear.png": {
             "size": [
-              128,
-              128
+              256,
+              256
             ],
             "content_bbox": [
               0,
               0,
-              128,
-              128
+              256,
+              256
             ],
-            "aa_edge_ratio": 0.193
+            "aa_edge_ratio": 0.101
           }
-        }
+        },
+        "lock_icon_aspect": {
+          "icon_lock_closed.png": {
+            "size": [
+              84,
+              91
+            ],
+            "expected": [
+              84,
+              91
+            ],
+            "aspect": 0.9231,
+            "source_aspect": 0.9231
+          },
+          "icon_lock_open.png": {
+            "size": [
+              91,
+              111
+            ],
+            "expected": [
+              91,
+              111
+            ],
+            "aspect": 0.8198,
+            "source_aspect": 0.8198
+          }
+        },
+        "mix_lock_opacity": 0.8
       }
     },
     "no_duplicate_baked_text_audit": {
@@ -262,31 +289,31 @@
               960,
               720
             ],
-            "bytes": 750159,
-            "mean": 45.534,
-            "std": 28.944
+            "bytes": 749728,
+            "mean": 45.536,
+            "std": 28.94
           },
           "active": {
             "size": [
               960,
               720
             ],
-            "bytes": 757590,
-            "mean": 47.579,
-            "std": 32.775
+            "bytes": 757469,
+            "mean": 47.58,
+            "std": 32.757
           },
           "about": {
             "size": [
               960,
               720
             ],
-            "bytes": 365365,
-            "mean": 21.359,
-            "std": 20.335
+            "bytes": 365204,
+            "mean": 21.358,
+            "std": 20.331
           }
         },
-        "idle_vs_active_mean_abs_diff": 0.01471737888835817,
-        "active_vs_about_mean_abs_diff": 0.117938871113565,
+        "idle_vs_active_mean_abs_diff": 0.01468837183800719,
+        "active_vs_about_mean_abs_diff": 0.1179423660300492,
         "meter_inL_idle_mean": 32.3,
         "meter_inL_active_mean": 82.24,
         "about_corner_mean": 26.84,
@@ -455,15 +482,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0142512052,
-        "rtf_96k": 0.026962954,
+        "rtf_48k": 0.0142919679,
+        "rtf_96k": 0.027043051,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.0027443005,
-        "strings_stage_rtf_48k": 0.003418101,
-        "ml_brain_rtf_48k": 0.0018292005,
-        "chamber_stage_rtf_48k": 0.0023433005,
-        "aether_stage_rtf_48k": 0.0031885005,
+        "warmth_stage1_rtf_48k": 0.0027569705,
+        "strings_stage_rtf_48k": 0.0034373755,
+        "ml_brain_rtf_48k": 0.001764713,
+        "chamber_stage_rtf_48k": 0.002314217,
+        "aether_stage_rtf_48k": 0.003090173,
         "stage_cpu_ok": true,
         "pass": true,
         "thresholds": {
@@ -483,12 +510,12 @@
         "wake_transitions": 1,
         "waited_blocks_to_sleep": 595,
         "waited_seconds_to_sleep": 6.34666667,
-        "active_seconds": 0.029730005,
-        "sleep_seconds_per_run": 0.00013630002,
-        "speedup": 218.121795,
+        "active_seconds": 0.027274403,
+        "sleep_seconds_per_run": 0.00013773928,
+        "speedup": 198.014706,
         "woke": true,
         "zero_sample_wake": true,
-        "denormal_tail_cpu_ratio": 1.00418817,
+        "denormal_tail_cpu_ratio": 1.024246,
         "denormal_tail_ok": true,
         "locked_sleeping": false,
         "locked_sleep_transitions": 0,
@@ -578,9 +605,9 @@
       "pass": true,
       "detail": {
         "version_0p5_0": true,
-        "vst3_bytes": 8952810,
-        "vst3_md5": "3f41b2e2ca54ad5b1c890ab614cbe43f",
-        "standalone_bytes": 10158168,
+        "vst3_bytes": 8966634,
+        "vst3_md5": "74739534246a64170965dfc74180d713",
+        "standalone_bytes": 10170968,
         "dll_count": 17,
         "bad_mingw_dlls": [],
         "standalone_bad_mingw_dlls": [],
@@ -592,7 +619,7 @@
         "debug_sections": [],
         "splash_off": true,
         "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
-        "dest_md5": "3f41b2e2ca54ad5b1c890ab614cbe43f",
+        "dest_md5": "74739534246a64170965dfc74180d713",
         "md5_match": true,
         "per_user_duplicate_exists": false
       }
@@ -607,8 +634,8 @@
           1920,
           1440
         ],
-        "bytes": 1917311,
-        "std": 29.175
+        "bytes": 1915916,
+        "std": 29.143
       }
     }
   }
