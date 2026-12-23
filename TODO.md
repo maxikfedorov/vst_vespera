@@ -1,15 +1,8 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 3A (Фаза A: `VesperaHarmNet` 9 222 параметра / header
-50.8 KB, чистый корпус 50k прогрессий, `STRINGS` 24 волновода, 11/11 гейтов, RFC 3B). Следующий
-этап — `3B`: боевая реализация `STRINGS` + `ML Harmony Brain` по
-`docs/iterations/iter_3a/iter_3a_rfc_3b.md`.
-
-## Итерация 3B — Полюс A, часть 2: `STRINGS` + ML Harmony Brain (C++20 / SSE2)
-
-- [ ] **3B:** боевая реализация `src/dsp/ml_harmony_brain.h` (12× `__m128` VQT, `VesperaHarmNet` без аллокаций, Temperley HMM + энтропийный полифонический гейт, `alignas(64) HarmonyTelemetry`, base64-декодирование весов в `prepare()`) и `src/dsp/strings_stage.h` (24 волновода, 6× `__m128`, калибровка Thiran/DC-block, Bark-маска, `Piano/Cello/Drone`, send в `CHAMBER`) с интеграцией в `VesperaEngine`.
-- [ ] **3B:** обязательные доработки 2B из RFC 3B: (a) `WarmthStage` CPU `<= 0.003 RTF` (`HIIR<8>/<6>`, векторизация L/R, control-rate Hammer Felt) для полного `RTF < 0.015 @48k / < 0.030 @96k`; (b) смягчение pre-drive выше 50% (`13 + 4Δ - 4Δ²`, max 15 dB) с сохранением дефолта 35%; (c) Hibernation по тишине входа И выхода + запрет сна в `CORE_HARMONY=LOCK`/Freeze.
-- [ ] **3B:** `validate_iter_3b.py` (регресс 2B 24/24 + ML/STRINGS-гейты, C++↔NumPy паритет, инварианты #1/#2/#3/#8/#9/#10/#11), CLI probes, Windows x64 Release VST3/Standalone (0 MinGW DLL, 3 экспорта, stripped), системный деплой VST3, синхронизация SDD и отчёт 3B.
+Открытые задачи после завершения Итерации 3B (`v0.3.0`: боевой C++20/SSE2 `ML Harmony Brain` +
+`STRINGS` 24 волновода, доработки 2B: `WarmthStage` CPU, pre-drive, Hibernation, 37/37 гейтов).
+Следующий этап — `4A`: Python-прототип `AETHER` (ревербератор Полюса B) и RFC 4B.
 
 ## Итерация 4A / 4B — Полюс B: `AETHER`
 

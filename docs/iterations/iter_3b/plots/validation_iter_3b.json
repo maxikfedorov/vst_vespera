@@ -1,0 +1,1693 @@
+{
+  "iteration": "3B",
+  "generated_by": "src/scripts/validate_iter_3b.py",
+  "version": "0.3.0",
+  "gates": {
+    "registry_cpp_vs_md_48": {
+      "id": "registry_cpp_vs_md_48",
+      "pass": true,
+      "detail": {
+        "md_count": 48,
+        "cpp_count": 48,
+        "mismatches": [],
+        "log_skew_count": 7
+      },
+      "status": "PASS"
+    },
+    "rt_alloc_zero": {
+      "id": "rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "null_test_bitexact": {
+      "id": "null_test_bitexact",
+      "pass": true,
+      "detail": {
+        "cases": [
+          {
+            "file": "synth_baritone_E1_nofund_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_chord_change_Em_to_Fsharpmaj7_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_chord_rach_cm_add9_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_chromatic_Csharp1_to_E2_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_chromatic_cluster_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_pluck_impulse_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "synth_sine_sweep_100_18k_48k.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          },
+          {
+            "file": "Kasper - Baritone guitar samples - 01 Demo.wav",
+            "max_abs_diff": 0,
+            "pass": true
+          }
+        ]
+      },
+      "status": "PASS"
+    },
+    "silence_sweep_lt_minus120": {
+      "id": "silence_sweep_lt_minus120",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "silence-test",
+        "worst_peak_db": -1000,
+        "max_abs_dc": 0,
+        "dc_offset": 0,
+        "peak_db": -1000,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "limiter_ceiling_ok": {
+      "id": "limiter_ceiling_ok",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "limiter-test",
+        "input_peak_dbfs": 12,
+        "output_peak_dbfs": -0.0999998934,
+        "output_peak_db": -0.0999998934,
+        "peak_db": -0.0999998934,
+        "ceiling_dbfs": -0.1,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "multi_sr_25_25": {
+      "id": "multi_sr_25_25",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0125109841,
+        "rtf_96k": 0.0251991555,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.0029310075,
+        "strings_stage_rtf_48k": 0.003658935,
+        "ml_brain_rtf_48k": 0.0018481915,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "hibernation_ge_3x": {
+      "id": "hibernation_ge_3x",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "hibernation-test",
+        "sleeping": true,
+        "sleep_transitions": 1,
+        "wake_transitions": 1,
+        "waited_blocks_to_sleep": 433,
+        "waited_seconds_to_sleep": 4.61866667,
+        "active_seconds": 0.027562531,
+        "sleep_seconds_per_run": 0.00015956747,
+        "speedup": 172.732769,
+        "woke": true,
+        "zero_sample_wake": true,
+        "denormal_tail_cpu_ratio": 0.973736744,
+        "denormal_tail_ok": true,
+        "locked_sleeping": false,
+        "locked_sleep_transitions": 0,
+        "locked_ok": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "ui_snapshot_960x720_nonblank": {
+      "id": "ui_snapshot_960x720_nonblank",
+      "pass": true,
+      "detail": {
+        "tool": "vespera_ui_snapshot",
+        "mode": "snapshot",
+        "width": 960,
+        "height": 720,
+        "resizable": false,
+        "pixel_mean": 30.143338,
+        "pixel_std": 24.535614,
+        "min_luminance": 13.6338,
+        "max_luminance": 221.107202,
+        "title": "VESPERA",
+        "status_utf8": "VESPERA v0.3.0 · 48 APVTS · Stereo",
+        "fonts": [
+          "EBGaramond12-Bold",
+          "UISans-Regular",
+          "UISans-Bold"
+        ],
+        "splash_screen": false,
+        "pass": true,
+        "png": "docs/iterations/iter_3b/plots/ui_snapshot_3b.png",
+        "png_bytes": 52397,
+        "png_size": [
+          960,
+          720
+        ],
+        "png_luma_std": 24.522280260534043
+      },
+      "status": "PASS"
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      },
+      "status": "PASS"
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      },
+      "status": "PASS"
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      },
+      "status": "PASS"
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_occurrences": 1,
+        "cmake_in_snapshot_only": true
+      },
+      "status": "PASS"
+    },
+    "windows_vst3_build": {
+      "id": "windows_vst3_build",
+      "pass": true,
+      "detail": {
+        "vst3_bytes": 6851050,
+        "vst3_md5": "be0fa227ebe98008f25f838cef29caca",
+        "standalone_bytes": 8055384,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": []
+      },
+      "status": "PASS"
+    },
+    "windows_deploy_md5_no_duplicate": {
+      "id": "windows_deploy_md5_no_duplicate",
+      "pass": true,
+      "detail": {
+        "src_md5": "be0fa227ebe98008f25f838cef29caca",
+        "dest_md5": "be0fa227ebe98008f25f838cef29caca",
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "per_user_duplicate_exists": false
+      },
+      "status": "PASS"
+    },
+    "warmth_adaa1_snar_gt_70db": {
+      "id": "warmth_adaa1_snar_gt_70db",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "alias_snar_db": 73.58,
+        "threshold_db": 70.0,
+        "h2_db_220hz_rms_minus22_w50": -27.627,
+        "h3_db_220hz_rms_minus22_w50": -29.99
+      }
+    },
+    "feedback_stability_and_dc": {
+      "id": "feedback_stability_and_dc",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "feedback-stress-test",
+        "frames": 480000,
+        "pre_limiter_peak_dbfs": -14.3038635,
+        "post_limiter_peak_dbfs": -0.124381033,
+        "dc_offset_dbfs": -100.021249,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dead_control_14_of_14": {
+      "id": "dead_control_14_of_14",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "diffs": {
+          "CORE_WARMTH": 0.125241,
+          "CORE_CHAMBER": 0.069542,
+          "CORE_VOICING": 0.083321,
+          "ADV_INPUT_TRIM": 0.038379,
+          "ADV_HAMMER_ATTACK": 0.011654,
+          "ADV_TRIODE_BIAS": 0.009716,
+          "ADV_OPTO_SUSTAIN": 0.045331,
+          "ADV_BODY_SIZE": 0.031303,
+          "ADV_BODY_DAMPING": 0.016979,
+          "ADV_FHOLE_AIR": 0.048871,
+          "ADV_FEEDBACK_BLOOM": 0.154343,
+          "ADV_SOUNDBOARD_WIDTH": 0.030371,
+          "ADV_SUB_ANCHOR_HZ": 0.019619,
+          "ADV_OPTO_POSITION": 0.027534
+        },
+        "threshold": 0.001,
+        "non_finite": 0
+      }
+    },
+    "harmnet_weights_le_60kb": {
+      "id": "harmnet_weights_le_60kb",
+      "pass": true,
+      "detail": {
+        "header": "src/dsp/vespera_harmnet_weights.h",
+        "header_bytes": 50745,
+        "under_60kb": true,
+        "num_params": 9222,
+        "expected_params": 9222,
+        "raw_weight_bytes": 36888,
+        "header_sha256": "96ec35c64465c457d9f4362540b0a640b3991357a944f95d55fd12f974119799",
+        "weights_raw_sha256": "f31af4d6ec9e2d0bb4cc0dea5cdff955f7c9d9a64899c64f2aabed416b0421ef",
+        "raw_sha_in_comment": true
+      },
+      "status": "PASS"
+    },
+    "harmnet_cpp_vs_numpy_parity": {
+      "id": "harmnet_cpp_vs_numpy_parity",
+      "pass": true,
+      "detail": {
+        "frames_numpy": 400,
+        "frames_cpp": 400,
+        "max_abs_feature_diff": 7.8e-08,
+        "max_abs_logit_diff": 5.581e-06,
+        "tolerance": 0.0001,
+        "finite": true
+      },
+      "status": "PASS"
+    },
+    "ml_baritone_E1_nofund_chroma": {
+      "id": "ml_baritone_E1_nofund_chroma",
+      "pass": true,
+      "detail": {
+        "expected_pc": 4,
+        "expected_note": "E",
+        "frames_active": 390,
+        "e_top1_share_raw": 1.0,
+        "e_top1_share_g_str": 1.0,
+        "top1_hist_raw": [
+          0,
+          0,
+          0,
+          0,
+          390,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        "mean_chroma_E": 0.9523,
+        "mean_chroma_B": 0.7249
+      },
+      "status": "PASS"
+    },
+    "ml_chord_change_latency_le_25ms": {
+      "id": "ml_chord_change_latency_le_25ms",
+      "pass": true,
+      "detail": {
+        "boundary_s": 2.5,
+        "theta_chg": 0.86,
+        "trigger_times_s": [
+          2.52
+        ],
+        "false_triggers_before_boundary": 0,
+        "latency_ms": 20.0,
+        "gate_le_ms": 25.0
+      },
+      "status": "PASS"
+    },
+    "ml_entropy_guard_cluster": {
+      "id": "ml_entropy_guard_cluster",
+      "pass": true,
+      "detail": {
+        "cluster_change_time_s": 2.0,
+        "w_key_tonal_mean": 0.9414,
+        "w_key_tonal_max": 0.9786,
+        "w_key_cluster_first_200ms": 0.2497,
+        "w_key_cluster_late_mean": 0.0038,
+        "drop_below_0p15_ms": 40.0,
+        "gate_ms": 100.0,
+        "entropy_tonal_mean": 0.0478,
+        "entropy_cluster_late": 0.9999
+      },
+      "status": "PASS"
+    },
+    "ml_melody_false_trigger_suppression": {
+      "id": "ml_melody_false_trigger_suppression",
+      "pass": true,
+      "detail": {
+        "track": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "frames": 5600,
+        "trigger_count": 8,
+        "prototype_3a_trigger_count": 58,
+        "gate_le": 10,
+        "trigger_times_s_first20": [
+          2.08,
+          3.04,
+          4.08,
+          5.47,
+          8.88,
+          11.07,
+          20.74,
+          28.44
+        ]
+      },
+      "status": "PASS"
+    },
+    "ml_ood_odin2_guitar_generalization": {
+      "id": "ml_ood_odin2_guitar_generalization",
+      "pass": true,
+      "detail": {
+        "f0_audit": {
+          "036_C2_DP1.wav": {
+            "sr": 48000,
+            "measured_f0_hz": 32.5,
+            "filename_midi_if_naive": 36,
+            "actual_midi_verified": 24,
+            "actual_note_hz_from_midi": 32.7,
+            "octave_naming_offset_semitones": 12,
+            "consistent": true
+          },
+          "048_C3_DP1.wav": {
+            "sr": 44100,
+            "measured_f0_hz": 65.5,
+            "filename_midi_if_naive": 48,
+            "actual_midi_verified": 36,
+            "actual_note_hz_from_midi": 65.41,
+            "octave_naming_offset_semitones": 12,
+            "consistent": true
+          },
+          "060_C4_DP1.wav": {
+            "sr": 44100,
+            "measured_f0_hz": 131.0,
+            "filename_midi_if_naive": 60,
+            "actual_midi_verified": 48,
+            "actual_note_hz_from_midi": 130.81,
+            "octave_naming_offset_semitones": 12,
+            "consistent": true
+          }
+        },
+        "n_single_chords": 24,
+        "n_transitions": 12,
+        "chroma_f1_raw": 0.5778,
+        "chroma_f1_g_str": 0.6839,
+        "chord_change_f1": 1.0,
+        "chord_change_event_f1": 1.0,
+        "chord_change_frame_f1": 0.5714,
+        "chord_change_events_tp_fp_fn": [
+          12,
+          0,
+          0
+        ],
+        "latency_ms_mean": 20.0,
+        "latency_ms_max": 20.0,
+        "latency_detected": 12,
+        "theta_chg": 0.8600000000000001,
+        "per_item": [
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "chord",
+            "latency_ms": null,
+            "triggers": []
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          },
+          {
+            "kind": "transition",
+            "latency_ms": 20.0,
+            "triggers": [
+              0.92
+            ]
+          }
+        ]
+      },
+      "status": "PASS"
+    },
+    "ml_smart_damper_ge_20db_180ms": {
+      "id": "ml_smart_damper_ge_20db_180ms",
+      "pass": true,
+      "detail": {
+        "trigger_time_s": 2.52,
+        "latency_ms": 20.0,
+        "damped_decay_180ms_db": -80.51,
+        "undamped_decay_180ms_db": -4.46,
+        "extra_damping_180ms_db": 76.06,
+        "max_sample_jump_trigger_window": 0.0016,
+        "max_sample_jump_before_trigger": 0.00322,
+        "click_ratio_vs_before": 0.495,
+        "non_finite": 0,
+        "damped_meta": {
+          "mode": "strings-render",
+          "frames": 240000,
+          "sample_rate": 48000,
+          "stage_peak_db": -11.9606559,
+          "stage_peak_dbfs_pre_limiter": -11.9606559,
+          "dc_offset_dbfs": -155.810505,
+          "non_finite": 0,
+          "ml_triggers": 500
+        },
+        "undamped_meta": {
+          "mode": "strings-render",
+          "frames": 240000,
+          "sample_rate": 48000,
+          "stage_peak_db": -11.9606559,
+          "stage_peak_dbfs_pre_limiter": -11.9606559,
+          "dc_offset_dbfs": -153.221353,
+          "non_finite": 0,
+          "ml_triggers": 500
+        }
+      },
+      "status": "PASS"
+    },
+    "strings_bark_mask_ge_12db": {
+      "id": "strings_bark_mask_ge_12db",
+      "pass": true,
+      "detail": {
+        "root_pc": 0,
+        "low_octave_strings": {
+          "C": {
+            "midi": 36,
+            "interval": 0,
+            "gain_db": 0.0
+          },
+          "C#": {
+            "midi": 37,
+            "interval": 1,
+            "gain_db": -14.895
+          },
+          "D": {
+            "midi": 38,
+            "interval": 2,
+            "gain_db": -14.895
+          },
+          "D#": {
+            "midi": 39,
+            "interval": 3,
+            "gain_db": -14.895
+          },
+          "E": {
+            "midi": 40,
+            "interval": 4,
+            "gain_db": -14.895
+          },
+          "F": {
+            "midi": 41,
+            "interval": 5,
+            "gain_db": 0.0
+          },
+          "F#": {
+            "midi": 42,
+            "interval": 6,
+            "gain_db": 0.0
+          },
+          "G": {
+            "midi": 43,
+            "interval": 7,
+            "gain_db": 0.0
+          }
+        },
+        "worst_forbidden_gain_db": -14.895,
+        "allowed_low_gain_db": [
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "upper_G2sharp_B3_max_abs_gain_db": 0.0,
+        "gate_db": -12.0,
+        "all_roots_checked": 12,
+        "cpp_mask_verified": true
+      },
+      "status": "PASS"
+    },
+    "strings_lock_stability_and_dc": {
+      "id": "strings_lock_stability_and_dc",
+      "pass": true,
+      "detail": {
+        "input": "0 dBFS impulse + 10 s uniform white noise (seed 0x10CC)",
+        "mode": "Drone",
+        "harmony": "LOCK",
+        "core_strings": 100.0,
+        "frames": 483840,
+        "seconds": 10.08,
+        "non_finite": 0,
+        "peak_dbfs_pre_limiter": -0.4945,
+        "dc_offset_dbfs": -105.151,
+        "meta": {
+          "mode": "strings-render",
+          "frames": 483840,
+          "sample_rate": 48000,
+          "stage_peak_db": -0.494538177,
+          "stage_peak_dbfs_pre_limiter": -0.494538177,
+          "dc_offset_dbfs": -104.896722,
+          "non_finite": 0,
+          "ml_triggers": 1008
+        },
+        "gate": {
+          "non_finite": 0,
+          "peak_le_dbfs": 6.0,
+          "dc_lt_dbfs": -70.0
+        }
+      },
+      "status": "PASS"
+    },
+    "strings_zero_bypass_and_dead_control_16": {
+      "id": "strings_zero_bypass_and_dead_control_16",
+      "pass": true,
+      "detail": {
+        "core_strings_zero_stage_max_abs": 0.0,
+        "zero_meta": {
+          "mode": "strings-render",
+          "frames": 240000,
+          "sample_rate": 48000,
+          "stage_peak_db": -1000,
+          "stage_peak_dbfs_pre_limiter": -1000,
+          "dc_offset_dbfs": -1000,
+          "non_finite": 0,
+          "ml_triggers": 500
+        },
+        "n_controls": 16,
+        "n_active_gt_1e-3": 16,
+        "min_diff": 0.001357,
+        "diffs": {
+          "CORE_STRINGS": 0.394536,
+          "CORE_HARMONY": 0.183968,
+          "ADV_STR_MODE": 0.44968,
+          "ADV_STR_DECAY": 0.208545,
+          "ADV_STR_BRIGHTNESS": 0.088745,
+          "ADV_STR_INHARMONICITY": 0.001357,
+          "ADV_STR_DETUNE": 0.258879,
+          "ADV_STR_CHAMBER_SEND": 0.117208,
+          "ADV_STR_SWELL_MS": 0.001494,
+          "ADV_STR_OCTAVE_SPAN": 0.133604,
+          "ADV_ML_ADAPT_SPEED": 0.012945,
+          "ADV_ML_ADAPT_DEPTH": 0.101402,
+          "ADV_ML_ENTROPY_GUARD": 0.061786,
+          "ADV_ML_CHORD_SENS": 0.390969,
+          "ADV_ML_DAMPER_HOLD_MS": 0.250005,
+          "ADV_ML_SCALE_BIAS": 0.042396
+        },
+        "probe": "CLI internal tonal Em->F#maj7 probe",
+        "clip_seconds": 4.2,
+        "non_finite": 0
+      },
+      "status": "PASS"
+    },
+    "strings_antigrun_centroid_ratio_ge_0p80": {
+      "id": "strings_antigrun_centroid_ratio_ge_0p80",
+      "pass": true,
+      "detail": {
+        "track": "G1_20_rach",
+        "excerpt_s": 12.0,
+        "dry": {
+          "spectral_centroid_hz": 378.54,
+          "sharpness_acum": 0.4975,
+          "roughness_asper": 0.5029,
+          "band_100_250_share_pct": 25.718
+        },
+        "full_P1": {
+          "spectral_centroid_hz": 312.3,
+          "sharpness_acum": 0.4334,
+          "roughness_asper": 0.6395,
+          "band_100_250_share_pct": 43.17,
+          "centroid_ratio_vs_dry": 0.825
+        },
+        "full_P3": {
+          "spectral_centroid_hz": 294.44,
+          "sharpness_acum": 0.4431,
+          "roughness_asper": 0.6469,
+          "band_100_250_share_pct": 45.672,
+          "centroid_ratio_vs_dry": 0.7778
+        },
+        "prototype_3a_full_p1_centroid_hz": 254.0
+      },
+      "status": "PASS"
+    },
+    "warmth_stage1_rtf_le_0_003": {
+      "id": "warmth_stage1_rtf_le_0_003",
+      "pass": true,
+      "detail": {
+        "warmth_stage1_rtf_48k": 0.002931,
+        "warmth_gate_le": 0.003,
+        "strings_stage_rtf_48k": 0.003659,
+        "strings_gate_le": 0.0045,
+        "ml_brain_rtf_48k": 0.001848,
+        "brain_gate_le": 0.004,
+        "full_engine_rtf_48k": 0.0125109841,
+        "full_engine_rtf_96k": 0.0251991555
+      },
+      "status": "PASS"
+    },
+    "mono_compat_and_sub_anchor": {
+      "id": "mono_compat_and_sub_anchor",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_spectral_coloration_db": 1.4092,
+        "worst_side_below_120hz_db": -43.865,
+        "cases": {
+          "Cm9:P1_Concert_Grand": {
+            "coloration_db": 0.7652,
+            "side_below_120_db": -45.282
+          },
+          "Cm9:P2_Intimate_Felt": {
+            "coloration_db": 0.4081,
+            "side_below_120_db": -43.865
+          },
+          "Cm9:P3_Solo_Cello": {
+            "coloration_db": 0.6821,
+            "side_below_120_db": -45.436
+          },
+          "Cm9:P4_Opera_Baritone": {
+            "coloration_db": 0.5872,
+            "side_below_120_db": -44.061
+          },
+          "Cm9:P5_Cathedral_Organ": {
+            "coloration_db": 0.9547,
+            "side_below_120_db": -44.223
+          },
+          "Cm9:P6_Monolith_Bloom": {
+            "coloration_db": 1.4092,
+            "side_below_120_db": -45.413
+          },
+          "G1_20_rach:P1_Concert_Grand": {
+            "coloration_db": 0.5555,
+            "side_below_120_db": -46.215
+          },
+          "G1_20_rach:P2_Intimate_Felt": {
+            "coloration_db": 0.2873,
+            "side_below_120_db": -48.697
+          },
+          "G1_20_rach:P3_Solo_Cello": {
+            "coloration_db": 0.5061,
+            "side_below_120_db": -49.859
+          },
+          "G1_20_rach:P4_Opera_Baritone": {
+            "coloration_db": 0.4321,
+            "side_below_120_db": -50.295
+          },
+          "G1_20_rach:P5_Cathedral_Organ": {
+            "coloration_db": 0.7016,
+            "side_below_120_db": -44.006
+          },
+          "G1_20_rach:P6_Monolith_Bloom": {
+            "coloration_db": 1.1137,
+            "side_below_120_db": -45.566
+          },
+          "G2_18_legnani_fp_bridge:P1_Concert_Grand": {
+            "coloration_db": 0.6782,
+            "side_below_120_db": -50.775
+          },
+          "G2_18_legnani_fp_bridge:P2_Intimate_Felt": {
+            "coloration_db": 0.3573,
+            "side_below_120_db": -53.372
+          },
+          "G2_18_legnani_fp_bridge:P3_Solo_Cello": {
+            "coloration_db": 0.598,
+            "side_below_120_db": -54.086
+          },
+          "G2_18_legnani_fp_bridge:P4_Opera_Baritone": {
+            "coloration_db": 0.5076,
+            "side_below_120_db": -54.3
+          },
+          "G2_18_legnani_fp_bridge:P5_Cathedral_Organ": {
+            "coloration_db": 0.8333,
+            "side_below_120_db": -48.702
+          },
+          "G2_18_legnani_fp_bridge:P6_Monolith_Bloom": {
+            "coloration_db": 1.2469,
+            "side_below_120_db": -47.773
+          },
+          "G2_tsvetok_melody:P1_Concert_Grand": {
+            "coloration_db": 0.6668,
+            "side_below_120_db": -46.337
+          },
+          "G2_tsvetok_melody:P2_Intimate_Felt": {
+            "coloration_db": 0.3512,
+            "side_below_120_db": -49.059
+          },
+          "G2_tsvetok_melody:P3_Solo_Cello": {
+            "coloration_db": 0.5855,
+            "side_below_120_db": -49.252
+          },
+          "G2_tsvetok_melody:P4_Opera_Baritone": {
+            "coloration_db": 0.5027,
+            "side_below_120_db": -49.777
+          },
+          "G2_tsvetok_melody:P5_Cathedral_Organ": {
+            "coloration_db": 0.8314,
+            "side_below_120_db": -44.282
+          },
+          "G2_tsvetok_melody:P6_Monolith_Bloom": {
+            "coloration_db": 1.2264,
+            "side_below_120_db": -43.897
+          }
+        }
+      }
+    },
+    "zero_percent_clean_bypass": {
+      "id": "zero_percent_clean_bypass",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "unity_max_abs_diff_stereo_probe": 1.4901161193847656e-08,
+        "chamber_zero_control_diffs": {
+          "CORE_VOICING": 0.0,
+          "ADV_BODY_SIZE": 0.0,
+          "ADV_FHOLE_AIR": 0.0,
+          "ADV_FEEDBACK_BLOOM": 0.0,
+          "ADV_SOUNDBOARD_WIDTH": 0.0,
+          "ADV_SUB_ANCHOR_HZ": 0.0,
+          "ADV_BODY_DAMPING": 0.0
+        },
+        "threshold": 1e-05
+      }
+    },
+    "multi_sr_invariance_lt_1db": {
+      "id": "multi_sr_invariance_lt_1db",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_max_abs_db": 0.279,
+        "threshold_db": 1.0,
+        "cases": {
+          "44100": {
+            "max_abs_db": 0.066,
+            "worst_band_hz": 12500,
+            "rms_db": 0.022
+          },
+          "96000": {
+            "max_abs_db": 0.279,
+            "worst_band_hz": 12500,
+            "rms_db": 0.096
+          }
+        }
+      }
+    },
+    "sharpness_guard_lt_1p80": {
+      "id": "sharpness_guard_lt_1p80",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_sharpness_acum": 0.5443,
+        "threshold": 1.8,
+        "dry": {
+          "G1_20_rach": 0.5148,
+          "G2_18_legnani_fp_bridge": 0.4722,
+          "G2_tsvetok_melody": 0.4682
+        },
+        "worst_roughness_asper": 0.4829,
+        "worst_fluctuation_vacil": 0.6923
+      }
+    },
+    "voicing_distinct_gt_1p5db": {
+      "id": "voicing_distinct_gt_1p5db",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "min_median_abs_db": 1.647,
+        "pairs": {
+          "PIANO_CELLO": 1.648,
+          "PIANO_ORGAN": 3.06,
+          "CELLO_ORGAN": 1.647
+        },
+        "threshold_db": 1.5
+      }
+    },
+    "sys_mix_50_no_3db_bump": {
+      "id": "sys_mix_50_no_3db_bump",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "rms_50_dbfs": -21.791,
+        "rms_linear_expected_dbfs": -21.791,
+        "bump_db": -0.0,
+        "max_abs_diff_vs_linear": 1.4901161193847656e-08,
+        "threshold_bump_db": 0.1
+      }
+    },
+    "audition_wavs_8_float32_rms18_peak": {
+      "id": "audition_wavs_8_float32_rms18_peak",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 8,
+        "rms_target_dbfs": -18.0,
+        "peak_ceiling_dbfs": -1.0,
+        "files": {
+          "G1_20_rach_00_DRY.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -2.518,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "params": "dry",
+            "verified": true
+          },
+          "G1_20_rach_01_P1_Piano_Strings.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.848,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "params": "P1",
+            "verified": true
+          },
+          "G1_20_rach_02_P3_Cello_Strings.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.845,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "params": "P3",
+            "verified": true
+          },
+          "G1_20_rach_03_P10_Drone_Lock.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -5.669,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "params": "P10",
+            "verified": true
+          },
+          "G2_tsvetok_melody_00_DRY.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -1.017,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "params": "dry",
+            "verified": true
+          },
+          "G2_tsvetok_melody_01_P1_Piano_Strings.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.118,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "params": "P1",
+            "verified": true
+          },
+          "G2_tsvetok_melody_02_P3_Cello_Strings.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.623,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "params": "P3",
+            "verified": true
+          },
+          "G2_tsvetok_melody_03_P1_NoStrings.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.177,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "params": "P1 + {'CORE_STRINGS': 0}",
+            "verified": true
+          }
+        }
+      }
+    }
+  },
+  "summary": {
+    "passed": 37,
+    "failed": 0,
+    "total": 37,
+    "all_pass": true
+  },
+  "diagnostics": {
+    "warmth_calibration": {
+      "alias_snar_adaa1_2xhiir_db": 73.58,
+      "h2_db_220hz_rms_minus22_w50": -27.627,
+      "h3_db_220hz_rms_minus22_w50": -29.99,
+      "opto_gr_mean_db_tone": 1.34874344,
+      "warmth_process_meta": {
+        "mode": "triode-core",
+        "frames": 480000,
+        "sample_rate": 48000,
+        "peak_db": -4.28557972
+      }
+    },
+    "antigrun_diag": {
+      "track": "G1_20_rach",
+      "excerpt_s": 12.0,
+      "dry": {
+        "spectral_centroid_hz": 378.54,
+        "sharpness_acum": 0.4975,
+        "roughness_asper": 0.5029,
+        "band_100_250_share_pct": 25.718
+      },
+      "full_P1": {
+        "spectral_centroid_hz": 312.3,
+        "sharpness_acum": 0.4334,
+        "roughness_asper": 0.6395,
+        "band_100_250_share_pct": 43.17,
+        "centroid_ratio_vs_dry": 0.825
+      },
+      "full_P3": {
+        "spectral_centroid_hz": 294.44,
+        "sharpness_acum": 0.4431,
+        "roughness_asper": 0.6469,
+        "band_100_250_share_pct": 45.672,
+        "centroid_ratio_vs_dry": 0.7778
+      },
+      "prototype_3a_full_p1_centroid_hz": 254.0
+    },
+    "stage_cpu": {
+      "warmth_stage1_rtf_48k": 0.002931,
+      "warmth_gate_le": 0.003,
+      "strings_stage_rtf_48k": 0.003659,
+      "strings_gate_le": 0.0045,
+      "ml_brain_rtf_48k": 0.001848,
+      "brain_gate_le": 0.004,
+      "full_engine_rtf_48k": 0.0125109841,
+      "full_engine_rtf_96k": 0.0251991555
+    },
+    "corpus_profiles": {
+      "G1_20_rach": {
+        "dry": {
+          "sharpness_acum": 0.5148,
+          "roughness_asper": 0.3225,
+          "fluctuation_vacil": 0.2341,
+          "spectral_centroid_hz": 383.26,
+          "band_180_400_share_pct": 42.174
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4956,
+            "roughness_asper": 0.4572,
+            "fluctuation_vacil": 0.1825,
+            "spectral_centroid_hz": 328.86,
+            "T1": 0.0155,
+            "T2": 0.1755,
+            "T3": 0.809,
+            "side_to_mid_db": -12.585,
+            "coloration_db": 0.5555,
+            "side_below_120_db": -46.215,
+            "band_180_400_share_pct": 53.266,
+            "opto_gr_mean_db": 1.486,
+            "sharpness_ratio_vs_dry": 0.9627,
+            "centroid_ratio_vs_dry": 0.858
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.5183,
+            "roughness_asper": 0.4348,
+            "fluctuation_vacil": 0.1771,
+            "spectral_centroid_hz": 343.87,
+            "T1": 0.018,
+            "T2": 0.1582,
+            "T3": 0.8238,
+            "side_to_mid_db": -15.068,
+            "coloration_db": 0.2873,
+            "side_below_120_db": -48.697,
+            "band_180_400_share_pct": 50.581,
+            "opto_gr_mean_db": 1.357,
+            "sharpness_ratio_vs_dry": 1.0068,
+            "centroid_ratio_vs_dry": 0.8972
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.529,
+            "roughness_asper": 0.4792,
+            "fluctuation_vacil": 0.1696,
+            "spectral_centroid_hz": 324.23,
+            "T1": 0.0208,
+            "T2": 0.1892,
+            "T3": 0.79,
+            "side_to_mid_db": -13.672,
+            "coloration_db": 0.5061,
+            "side_below_120_db": -49.859,
+            "band_180_400_share_pct": 49.293,
+            "opto_gr_mean_db": 2.74,
+            "sharpness_ratio_vs_dry": 1.0275,
+            "centroid_ratio_vs_dry": 0.846
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5443,
+            "roughness_asper": 0.4821,
+            "fluctuation_vacil": 0.1668,
+            "spectral_centroid_hz": 333.6,
+            "T1": 0.023,
+            "T2": 0.188,
+            "T3": 0.789,
+            "side_to_mid_db": -14.218,
+            "coloration_db": 0.4321,
+            "side_below_120_db": -50.295,
+            "band_180_400_share_pct": 49.47,
+            "opto_gr_mean_db": 3.708,
+            "sharpness_ratio_vs_dry": 1.0572,
+            "centroid_ratio_vs_dry": 0.8704
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.5412,
+            "roughness_asper": 0.4829,
+            "fluctuation_vacil": 0.1786,
+            "spectral_centroid_hz": 346.83,
+            "T1": 0.0142,
+            "T2": 0.1908,
+            "T3": 0.795,
+            "side_to_mid_db": -11.43,
+            "coloration_db": 0.7016,
+            "side_below_120_db": -44.006,
+            "band_180_400_share_pct": 58.139,
+            "opto_gr_mean_db": 2.904,
+            "sharpness_ratio_vs_dry": 1.0513,
+            "centroid_ratio_vs_dry": 0.905
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5364,
+            "roughness_asper": 0.4796,
+            "fluctuation_vacil": 0.1784,
+            "spectral_centroid_hz": 320.36,
+            "T1": 0.0228,
+            "T2": 0.2709,
+            "T3": 0.7063,
+            "side_to_mid_db": -10.38,
+            "coloration_db": 1.1137,
+            "side_below_120_db": -45.566,
+            "band_180_400_share_pct": 59.625,
+            "opto_gr_mean_db": 2.463,
+            "sharpness_ratio_vs_dry": 1.0419,
+            "centroid_ratio_vs_dry": 0.8359
+          }
+        }
+      },
+      "G2_18_legnani_fp_bridge": {
+        "dry": {
+          "sharpness_acum": 0.4722,
+          "roughness_asper": 0.1666,
+          "fluctuation_vacil": 0.798,
+          "spectral_centroid_hz": 328.24,
+          "band_180_400_share_pct": 50.273
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4231,
+            "roughness_asper": 0.1974,
+            "fluctuation_vacil": 0.6923,
+            "spectral_centroid_hz": 260.39,
+            "T1": 0.2392,
+            "T2": 0.477,
+            "T3": 0.2838,
+            "side_to_mid_db": -15.574,
+            "coloration_db": 0.6782,
+            "side_below_120_db": -50.775,
+            "band_180_400_share_pct": 61.133,
+            "opto_gr_mean_db": 1.366,
+            "sharpness_ratio_vs_dry": 0.896,
+            "centroid_ratio_vs_dry": 0.7933
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.434,
+            "roughness_asper": 0.1923,
+            "fluctuation_vacil": 0.6625,
+            "spectral_centroid_hz": 272.96,
+            "T1": 0.2226,
+            "T2": 0.4632,
+            "T3": 0.3141,
+            "side_to_mid_db": -18.066,
+            "coloration_db": 0.3573,
+            "side_below_120_db": -53.372,
+            "band_180_400_share_pct": 60.095,
+            "opto_gr_mean_db": 1.204,
+            "sharpness_ratio_vs_dry": 0.9191,
+            "centroid_ratio_vs_dry": 0.8316
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.4365,
+            "roughness_asper": 0.1841,
+            "fluctuation_vacil": 0.6871,
+            "spectral_centroid_hz": 252.74,
+            "T1": 0.3025,
+            "T2": 0.3995,
+            "T3": 0.298,
+            "side_to_mid_db": -16.646,
+            "coloration_db": 0.598,
+            "side_below_120_db": -54.086,
+            "band_180_400_share_pct": 51.38,
+            "opto_gr_mean_db": 2.483,
+            "sharpness_ratio_vs_dry": 0.9244,
+            "centroid_ratio_vs_dry": 0.77
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.4452,
+            "roughness_asper": 0.1904,
+            "fluctuation_vacil": 0.67,
+            "spectral_centroid_hz": 263.23,
+            "T1": 0.2845,
+            "T2": 0.4016,
+            "T3": 0.3139,
+            "side_to_mid_db": -17.06,
+            "coloration_db": 0.5076,
+            "side_below_120_db": -54.3,
+            "band_180_400_share_pct": 52.84,
+            "opto_gr_mean_db": 3.312,
+            "sharpness_ratio_vs_dry": 0.9428,
+            "centroid_ratio_vs_dry": 0.8019
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.4411,
+            "roughness_asper": 0.1881,
+            "fluctuation_vacil": 0.6827,
+            "spectral_centroid_hz": 282.5,
+            "T1": 0.237,
+            "T2": 0.4681,
+            "T3": 0.2949,
+            "side_to_mid_db": -13.892,
+            "coloration_db": 0.8333,
+            "side_below_120_db": -48.702,
+            "band_180_400_share_pct": 64.64,
+            "opto_gr_mean_db": 2.703,
+            "sharpness_ratio_vs_dry": 0.9341,
+            "centroid_ratio_vs_dry": 0.8606
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.4337,
+            "roughness_asper": 0.1874,
+            "fluctuation_vacil": 0.659,
+            "spectral_centroid_hz": 265.85,
+            "T1": 0.2876,
+            "T2": 0.6344,
+            "T3": 0.078,
+            "side_to_mid_db": -12.404,
+            "coloration_db": 1.2469,
+            "side_below_120_db": -47.773,
+            "band_180_400_share_pct": 63.314,
+            "opto_gr_mean_db": 2.305,
+            "sharpness_ratio_vs_dry": 0.9184,
+            "centroid_ratio_vs_dry": 0.8099
+          }
+        }
+      },
+      "G2_tsvetok_melody": {
+        "dry": {
+          "sharpness_acum": 0.4682,
+          "roughness_asper": 0.3985,
+          "fluctuation_vacil": 0.2161,
+          "spectral_centroid_hz": 330.69,
+          "band_180_400_share_pct": 56.569
+        },
+        "presets": {
+          "P1_Concert_Grand": {
+            "sharpness_acum": 0.4687,
+            "roughness_asper": 0.4118,
+            "fluctuation_vacil": 0.1593,
+            "spectral_centroid_hz": 281.72,
+            "T1": 0.148,
+            "T2": 0.6581,
+            "T3": 0.1939,
+            "side_to_mid_db": -14.728,
+            "coloration_db": 0.6668,
+            "side_below_120_db": -46.337,
+            "band_180_400_share_pct": 63.814,
+            "opto_gr_mean_db": 1.561,
+            "sharpness_ratio_vs_dry": 1.001,
+            "centroid_ratio_vs_dry": 0.8519
+          },
+          "P2_Intimate_Felt": {
+            "sharpness_acum": 0.4837,
+            "roughness_asper": 0.4114,
+            "fluctuation_vacil": 0.1525,
+            "spectral_centroid_hz": 288.68,
+            "T1": 0.1393,
+            "T2": 0.6549,
+            "T3": 0.2058,
+            "side_to_mid_db": -17.395,
+            "coloration_db": 0.3512,
+            "side_below_120_db": -49.059,
+            "band_180_400_share_pct": 62.403,
+            "opto_gr_mean_db": 1.43,
+            "sharpness_ratio_vs_dry": 1.0332,
+            "centroid_ratio_vs_dry": 0.873
+          },
+          "P3_Solo_Cello": {
+            "sharpness_acum": 0.506,
+            "roughness_asper": 0.406,
+            "fluctuation_vacil": 0.1402,
+            "spectral_centroid_hz": 273.94,
+            "T1": 0.2077,
+            "T2": 0.6157,
+            "T3": 0.1765,
+            "side_to_mid_db": -15.899,
+            "coloration_db": 0.5855,
+            "side_below_120_db": -49.252,
+            "band_180_400_share_pct": 59.761,
+            "opto_gr_mean_db": 2.881,
+            "sharpness_ratio_vs_dry": 1.0808,
+            "centroid_ratio_vs_dry": 0.8284
+          },
+          "P4_Opera_Baritone": {
+            "sharpness_acum": 0.5168,
+            "roughness_asper": 0.4078,
+            "fluctuation_vacil": 0.1396,
+            "spectral_centroid_hz": 278.9,
+            "T1": 0.2003,
+            "T2": 0.6201,
+            "T3": 0.1795,
+            "side_to_mid_db": -16.479,
+            "coloration_db": 0.5027,
+            "side_below_120_db": -49.777,
+            "band_180_400_share_pct": 60.029,
+            "opto_gr_mean_db": 3.901,
+            "sharpness_ratio_vs_dry": 1.1039,
+            "centroid_ratio_vs_dry": 0.8434
+          },
+          "P5_Cathedral_Organ": {
+            "sharpness_acum": 0.502,
+            "roughness_asper": 0.4237,
+            "fluctuation_vacil": 0.1611,
+            "spectral_centroid_hz": 293.21,
+            "T1": 0.1541,
+            "T2": 0.6599,
+            "T3": 0.186,
+            "side_to_mid_db": -13.447,
+            "coloration_db": 0.8314,
+            "side_below_120_db": -44.282,
+            "band_180_400_share_pct": 68.746,
+            "opto_gr_mean_db": 3.05,
+            "sharpness_ratio_vs_dry": 1.0723,
+            "centroid_ratio_vs_dry": 0.8866
+          },
+          "P6_Monolith_Bloom": {
+            "sharpness_acum": 0.5002,
+            "roughness_asper": 0.3809,
+            "fluctuation_vacil": 0.1769,
+            "spectral_centroid_hz": 283.02,
+            "T1": 0.1986,
+            "T2": 0.6433,
+            "T3": 0.1581,
+            "side_to_mid_db": -11.874,
+            "coloration_db": 1.2264,
+            "side_below_120_db": -43.897,
+            "band_180_400_share_pct": 70.766,
+            "opto_gr_mean_db": 2.581,
+            "sharpness_ratio_vs_dry": 1.0684,
+            "centroid_ratio_vs_dry": 0.8559
+          }
+        }
+      }
+    },
+    "chromatic_180_400_spread_db": {
+      "synth_chamber100_PIANO": 5.175,
+      "synth_default_PIANO": 5.835,
+      "synth_chamber100_CELLO": 5.167,
+      "synth_default_CELLO": 5.97,
+      "synth_chamber100_ORGAN": 5.297,
+      "synth_default_ORGAN": 5.657,
+      "synth_P1_Concert_Grand": 3.454,
+      "synth_P2_Intimate_Felt": 2.94,
+      "synth_P3_Solo_Cello": 3.853,
+      "synth_P4_Opera_Baritone": 3.716,
+      "synth_P5_Cathedral_Organ": 4.08,
+      "synth_P6_Monolith_Bloom": 7.502,
+      "my_di_G1_20_rach_P1_Concert_Grand": 24.039,
+      "my_di_G1_20_rach_P3_Solo_Cello": 22.367,
+      "my_di_G1_20_rach_P5_Cathedral_Organ": 22.647,
+      "my_di_G2_18_legnani_fp_bridge_P1_Concert_Grand": 16.364,
+      "my_di_G2_18_legnani_fp_bridge_P3_Solo_Cello": 16.222,
+      "my_di_G2_18_legnani_fp_bridge_P5_Cathedral_Organ": 16.01,
+      "my_di_G2_tsvetok_melody_P1_Concert_Grand": 5.052,
+      "my_di_G2_tsvetok_melody_P3_Solo_Cello": 5.637,
+      "my_di_G2_tsvetok_melody_P5_Cathedral_Organ": 5.966
+    },
+    "chromatic_spread_worst_synth_db": 7.502,
+    "chromatic_spread_worst_my_di_db": 24.039,
+    "audition_manifest": {
+      "G1_20_rach_00_DRY.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.518,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "params": "dry",
+        "verified": true
+      },
+      "G1_20_rach_01_P1_Piano_Strings.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.848,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "params": "P1",
+        "verified": true
+      },
+      "G1_20_rach_02_P3_Cello_Strings.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.845,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "params": "P3",
+        "verified": true
+      },
+      "G1_20_rach_03_P10_Drone_Lock.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -5.669,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "params": "P10",
+        "verified": true
+      },
+      "G2_tsvetok_melody_00_DRY.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.017,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "params": "dry",
+        "verified": true
+      },
+      "G2_tsvetok_melody_01_P1_Piano_Strings.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.118,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "params": "P1",
+        "verified": true
+      },
+      "G2_tsvetok_melody_02_P3_Cello_Strings.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.623,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "params": "P3",
+        "verified": true
+      },
+      "G2_tsvetok_melody_03_P1_NoStrings.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.177,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "params": "P1 + {'CORE_STRINGS': 0}",
+        "verified": true
+      }
+    },
+    "my_di_ml": {
+      "G1_20_rach": {
+        "frames": 5600,
+        "top_major_pc": "C#",
+        "top_major_mean": 0.0854,
+        "top_minor_pc": "C#",
+        "top_minor_mean": 0.0922,
+        "w_key_mean": 0.2942,
+        "entropy_mean": 0.8631,
+        "trigger_count": 0,
+        "trigger_times_first10": []
+      },
+      "G2_tsvetok_melody": {
+        "frames": 5600,
+        "top_major_pc": "G",
+        "top_major_mean": 0.1111,
+        "top_minor_pc": "D",
+        "top_minor_mean": 0.2163,
+        "w_key_mean": 0.549,
+        "entropy_mean": 0.5553,
+        "trigger_count": 8,
+        "trigger_times_first10": [
+          2.08,
+          3.04,
+          4.08,
+          5.47,
+          8.88,
+          11.07,
+          20.74,
+          28.44
+        ]
+      }
+    },
+    "elapsed_s": 21.06
+  }
+}

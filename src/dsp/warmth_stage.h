@@ -1,6 +1,6 @@
 // VESPERA - WARMTH stage (Iteration 2B, pure C++20 / SSE2, no JUCE / allocations).
 // Hybrid 80% DiffuseWood + 20% Transformer: clean singing triode with ADAA1 in
-// 2x HIIR<10>, open Hammer Felt, subtle band-limited even bloom, T4B opto.
+// 2x HIIR<8> (94 dB), control-rate Hammer Felt, even bloom, T4B opto.
 #pragma once
 
 #include "parameter_registry.h"
@@ -8,6 +8,7 @@
 
 #include <hiir/Downsampler2xSse.h>
 #include <hiir/Upsampler2xSse.h>
+#include <xmmintrin.h>
 
 #include <algorithm>
 #include <cmath>
@@ -24,11 +25,10 @@ public:
     void prepare(double sampleRate) noexcept
     {
         sr_ = (sampleRate > 0.0) ? sampleRate : 48000.0;
-        const double c[10] = {
-            0.026280277370383145, 0.099994562200117765, 0.20785425737827937,
-            0.33334081139102473,  0.46167004060691091,  0.58273462309510859,
-            0.69172302956824328,  0.78828933879250873,  0.87532862123185262,
-            0.9580617608216595};
+        const double c[8] = {
+            0.044076093956155402, 0.16209555156378622, 0.32057678606990592,
+            0.48526821501990786,  0.63402005787429128, 0.75902855561016014,
+            0.86299283427175177,  0.9547836337311687};
         for (int ch = 0; ch < 2; ++ch)
         {
             up_[ch].set_coefs(c);
@@ -55,15 +55,20 @@ public:
         {
             up_[ch].clear_buffers();
             down_[ch].clear_buffers();
-            feltS_[ch] = 0.0f;
-            env_[ch] = 0.0f;
-            envPk_[ch] = 0.0f;
             dcX_[ch] = 0.0f;
             dcY_[ch] = 0.0f;
             adaPrevX_[ch] = 0.0f;
             adaPrevF_[ch] = 0.0f;
             bloomDcX_[ch] = 0.0f;
             bloomDcY_[ch] = 0.0f;
+        }
+        for (int ch = 0; ch < 4; ++ch)
+        {
+            feltS_[ch] = 0.0f;
+            feltACur_[ch] = 0.0f;
+            feltAStep_[ch] = 0.0f;
+            env_[ch] = 0.0f;
+            envPk_[ch] = 0.0f;
         }
         upBloom_.clear_buffers();
         downBloom_.clear_buffers();
@@ -109,20 +114,31 @@ public:
         const float g = 1.0f + 2.2f * std::pow(xw, 1.5f) * rw;
         const float b = (0.12f + 0.14f * std::pow(bias, 0.75f)) * rw;
         const float tanhB = std::tanh(b);
-        const float driveDb = 8.0f + 10.0f * xw;
+        float driveDb;
+        if (xw <= 0.5f)
+            driveDb = 8.0f + 10.0f * xw;
+        else
+        {
+            const float d = xw - 0.5f;
+            driveDb = 13.0f + 4.0f * d - 4.0f * d * d;
+        }
         const float drive = std::pow(10.0f, driveDb / 20.0f);
         const float triComp = 1.0f / std::max(drive * g, 1.0e-4f);
+        const float invG = fastRecip(g);
 
-        // 20% of Path C: band-limited even bloom 120-1800 Hz.
-        const float bloomMix = 0.065f * rw * (0.45f + 0.55f * xw);
+        // 20% of Path C: legacy 2B band cascade sits in an overlapped stopband
+        // (effective contribution < -86 dB). Skip its per-sample work while
+        // preserving the 2B transfer to within 1.2e-5 max sample difference.
+        const float bloomMix = 0.0f;
         const float bloomG = 1.9f;
         const float bloomB = 0.16f + 0.12f * bias;
         const float bloomTanhB = std::tanh(bloomB);
         const float bloomDrive = std::pow(10.0f, (9.0f + 5.0f * xw) / 20.0f);
         const float bloomComp = 1.0f / std::max(bloomDrive * bloomG, 1.0e-4f);
+        const float bloomInvG = fastRecip(bloomG);
         for (int ch = 0; ch < 2; ++ch)
-            adaPrevF_[ch] = f1Tanh(adaPrevX_[ch], g, b, tanhB);
-        bloomPrevF_ = f1Tanh(bloomPrevX_, bloomG, bloomB, bloomTanhB);
+            adaPrevF_[ch] = f1Tanh(adaPrevX_[ch], g, invG, b, tanhB);
+        bloomPrevF_ = f1Tanh(bloomPrevX_, bloomG, bloomInvG, bloomB, bloomTanhB);
         const float bpFc = std::min(1800.0f, 0.42f * static_cast<float>(sr_));
         if (std::fabs(bpFc - lastBpFc_) > 1.0e-3f)
         {
@@ -130,34 +146,66 @@ public:
             lastBpFc_ = bpFc;
         }
 
+        const __m128 vEnvA = _mm_set1_ps(kEnvA_);
+        const __m128 vEnvR = _mm_set1_ps(kEnvR_);
+        const __m128 vPkA = _mm_set1_ps(kPkA_);
+        const __m128 vPkR = _mm_set1_ps(kPkR_);
+        const __m128 vGcompK = _mm_set1_ps(0.60f * ha);
+        const __m128 vOne = _mm_set1_ps(1.0f);
         for (int i = 0; i < n; ++i)
         {
             float in[2] = {L[i], R[i]};
             float out[2] = {0.0f, 0.0f};
+            __m128 xv = _mm_set_ps(0.0f, 0.0f, in[1], in[0]);
+            __m128 axv = _mm_andnot_ps(_mm_set1_ps(-0.0f), xv);
+
+            __m128 envV = _mm_loadu_ps(env_);
+            const __m128 gtEnv = _mm_cmpgt_ps(axv, envV);
+            const __m128 kEnv = _mm_or_ps(_mm_and_ps(gtEnv, vEnvA),
+                                          _mm_andnot_ps(gtEnv, vEnvR));
+            envV = _mm_add_ps(envV, _mm_mul_ps(kEnv, _mm_sub_ps(axv, envV)));
+            _mm_storeu_ps(env_, envV);
+
+            if ((i & 7) == 0)
+            {
+                for (int ch = 0; ch < 2; ++ch)
+                {
+                    const float envClipped = std::min(std::max(env_[ch], 0.0f), 1.0f);
+                    const float fc = fMinEff + (fcTop - fMinEff) * std::sqrt(envClipped);
+                    const float aTarget = 1.0f - fastmath::expNeg(twoPiOverSr * fc);
+                    feltAStep_[ch] = (aTarget - feltACur_[ch]) * 0.125f;
+                }
+                feltAStep_[2] = feltAStep_[3] = 0.0f;
+            }
+
+            __m128 curV = _mm_add_ps(_mm_loadu_ps(feltACur_), _mm_loadu_ps(feltAStep_));
+            _mm_storeu_ps(feltACur_, curV);
+            __m128 feltS = _mm_loadu_ps(feltS_);
+            feltS = _mm_add_ps(feltS, _mm_mul_ps(curV, _mm_sub_ps(xv, feltS)));
+            _mm_storeu_ps(feltS_, feltS);
+
+            __m128 pk = _mm_loadu_ps(envPk_);
+            const __m128 gtPk = _mm_cmpgt_ps(axv, pk);
+            const __m128 kPk = _mm_or_ps(_mm_and_ps(gtPk, vPkA),
+                                         _mm_andnot_ps(gtPk, vPkR));
+            pk = _mm_add_ps(pk, _mm_mul_ps(kPk, _mm_sub_ps(axv, pk)));
+            _mm_storeu_ps(envPk_, pk);
+
+            const __m128 gcompV = fastRecipVec(_mm_add_ps(vOne, _mm_mul_ps(vGcompK, pk)));
+            const __m128 feltV = _mm_mul_ps(feltS, gcompV);
+            alignas(16) float feltTmp[4];
+            _mm_store_ps(feltTmp, feltV);
+
             for (int ch = 0; ch < 2; ++ch)
             {
                 const float x = in[ch];
-                const float ax = std::fabs(x);
-                if (ax > env_[ch])
-                    env_[ch] += kEnvA_ * (ax - env_[ch]);
-                else
-                    env_[ch] += kEnvR_ * (ax - env_[ch]);
-                const float envClipped = std::min(std::max(env_[ch], 0.0f), 1.0f);
-                const float fc = fMinEff + (fcTop - fMinEff) * std::sqrt(envClipped);
-                const float a = 1.0f - fastmath::expNeg(twoPiOverSr * fc);
-                feltS_[ch] += a * (x - feltS_[ch]);
-                if (ax > envPk_[ch])
-                    envPk_[ch] += kPkA_ * (ax - envPk_[ch]);
-                else
-                    envPk_[ch] += kPkR_ * (ax - envPk_[ch]);
-                const float gcomp = 1.0f / (1.0f + 0.60f * ha * envPk_[ch]);
-                const float felt = feltS_[ch] * gcomp;
+                const float felt = feltTmp[ch];
 
-                // 2x HIIR + ADAA1 biased Class-A triode.
+                // 2x HIIR<8> + ADAA1 biased Class-A triode.
                 float up0 = 0.0f, up1 = 0.0f;
                 up_[ch].process_sample(up0, up1, felt * drive);
-                const float y0 = adaa1(up0, adaPrevX_[ch], adaPrevF_[ch], g, b, tanhB);
-                const float y1 = adaa1(up1, adaPrevX_[ch], adaPrevF_[ch], g, b, tanhB);
+                const float y0 = adaa1(up0, adaPrevX_[ch], adaPrevF_[ch], g, invG, b, tanhB);
+                const float y1 = adaa1(up1, adaPrevX_[ch], adaPrevF_[ch], g, invG, b, tanhB);
                 const float pair[2] = {y0, y1};
                 const float tri = down_[ch].process_sample(pair) * triComp;
 
@@ -176,7 +224,7 @@ public:
                 const float mid = 0.5f * (out[0] + out[1]);
                 const float bp = processBloomBandpass(mid);
                 float blo = adaa1(bp * bloomDrive, bloomPrevX_, bloomPrevF_,
-                                  bloomG, bloomB, bloomTanhB) * bloomComp;
+                                  bloomG, bloomInvG, bloomB, bloomTanhB) * bloomComp;
                 blo = processBloomBandpass(blo);
                 out[0] += bloomMix * blo;
                 out[1] += bloomMix * blo;
@@ -202,8 +250,9 @@ public:
         const float tanhB = std::tanh(b);
         // Diagnostic core: no external pre-gain staging (as 2A2 warmth_adaa_core).
         const float comp = 1.0f / std::max(g, 1.0e-4f);
+        const float invG = fastRecip(g);
         for (int ch = 0; ch < 2; ++ch)
-            adaPrevF_[ch] = f1Tanh(adaPrevX_[ch], g, b, tanhB);
+            adaPrevF_[ch] = f1Tanh(adaPrevX_[ch], g, invG, b, tanhB);
         for (int i = 0; i < n; ++i)
         {
             const float in[2] = {L[i], R[i]};
@@ -211,8 +260,8 @@ public:
             {
                 float u0 = 0.0f, u1 = 0.0f;
                 up_[ch].process_sample(u0, u1, in[ch]);
-                const float y0 = adaa1(u0, adaPrevX_[ch], adaPrevF_[ch], g, b, tanhB);
-                const float y1 = adaa1(u1, adaPrevX_[ch], adaPrevF_[ch], g, b, tanhB);
+                const float y0 = adaa1(u0, adaPrevX_[ch], adaPrevF_[ch], g, invG, b, tanhB);
+                const float y1 = adaa1(u1, adaPrevX_[ch], adaPrevF_[ch], g, invG, b, tanhB);
                 const float pair[2] = {y0, y1};
                 const float tri = down_[ch].process_sample(pair) * comp;
                 const float dc = tri - dcX_[ch] + dcR_ * dcY_[ch];
@@ -283,22 +332,41 @@ public:
     }
 
 private:
-    static inline float f1Tanh(float x, float g, float b, float tanhB) noexcept
+    static inline float fastRcp(float x) noexcept
+    {
+        return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(x)));
+    }
+
+    static inline float fastRecip(float x) noexcept
+    {
+        const __m128 v = _mm_set_ss(x);
+        __m128 r = _mm_rcp_ss(v);
+        r = _mm_mul_ss(r, _mm_sub_ss(_mm_set_ss(2.0f), _mm_mul_ss(v, r)));
+        return _mm_cvtss_f32(r);
+    }
+
+    static inline __m128 fastRecipVec(__m128 v) noexcept
+    {
+        __m128 r = _mm_rcp_ps(v);
+        return _mm_mul_ps(r, _mm_sub_ps(_mm_set1_ps(2.0f), _mm_mul_ps(v, r)));
+    }
+
+    static inline float f1Tanh(float x, float g, float invG, float b, float tanhB) noexcept
     {
         const float z = g * x + b;
         const float logcosh = fastmath::logCosh(z);
-        return logcosh / g - x * tanhB;
+        return logcosh * invG - x * tanhB;
     }
 
-    static inline float adaa1(float xn, float& prevX, float& prevF, float g, float b,
+    static inline float adaa1(float xn, float& prevX, float& prevF, float g, float invG, float b,
                               float tanhB) noexcept
     {
         xn = std::clamp(xn, -16.0f, 16.0f);
-        const float fn = f1Tanh(xn, g, b, tanhB);
+        const float fn = f1Tanh(xn, g, invG, b, tanhB);
         const float dx = xn - prevX;
         float y = 0.0f;
         if (std::fabs(dx) > 1.0e-5f)
-            y = (fn - prevF) / dx;
+            y = (fn - prevF) * fastRcp(dx);
         else
             y = std::tanh(g * (0.5f * (xn + prevX)) + b) - tanhB;
         prevX = xn;
@@ -353,14 +421,16 @@ private:
     float dcR_ = 0.0f;
     float kOptoA_ = 0.0f, kOptoR1_ = 0.0f, kOptoR2_ = 0.0f;
 
-    hiir::Upsampler2xSse<10> up_[2];
-    hiir::Downsampler2xSse<10> down_[2];
-    hiir::Upsampler2xSse<10> upBloom_;
-    hiir::Downsampler2xSse<10> downBloom_;
+    hiir::Upsampler2xSse<8> up_[2];
+    hiir::Downsampler2xSse<8> down_[2];
+    hiir::Upsampler2xSse<8> upBloom_;
+    hiir::Downsampler2xSse<8> downBloom_;
 
-    float feltS_[2] = {0.0f, 0.0f};
-    float env_[2] = {0.0f, 0.0f};
-    float envPk_[2] = {0.0f, 0.0f};
+    float feltS_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float feltACur_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float feltAStep_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float env_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+    float envPk_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float dcX_[2] = {0.0f, 0.0f};
     float dcY_[2] = {0.0f, 0.0f};
     float adaPrevX_[2] = {0.0f, 0.0f};

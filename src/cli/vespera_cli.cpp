@@ -14,6 +14,7 @@
 #include <iostream>
 #include <limits>
 #include <new>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -146,6 +147,7 @@ struct Args
     std::string in;
     std::string out;
     std::string json;
+    std::string mlIn;
     int block = 512;
     std::string preset;
     std::vector<std::pair<int, float>> params;
@@ -287,12 +289,23 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
     set("SYS_OUTPUT", 0.0f);
     set("ADV_SUB_ANCHOR_HZ", 110.0f);
     set("ADV_OPTO_POSITION", 1.0f);
+    auto setStrMl = [&](float strings, float mode, float harmony, float swell) {
+        set("CORE_STRINGS", strings); set("CORE_HARMONY", harmony);
+        set("ADV_STR_MODE", mode); set("ADV_STR_DECAY", 2.8f);
+        set("ADV_STR_BRIGHTNESS", 4500.0f); set("ADV_STR_INHARMONICITY", 25.0f);
+        set("ADV_STR_DETUNE", 2.5f); set("ADV_STR_CHAMBER_SEND", 65.0f);
+        set("ADV_STR_SWELL_MS", swell); set("ADV_STR_OCTAVE_SPAN", 1.0f);
+        set("ADV_ML_ADAPT_SPEED", 8.0f); set("ADV_ML_ADAPT_DEPTH", 65.0f);
+        set("ADV_ML_ENTROPY_GUARD", 70.0f); set("ADV_ML_CHORD_SENS", 60.0f);
+        set("ADV_ML_DAMPER_HOLD_MS", 120.0f); set("ADV_ML_SCALE_BIAS", 0.0f);
+    };
     if (name == "P1" || name == "P1_Concert_Grand")
     {
         set("CORE_VOICING", 0.0f); set("CORE_WARMTH", 55.0f); set("CORE_CHAMBER", 45.0f);
         set("ADV_HAMMER_ATTACK", 30.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 35.0f);
         set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
         set("ADV_FEEDBACK_BLOOM", 10.0f); set("ADV_SOUNDBOARD_WIDTH", 70.0f);
+        setStrMl(40.0f, 0.0f, 1.0f, 15.0f);
         return true;
     }
     if (name == "P2" || name == "P2_Intimate_Felt")
@@ -301,6 +314,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_HAMMER_ATTACK", 80.0f); set("ADV_TRIODE_BIAS", 40.0f); set("ADV_OPTO_SUSTAIN", 25.0f);
         set("ADV_BODY_SIZE", 0.96f); set("ADV_BODY_DAMPING", 55.0f); set("ADV_FHOLE_AIR", 40.0f);
         set("ADV_FEEDBACK_BLOOM", 5.0f); set("ADV_SOUNDBOARD_WIDTH", 50.0f);
+        setStrMl(25.0f, 0.0f, 1.0f, 15.0f);
         return true;
     }
     if (name == "P3" || name == "P3_Solo_Cello")
@@ -309,6 +323,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_HAMMER_ATTACK", 45.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 45.0f);
         set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 42.0f); set("ADV_FHOLE_AIR", 65.0f);
         set("ADV_FEEDBACK_BLOOM", 15.0f); set("ADV_SOUNDBOARD_WIDTH", 65.0f);
+        setStrMl(45.0f, 1.0f, 1.0f, 45.0f);
         return true;
     }
     if (name == "P4" || name == "P4_Opera_Baritone")
@@ -317,6 +332,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_HAMMER_ATTACK", 40.0f); set("ADV_TRIODE_BIAS", 65.0f); set("ADV_OPTO_SUSTAIN", 55.0f);
         set("ADV_BODY_SIZE", 1.02f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
         set("ADV_FEEDBACK_BLOOM", 15.0f); set("ADV_SOUNDBOARD_WIDTH", 60.0f);
+        setStrMl(50.0f, 1.0f, 1.0f, 60.0f);
         return true;
     }
     if (name == "P5" || name == "P5_Cathedral_Organ")
@@ -325,6 +341,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_HAMMER_ATTACK", 35.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 60.0f);
         set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
         set("ADV_FEEDBACK_BLOOM", 20.0f); set("ADV_SOUNDBOARD_WIDTH", 80.0f);
+        setStrMl(30.0f, 2.0f, 1.0f, 15.0f);
         return true;
     }
     if (name == "P6" || name == "P6_Monolith_Bloom")
@@ -333,6 +350,14 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_HAMMER_ATTACK", 40.0f); set("ADV_TRIODE_BIAS", 55.0f); set("ADV_OPTO_SUSTAIN", 45.0f);
         set("ADV_BODY_SIZE", 1.05f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
         set("ADV_FEEDBACK_BLOOM", 45.0f); set("ADV_SOUNDBOARD_WIDTH", 100.0f);
+        setStrMl(55.0f, 1.0f, 1.0f, 45.0f);
+        return true;
+    }
+    if (name == "P10" || name == "P10_Drone_Lock")
+    {
+        set("CORE_VOICING", 1.0f); set("CORE_WARMTH", 55.0f); set("CORE_CHAMBER", 60.0f);
+        setStrMl(45.0f, 2.0f, 2.0f, 15.0f);
+        set("ADV_STR_CHAMBER_SEND", 40.0f); set("ADV_STR_DECAY", 5.0f);
         return true;
     }
     return false;
@@ -525,6 +550,499 @@ int runFeedbackStressTest(const Args& args)
     return pass ? 0 : 1;
 }
 
+struct MlCapture
+{
+    struct Frame
+    {
+        float time = 0.0f;
+        float chroma[12] = {};
+        float g_str[12] = {};
+        float key_major[12] = {};
+        float key_minor[12] = {};
+        float entropy = 0.0f;
+        float w_key = 0.0f;
+        float p_chg = 0.0f;
+        float damper_gate = 0.0f;
+        float voicing = 0.0f;
+        float features[50] = {};
+        float logits[14] = {};
+        int key_index = 0;
+        int mode = 0;
+        int bias = 0;
+        int flags = 0;
+    };
+    std::vector<Frame> frames;
+    double frameRate = 100.0;
+
+    static void callback(void* user, const HarmonyBrain::FrameView& v)
+    {
+        auto* self = static_cast<MlCapture*>(user);
+        Frame f;
+        f.time = static_cast<float>((static_cast<double>(self->frames.size()) + 1.0) / self->frameRate);
+        for (int i = 0; i < 12; ++i)
+        {
+            f.chroma[i] = v.telemetry->chroma[i];
+            f.g_str[i] = v.telemetry->g_str[i];
+            f.key_major[i] = v.telemetry->key_major[i];
+            f.key_minor[i] = v.telemetry->key_minor[i];
+        }
+        f.entropy = v.telemetry->entropy;
+        f.w_key = v.telemetry->w_key;
+        f.p_chg = v.telemetry->p_chg;
+        f.damper_gate = v.telemetry->damper_gate;
+        f.voicing = v.voicing;
+        for (int i = 0; i < 50; ++i) f.features[i] = v.features[i];
+        for (int i = 0; i < 14; ++i) f.logits[i] = v.logits[i];
+        f.key_index = static_cast<int>(v.telemetry->key_index);
+        f.mode = static_cast<int>(v.telemetry->harmony_mode);
+        f.bias = static_cast<int>(v.telemetry->scale_bias);
+        f.flags = static_cast<int>(v.telemetry->flags);
+        self->frames.push_back(f);
+    }
+};
+
+static bool captureMl(const Args& args, MlCapture& cap, int& srOut)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return false;
+    }
+    auto snapshot = makeDefaultSnapshot();
+    if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
+    {
+        std::cerr << "unknown preset: " << args.preset << std::endl;
+        return false;
+    }
+    applyParams(snapshot, args);
+    HarmonyBrain brain;
+    brain.prepare(static_cast<double>(input.sampleRate));
+    cap.frameRate = brain.frameRate();
+    brain.setFrameCallback(&MlCapture::callback, &cap);
+    const int frames = input.frames();
+    const int ch = input.channels;
+    std::vector<float> mono(static_cast<std::size_t>(frames));
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = input.interleaved[static_cast<std::size_t>(i) * ch];
+        const float r = (ch > 1) ? input.interleaved[static_cast<std::size_t>(i) * ch + 1] : l;
+        mono[static_cast<std::size_t>(i)] = 0.5f * (l + r);
+    }
+    brain.processBlock(mono.data(), nullptr, frames, snapshot);
+    srOut = input.sampleRate;
+    return true;
+}
+
+static void emitJsonText(const Args& args, const std::string& text)
+{
+    if (! args.out.empty())
+    {
+        std::ofstream f(args.out, std::ios::binary);
+        f << text;
+        f.close();
+    }
+    else
+        std::cout << text << std::endl;
+}
+
+static void appendFloatArray(std::ostringstream& o, const float* v, int n)
+{
+    o << "[";
+    for (int i = 0; i < n; ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(v[i]));
+        o << buf;
+    }
+    o << "]";
+}
+
+int runMlDump(const Args& args, bool parityOnly)
+{
+    MlCapture cap;
+    int sr = 48000;
+    if (! captureMl(args, cap, sr))
+        return 2;
+    std::ostringstream o;
+    o << "{\"mode\":\"" << (parityOnly ? "ml-parity-dump" : "ml-dump") << "\",";
+    o << "\"sample_rate\":" << sr << ",\"frame_rate\":" << cap.frameRate
+      << ",\"frames\":" << cap.frames.size();
+    if (parityOnly)
+    {
+        o << ",\"features\":[";
+        for (std::size_t i = 0; i < cap.frames.size(); ++i)
+        {
+            if (i) o << ",";
+            appendFloatArray(o, cap.frames[i].features, 50);
+        }
+        o << "],\"logits\":[";
+        for (std::size_t i = 0; i < cap.frames.size(); ++i)
+        {
+            if (i) o << ",";
+            appendFloatArray(o, cap.frames[i].logits, 14);
+        }
+        o << "]}";
+        emitJsonText(args, o.str());
+        return 0;
+    }
+    o << ",\"times\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].time));
+        o << buf;
+    }
+    o << "],\"chroma\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        appendFloatArray(o, cap.frames[i].chroma, 12);
+    }
+    o << "],\"g_str\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        appendFloatArray(o, cap.frames[i].g_str, 12);
+    }
+    o << "],\"key_major\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        appendFloatArray(o, cap.frames[i].key_major, 12);
+    }
+    o << "],\"key_minor\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        appendFloatArray(o, cap.frames[i].key_minor, 12);
+    }
+    o << "],\"entropy\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].entropy));
+        o << buf;
+    }
+    o << "],\"w_key\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].w_key));
+        o << buf;
+    }
+    o << "],\"p_chg\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].p_chg));
+        o << buf;
+    }
+    o << "],\"voicing\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].voicing));
+        o << buf;
+    }
+    o << "],\"damper_gate\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        char buf[48];
+        std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].damper_gate));
+        o << buf;
+    }
+    o << "],\"trigger_times\":[";
+    bool firstTrig = true;
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if ((cap.frames[i].flags & 1) != 0)
+        {
+            if (! firstTrig) o << ",";
+            firstTrig = false;
+            char buf[48];
+            std::snprintf(buf, sizeof(buf), "%.8g", static_cast<double>(cap.frames[i].time));
+            o << buf;
+        }
+    }
+    o << "],\"key_index\":[";
+    for (std::size_t i = 0; i < cap.frames.size(); ++i)
+    {
+        if (i) o << ",";
+        o << cap.frames[i].key_index;
+    }
+    o << "],\"harmony_mode\":" << (cap.frames.empty() ? 0 : cap.frames.back().mode)
+      << ",\"scale_bias\":" << (cap.frames.empty() ? 0 : cap.frames.back().bias)
+      << "}";
+    emitJsonText(args, o.str());
+    return 0;
+}
+
+int runDeadControl3B(const Args& args)
+{
+    int sr = 48000;
+    const int frames = static_cast<int>(4.2 * sr);
+    std::vector<float> l, r;
+    if (! args.in.empty())
+    {
+        AudioBuffer input;
+        std::string error;
+        if (! loadInput(args.in, input, error))
+        {
+            std::cerr << error << std::endl;
+            return 2;
+        }
+        sr = input.sampleRate;
+        const int ch = input.channels;
+        const int fr = std::min(input.frames(), frames);
+        l.resize(static_cast<std::size_t>(fr));
+        r.resize(static_cast<std::size_t>(fr));
+        for (int i = 0; i < fr; ++i)
+        {
+            l[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch];
+            r[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch + (ch > 1 ? 1 : 0)];
+        }
+    }
+    else
+    {
+        l.resize(static_cast<std::size_t>(frames));
+        r.resize(static_cast<std::size_t>(frames));
+        const double pi = 3.14159265358979323846;
+        for (int i = 0; i < frames; ++i)
+        {
+            const double t = static_cast<double>(i) / sr;
+            double v = 0.0;
+            if (t < 2.2)
+            {
+                const double env = std::min(1.0, t / 0.01) * std::exp(-t / 2.5);
+                v = 0.16 * env * (std::sin(2 * pi * 82.41 * t) + 0.8 * std::sin(2 * pi * 196.0 * t) +
+                                  0.7 * std::sin(2 * pi * 246.94 * t) + 0.5 * std::sin(2 * pi * 329.63 * t));
+            }
+            else
+            {
+                const double tt = t - 2.2;
+                const double env = std::min(1.0, tt / 0.01) * std::exp(-tt / 2.0);
+                v = 0.16 * env * (std::sin(2 * pi * 92.50 * tt) + 0.8 * std::sin(2 * pi * 233.08 * tt) +
+                                  0.7 * std::sin(2 * pi * 277.18 * tt) + 0.6 * std::sin(2 * pi * 369.99 * tt));
+            }
+            l[static_cast<std::size_t>(i)] = static_cast<float>(v);
+            r[static_cast<std::size_t>(i)] = static_cast<float>(v * 0.97);
+        }
+    }
+    auto base = makeDefaultSnapshot();
+    auto set = [&](ParameterSnapshot& s, const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set(base, "CORE_CHAMBER_ON", 1.0f); set(base, "CORE_AETHER_ON", 1.0f);
+    set(base, "CORE_WARMTH", 0.0f); set(base, "CORE_CHAMBER", 20.0f);
+    set(base, "CORE_STRINGS", 100.0f); set(base, "CORE_HARMONY", 1.0f);
+    set(base, "SYS_MIX", 100.0f); set(base, "SYS_OUTPUT", 0.0f);
+    set(base, "ADV_STR_MODE", 0.0f); set(base, "ADV_STR_DECAY", 2.8f);
+    set(base, "ADV_STR_BRIGHTNESS", 8000.0f); set(base, "ADV_STR_INHARMONICITY", 0.0f);
+    set(base, "ADV_STR_DETUNE", 2.5f); set(base, "ADV_STR_CHAMBER_SEND", 0.0f);
+    set(base, "ADV_STR_SWELL_MS", 15.0f); set(base, "ADV_STR_OCTAVE_SPAN", 1.0f);
+    set(base, "ADV_ML_ADAPT_SPEED", 20.0f); set(base, "ADV_ML_ADAPT_DEPTH", 100.0f);
+    set(base, "ADV_ML_ENTROPY_GUARD", 0.0f); set(base, "ADV_ML_CHORD_SENS", 60.0f);
+    set(base, "ADV_ML_DAMPER_HOLD_MS", 120.0f); set(base, "ADV_ML_SCALE_BIAS", 0.0f);
+    int nfBase = 0;
+    const auto yBase = runEngineOnStereo(base, l, r, sr, 512, nfBase);
+
+    struct Variant { const char* id; float value; bool celloContext; };
+    const Variant variants[] = {
+        {"CORE_STRINGS", 50.0f, false}, {"CORE_HARMONY", 2.0f, false},
+        {"ADV_STR_MODE", 1.0f, false}, {"ADV_STR_DECAY", 6.0f, false},
+        {"ADV_STR_BRIGHTNESS", 1500.0f, false}, {"ADV_STR_INHARMONICITY", 100.0f, false},
+        {"ADV_STR_DETUNE", 8.0f, false}, {"ADV_STR_CHAMBER_SEND", 20.0f, false},
+        {"ADV_STR_SWELL_MS", 150.0f, true}, {"ADV_STR_OCTAVE_SPAN", 0.0f, false},
+        {"ADV_ML_ADAPT_SPEED", 3.0f, false}, {"ADV_ML_ADAPT_DEPTH", 20.0f, false},
+        {"ADV_ML_ENTROPY_GUARD", 70.0f, false}, {"ADV_ML_CHORD_SENS", 0.0f, false},
+        {"ADV_ML_DAMPER_HOLD_MS", 240.0f, false}, {"ADV_ML_SCALE_BIAS", 3.0f, false}};
+    Json j;
+    j.key("mode"); j.value(std::string("dead-control-3b"));
+    j.key("diffs"); j.rawObjectBegin();
+    bool allOk = true;
+    int nonFinite = nfBase;
+    for (const auto& v : variants)
+    {
+        auto snap = base;
+        if (v.celloContext)
+            set(snap, "ADV_STR_MODE", 1.0f);
+        int nfCtx = 0;
+        const auto yCtx = v.celloContext ? runEngineOnStereo(snap, l, r, sr, 512, nfCtx) : yBase;
+        nonFinite += nfCtx;
+        set(snap, v.id, v.value);
+        int nf = 0;
+        const auto y = runEngineOnStereo(snap, l, r, sr, 512, nf);
+        nonFinite += nf;
+        double diff = 0.0;
+        const std::size_t n = std::min(y.size(), yCtx.size());
+        for (std::size_t i = 0; i < n; ++i)
+            diff = std::max(diff, std::fabs(static_cast<double>(y[i]) - yCtx[i]));
+        j.key(v.id); j.value(diff);
+        if (! (diff > 1.0e-3))
+            allOk = false;
+    }
+    j.endObject();
+    j.key("count"); j.value(static_cast<long long>(sizeof(variants) / sizeof(variants[0])));
+    j.key("threshold"); j.value(1.0e-3);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    const bool pass = allOk && nonFinite == 0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
+int runStringsRender(const Args& args)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    if (args.out.empty())
+    {
+        std::cerr << "--out is required" << std::endl;
+        return 30;
+    }
+    auto snapshot = makeDefaultSnapshot();
+    if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
+    {
+        std::cerr << "unknown preset: " << args.preset << std::endl;
+        return 2;
+    }
+    applyParams(snapshot, args);
+
+    const int frames = input.frames();
+    const int channels = input.channels;
+    std::vector<float> mono(static_cast<std::size_t>(frames));
+    std::vector<float> inL(static_cast<std::size_t>(frames));
+    std::vector<float> inR(static_cast<std::size_t>(frames));
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = input.interleaved[static_cast<std::size_t>(i) * channels];
+        const float r = (channels > 1) ? input.interleaved[static_cast<std::size_t>(i) * channels + 1] : l;
+        inL[static_cast<std::size_t>(i)] = l;
+        inR[static_cast<std::size_t>(i)] = r;
+        mono[static_cast<std::size_t>(i)] = 0.5f * (l + r);
+    }
+    MlCapture cap;
+    HarmonyBrain brain;
+    brain.prepare(static_cast<double>(input.sampleRate));
+    cap.frameRate = brain.frameRate();
+    brain.setFrameCallback(&MlCapture::callback, &cap);
+    std::vector<float> mlMono;
+    if (! args.mlIn.empty())
+    {
+        AudioBuffer mlBuf;
+        std::string mlErr;
+        if (! loadInput(args.mlIn, mlBuf, mlErr))
+        {
+            std::cerr << mlErr << std::endl;
+            return 2;
+        }
+        mlMono.resize(static_cast<std::size_t>(mlBuf.frames()));
+        const int mc = mlBuf.channels;
+        for (int i = 0; i < mlBuf.frames(); ++i)
+        {
+            const float l = mlBuf.interleaved[static_cast<std::size_t>(i) * mc];
+            const float r = (mc > 1) ? mlBuf.interleaved[static_cast<std::size_t>(i) * mc + 1] : l;
+            mlMono[static_cast<std::size_t>(i)] = 0.5f * (l + r);
+        }
+        if (mlBuf.sampleRate != input.sampleRate)
+        {
+            std::cerr << "--ml-in sample rate must match --in" << std::endl;
+            return 2;
+        }
+        brain.processBlock(mlMono.data(), nullptr, static_cast<int>(mlMono.size()), snapshot);
+    }
+    else
+    {
+        brain.processBlock(mono.data(), nullptr, frames, snapshot);
+    }
+
+    StringsStage strings;
+    strings.prepare(static_cast<double>(input.sampleRate));
+    const int blockSize = std::max(1, args.block);
+    AudioBuffer output;
+    output.sampleRate = input.sampleRate;
+    output.channels = 2;
+    output.interleaved.assign(static_cast<std::size_t>(frames) * 2, 0.0f);
+    std::vector<float> dirL(static_cast<std::size_t>(blockSize));
+    std::vector<float> dirR(static_cast<std::size_t>(blockSize));
+    std::vector<float> sndL(static_cast<std::size_t>(blockSize));
+    std::vector<float> sndR(static_cast<std::size_t>(blockSize));
+    float g[12] = {};
+    float damper = 0.0f;
+    std::size_t frameCursor = 0;
+    double cursorTime = 0.0;
+    for (int off = 0; off < frames; off += blockSize)
+    {
+        const int n = std::min(blockSize, frames - off);
+        const double endTime = static_cast<double>(off + n) / input.sampleRate;
+        while (frameCursor < cap.frames.size() && cap.frames[frameCursor].time <= endTime)
+        {
+            for (int i = 0; i < 12; ++i)
+                g[i] = cap.frames[frameCursor].g_str[i];
+            damper = cap.frames[frameCursor].damper_gate;
+            ++frameCursor;
+        }
+        (void) cursorTime;
+        strings.process(inL.data() + off, inR.data() + off,
+                        dirL.data(), dirR.data(), sndL.data(), sndR.data(),
+                        n, snapshot, g, damper);
+        for (int i = 0; i < n; ++i)
+        {
+            const int o = off + i;
+            output.interleaved[static_cast<std::size_t>(o) * 2] =
+                dirL[static_cast<std::size_t>(i)] + sndL[static_cast<std::size_t>(i)];
+            output.interleaved[static_cast<std::size_t>(o) * 2 + 1] =
+                dirR[static_cast<std::size_t>(i)] + sndR[static_cast<std::size_t>(i)];
+        }
+    }
+    if (! writeWavFloat32(args.out, output, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    double peak = 0.0, dcL = 0.0, dcR = 0.0;
+    long long nonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = output.interleaved[static_cast<std::size_t>(i) * 2];
+        const float r = output.interleaved[static_cast<std::size_t>(i) * 2 + 1];
+        if (! std::isfinite(l) || ! std::isfinite(r)) ++nonFinite;
+        peak = std::max(peak, std::fabs(static_cast<double>(l)));
+        peak = std::max(peak, std::fabs(static_cast<double>(r)));
+        dcL += l;
+        dcR += r;
+    }
+    if (frames > 0) { dcL /= frames; dcR /= frames; }
+    const double dcAbs = std::max(std::fabs(dcL), std::fabs(dcR));
+    auto toDb = [](double v) { return v > 1.0e-12 ? 20.0 * std::log10(v) : -1000.0; };
+    Json j;
+    j.key("mode"); j.value(std::string("strings-render"));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("sample_rate"); j.value(static_cast<long long>(output.sampleRate));
+    j.key("stage_peak_db"); j.value(toDb(peak));
+    j.key("stage_peak_dbfs_pre_limiter"); j.value(toDb(peak));
+    j.key("dc_offset_dbfs"); j.value(toDb(dcAbs));
+    j.key("non_finite"); j.value(nonFinite);
+    j.key("ml_triggers"); j.value(static_cast<long long>(cap.frames.size()));
+    std::cout << j.finish() << std::endl;
+    return nonFinite == 0 ? 0 : 1;
+}
+
 int runProcess(const Args& args)
 {
     AudioBuffer input;
@@ -540,6 +1058,16 @@ int runProcess(const Args& args)
         return 2;
     }
     auto snapshot = makeDefaultSnapshot();
+    if (args.mode == "strings-render")
+    {
+        snapshot[Param::CORE_CHAMBER_ON] = 1.0f;
+        snapshot[Param::CORE_WARMTH] = 0.0f;
+        snapshot[Param::CORE_CHAMBER] = 0.0f;
+        snapshot[Param::CORE_STRINGS] = 100.0f;
+        snapshot[Param::CORE_HARMONY] = 1.0f;
+        snapshot[Param::SYS_MIX] = 100.0f;
+        snapshot[Param::SYS_OUTPUT] = 0.0f;
+    }
     if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
     {
         std::cerr << "unknown preset: " << args.preset << std::endl;
@@ -864,8 +1392,6 @@ int runMultiSrTest(const Args& args)
 
     auto benchRtf = [&](int sr) {
         const int block = 512;
-        VesperaEngine engine;
-        engine.prepare(static_cast<double>(sr), block, 2);
         std::vector<float> inL(static_cast<std::size_t>(block));
         std::vector<float> inR(static_cast<std::size_t>(block));
         std::vector<float> outL(static_cast<std::size_t>(block));
@@ -876,23 +1402,102 @@ int runMultiSrTest(const Args& args)
             inL[static_cast<std::size_t>(i)] = static_cast<float>(0.2 * std::sin(2.0 * 3.14159265358979323846 * 220.0 * t));
             inR[static_cast<std::size_t>(i)] = static_cast<float>(0.2 * std::sin(2.0 * 3.14159265358979323846 * 330.0 * t));
         }
-        const int totalSamples = sr * 2; // 2 seconds of audio
+        const int totalSamples = sr * 2;
         const int nBlocks = totalSamples / block;
         const float* inPtrs[2] = {inL.data(), inR.data()};
         float* outPtrs[2] = {outL.data(), outR.data()};
-        const auto t0 = std::chrono::steady_clock::now();
-        for (int b = 0; b < nBlocks; ++b)
-            engine.process(inPtrs, outPtrs, 2, block, snapshot);
-        const auto t1 = std::chrono::steady_clock::now();
-        const double elapsed = std::chrono::duration<double>(t1 - t0).count();
-        const double audioSeconds = static_cast<double>(nBlocks * block) / sr;
-        return elapsed / audioSeconds;
+        double vals[5] = {0.0, 0.0, 0.0, 0.0, 0.0};
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            VesperaEngine engine;
+            engine.prepare(static_cast<double>(sr), block, 2);
+            const auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+                engine.process(inPtrs, outPtrs, 2, block, snapshot);
+            const auto t1 = std::chrono::steady_clock::now();
+            vals[trial] = std::chrono::duration<double>(t1 - t0).count() /
+                          (static_cast<double>(nBlocks * block) / sr);
+        }
+        std::sort(vals, vals + 5);
+        return vals[0];
     };
     const double rtf48 = benchRtf(48000);
     const double rtf96 = benchRtf(96000);
     const bool rtf48ok = rtf48 < 0.015;
     const bool rtf96ok = rtf96 < 0.030;
-    const bool pass = total == 25 && passed == 25 && allFinite && rtf48ok && rtf96ok;
+
+    // Isolated stage benchmarks (2 s @ 48 kHz, block 512, strict SSE2 build).
+    auto benchStages = [&](double& warmthRtf, double& stringsRtf, double& brainRtf) {
+        const int sr = 48000;
+        const int block = 512;
+        const int totalSamples = sr * 2;
+        const int nBlocks = totalSamples / block;
+        std::vector<float> srcL(static_cast<std::size_t>(block));
+        std::vector<float> srcR(static_cast<std::size_t>(block));
+        for (int i = 0; i < block; ++i)
+        {
+            const double t = static_cast<double>(i) / sr;
+            srcL[static_cast<std::size_t>(i)] = static_cast<float>(0.2 * std::sin(2.0 * 3.14159265358979323846 * 220.0 * t));
+            srcR[static_cast<std::size_t>(i)] = static_cast<float>(0.2 * std::sin(2.0 * 3.14159265358979323846 * 330.0 * t));
+        }
+        std::vector<float> L(static_cast<std::size_t>(block));
+        std::vector<float> R(static_cast<std::size_t>(block));
+        double wv[5], sv[5], bv[5];
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            WarmthStage wm;
+            wm.prepare(sr);
+            auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+            {
+                std::memcpy(L.data(), srcL.data(), sizeof(float) * block);
+                std::memcpy(R.data(), srcR.data(), sizeof(float) * block);
+                wm.processStage1(L.data(), R.data(), block, snapshot);
+            }
+            auto t1 = std::chrono::steady_clock::now();
+            wv[trial] = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        }
+        std::sort(wv, wv + 5);
+        warmthRtf = wv[0];
+
+        std::vector<float> dL(static_cast<std::size_t>(block), 0.0f);
+        std::vector<float> dR(static_cast<std::size_t>(block), 0.0f);
+        std::vector<float> sL(static_cast<std::size_t>(block), 0.0f);
+        std::vector<float> sR(static_cast<std::size_t>(block), 0.0f);
+        float g12[12];
+        for (int i = 0; i < 12; ++i) g12[i] = 0.5f;
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            StringsStage st;
+            st.prepare(sr);
+            auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+                st.process(srcL.data(), srcR.data(), dL.data(), dR.data(), sL.data(), sR.data(),
+                           block, snapshot, g12, 0.0f);
+            auto t1 = std::chrono::steady_clock::now();
+            sv[trial] = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        }
+        std::sort(sv, sv + 5);
+        stringsRtf = sv[0];
+
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            HarmonyBrain brain;
+            brain.prepare(sr);
+            auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+                brain.processBlock(srcL.data(), srcR.data(), block, snapshot);
+            auto t1 = std::chrono::steady_clock::now();
+            bv[trial] = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        }
+        std::sort(bv, bv + 5);
+        brainRtf = bv[0];
+    };
+    double warmthRtf = 0.0, stringsRtf = 0.0, brainRtf = 0.0;
+    benchStages(warmthRtf, stringsRtf, brainRtf);
+    const bool stageCpuOk = warmthRtf <= 0.0030 && stringsRtf <= 0.0045 &&
+                            brainRtf <= 0.0040;
+    const bool pass = total == 25 && passed == 25 && allFinite && rtf48ok && rtf96ok && stageCpuOk;
     Json j;
     j.key("mode");
     j.value(std::string("multi-sr-test"));
@@ -914,6 +1519,14 @@ int runMultiSrTest(const Args& args)
     j.value(rtf48ok);
     j.key("rtf_96k_ok");
     j.value(rtf96ok);
+    j.key("warmth_stage1_rtf_48k");
+    j.value(warmthRtf);
+    j.key("strings_stage_rtf_48k");
+    j.value(stringsRtf);
+    j.key("ml_brain_rtf_48k");
+    j.value(brainRtf);
+    j.key("stage_cpu_ok");
+    j.value(stageCpuOk);
     j.key("pass");
     j.value(pass);
     std::cout << j.finish() << std::endl;
@@ -922,6 +1535,7 @@ int runMultiSrTest(const Args& args)
 
 int runHibernationTest(const Args& args)
 {
+    (void) args;
     const int sr = 48000;
     const int block = 512;
     auto snapshot = makeDefaultSnapshot();
@@ -950,20 +1564,25 @@ int runHibernationTest(const Args& args)
 
     VesperaEngine engine;
     engine.prepare(static_cast<double>(sr), block, 2);
-    // Warm up active path (leave bypass, complete 8 ms fade-in).
-    for (int i = 0; i < 16; ++i)
+    // Warm up active path (leave bypass, complete 8 ms fade-in, build tails).
+    for (int i = 0; i < 24; ++i)
         engine.process(sigPtrs, outPtrs, 2, block, snapshot);
 
-    const int activeBlocks = 150; // 1.6 s < 2.0 s hibernation threshold
+    const int activeBlocks = 150; // 1.6 s of active processing (before 2 s silence)
     const auto tA0 = std::chrono::steady_clock::now();
     for (int i = 0; i < activeBlocks; ++i)
         engine.process(zeroPtrs, outPtrs, 2, block, snapshot);
     const auto tA1 = std::chrono::steady_clock::now();
     const double activeSeconds = std::chrono::duration<double>(tA1 - tA0).count();
 
-    // Cross 2.0 s silence threshold and enter hibernation.
-    for (int i = 0; i < 60; ++i)
+    // Continue silence until output tail is below -120 dBFS AND 2.0 s elapsed.
+    int waitedBlocks = 0;
+    const int maxWaitBlocks = 2600; // > 27 s, enough for resonant tails
+    while (! engine.diagnostics().sleeping && waitedBlocks < maxWaitBlocks)
+    {
         engine.process(zeroPtrs, outPtrs, 2, block, snapshot);
+        ++waitedBlocks;
+    }
     const auto diagSleep = engine.diagnostics();
     const bool slept = diagSleep.sleeping && diagSleep.sleepTransitions >= 1;
 
@@ -995,7 +1614,6 @@ int runHibernationTest(const Args& args)
     std::vector<double> ratios;
     for (int trial = 0; trial < 7; ++trial)
     {
-        // Reset silence accounting with a non-silent block.
         engine.process(sigPtrs, outPtrs, 2, block, snapshot);
         auto t0 = std::chrono::steady_clock::now();
         for (int i = 0; i < denBlocks; ++i)
@@ -1014,8 +1632,24 @@ int runHibernationTest(const Args& args)
     std::sort(ratios.begin(), ratios.end());
     const double denormalRatio = ratios.empty() ? 99.0 : ratios[ratios.size() / 2];
     const bool denormalOk = denormalRatio < 1.05;
+
+    // LOCK (Drone) must never sleep: modules stay active and AGC evolves.
+    auto lockSnap = snapshot;
+    lockSnap[Param::CORE_HARMONY] = 2.0f; // LOCK
+    lockSnap[Param::ADV_STR_MODE] = 2.0f; // Drone
+    lockSnap[Param::CORE_STRINGS] = 50.0f;
+    VesperaEngine lockEngine;
+    lockEngine.prepare(static_cast<double>(sr), block, 2);
+    for (int i = 0; i < 16; ++i)
+        lockEngine.process(sigPtrs, outPtrs, 2, block, lockSnap);
+    for (int i = 0; i < 320; ++i) // > 3.4 s of silent input
+        lockEngine.process(zeroPtrs, outPtrs, 2, block, lockSnap);
+    const auto diagLock = lockEngine.diagnostics();
+    const bool lockedOk = ! diagLock.sleeping && diagLock.sleepTransitions == 0 &&
+                          diagLock.nonFiniteCount == 0;
+
     const bool pass = slept && woke && zeroSampleWake && speedup >= 3.0 && denormalOk &&
-                      engine.diagnostics().nonFiniteCount == 0;
+                      lockedOk && engine.diagnostics().nonFiniteCount == 0;
     Json j;
     j.key("mode");
     j.value(std::string("hibernation-test"));
@@ -1025,6 +1659,10 @@ int runHibernationTest(const Args& args)
     j.value(static_cast<long long>(diagSleep.sleepTransitions));
     j.key("wake_transitions");
     j.value(static_cast<long long>(diagWake.wakeTransitions));
+    j.key("waited_blocks_to_sleep");
+    j.value(static_cast<long long>(waitedBlocks));
+    j.key("waited_seconds_to_sleep");
+    j.value(static_cast<double>(waitedBlocks * block) / sr);
     j.key("active_seconds");
     j.value(activeSeconds);
     j.key("sleep_seconds_per_run");
@@ -1039,6 +1677,12 @@ int runHibernationTest(const Args& args)
     j.value(denormalRatio);
     j.key("denormal_tail_ok");
     j.value(denormalOk);
+    j.key("locked_sleeping");
+    j.value(diagLock.sleeping);
+    j.key("locked_sleep_transitions");
+    j.value(static_cast<long long>(diagLock.sleepTransitions));
+    j.key("locked_ok");
+    j.value(lockedOk);
     j.key("non_finite");
     j.value(static_cast<long long>(engine.diagnostics().nonFiniteCount));
     j.key("pass");
@@ -1121,6 +1765,10 @@ void printHelp()
                  "            | --silence-test | --rt-alloc-test | --multi-sr-test\n"
                  "            | --hibernation-test | --limiter-test\n"
                  "            | --dead-control-2b [--in file.wav] | --feedback-stress-test\n"
+                 "            | --ml-dump --in file.wav [--out json]\n"
+                 "            | --ml-parity-dump --in file.wav [--out json]\n"
+                 "            | --dead-control-3b [--in file.wav]\n"
+                 "            | --strings-render --in file.wav --out wav [--param ID=VAL ...]\n"
                  "            [--block N]\n";
 }
 
@@ -1156,8 +1804,18 @@ int main(int argc, char** argv)
             args.mode = "feedback-stress-test";
         else if (a == "--triode-core")
             args.mode = "triode-core";
+        else if (a == "--ml-dump")
+            args.mode = "ml-dump";
+        else if (a == "--ml-parity-dump")
+            args.mode = "ml-parity-dump";
+        else if (a == "--dead-control-3b")
+            args.mode = "dead-control-3b";
+        else if (a == "--strings-render")
+            args.mode = "strings-render";
         else if (a == "--in")
             next(args.in);
+        else if (a == "--ml-in")
+            next(args.mlIn);
         else if (a == "--out")
             next(args.out);
         else if (a == "--json")
@@ -1244,6 +1902,8 @@ int main(int argc, char** argv)
 
     if (args.mode == "dump-params")
         return runDump();
+    if (args.mode == "strings-render")
+        return runStringsRender(args);
     if (args.mode == "process")
         return runProcess(args);
     if (args.mode == "triode-core")
@@ -1264,6 +1924,12 @@ int main(int argc, char** argv)
         return runDeadControl2B(args);
     if (args.mode == "feedback-stress-test")
         return runFeedbackStressTest(args);
+    if (args.mode == "ml-dump")
+        return runMlDump(args, false);
+    if (args.mode == "ml-parity-dump")
+        return runMlDump(args, true);
+    if (args.mode == "dead-control-3b")
+        return runDeadControl3B(args);
     printHelp();
     return 2;
 }

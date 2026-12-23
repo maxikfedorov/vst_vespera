@@ -60,8 +60,17 @@ void VesperaEngine::prepare(double sampleRate, int maxBlockSize, int numChannels
     dryR_.assign(cap, 0.0f);
     workL_.assign(cap, 0.0f);
     workR_.assign(cap, 0.0f);
+    strDirL_.assign(cap, 0.0f);
+    strDirR_.assign(cap, 0.0f);
+    strSendL_.assign(cap, 0.0f);
+    strSendR_.assign(cap, 0.0f);
     warmth_.prepare(sampleRate_);
     chamber_.prepare(sampleRate_);
+    brain_.prepare(sampleRate_);
+    strings_.prepare(sampleRate_);
+    telemetryBuf_[0] = HarmonyTelemetry{};
+    telemetryBuf_[1] = HarmonyTelemetry{};
+    telemetrySeq_.store(0, std::memory_order_relaxed);
     prepared_ = true;
     reset();
 }
@@ -77,6 +86,11 @@ void VesperaEngine::resetAudioState() noexcept
     diag_ = EngineDiagnostics{};
     warmth_.reset();
     chamber_.reset();
+    brain_.reset();
+    strings_.reset();
+    telemetryBuf_[0] = HarmonyTelemetry{};
+    telemetryBuf_[1] = HarmonyTelemetry{};
+    telemetrySeq_.store(0, std::memory_order_relaxed);
 }
 
 void VesperaEngine::reset() noexcept
@@ -103,6 +117,15 @@ void VesperaEngine::publishPeaks(float inPeak, float outPeak, float preLimPeak) 
     wakeTransitions_.store(diag_.wakeTransitions, std::memory_order_relaxed);
     nonFiniteCount_.store(diag_.nonFiniteCount, std::memory_order_relaxed);
     optoGrMeanDb_.store(diag_.optoGrMeanDb, std::memory_order_relaxed);
+}
+
+void VesperaEngine::publishTelemetry() noexcept
+{
+    const std::uint32_t s = telemetrySeq_.load(std::memory_order_relaxed);
+    const std::uint32_t idx = ((s >> 1) + 1u) & 1u;
+    telemetrySeq_.store(s + 1u, std::memory_order_release);
+    telemetryBuf_[idx] = brain_.telemetry();
+    telemetrySeq_.store(s + 2u, std::memory_order_release);
 }
 
 void VesperaEngine::processChunk(const float* const* inputs, float* const* outputs, int channels,
@@ -135,16 +158,37 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
     std::memcpy(workL_.data(), dryL_.data(), nn * sizeof(float));
     std::memcpy(workR_.data(), dryR_.data(), nn * sizeof(float));
 
-    // 2) Pole A part 1: WARMTH Stage 1 -> optional Pre Opto -> CHAMBER -> Post Opto.
+    // 2) Pole A part 1: ML sidechain -> WARMTH Stage 1 -> optional Pre Opto
+    //    -> STRINGS (direct + chamber send) -> CHAMBER -> Post Opto.
     if (active && chamberOn)
     {
+        // Sidechain ML strictly before audio processing (0 ms audio delay).
+        brain_.processBlock(dryL_.data(), dryR_.data(), numSamples, snapshot);
+        publishTelemetry();
+
         warmth_.processStage1(workL_.data(), workR_.data(), numSamples, snapshot);
         const bool optoPre = snapshot.choice(Param::ADV_OPTO_POSITION) == 0;
         if (optoPre)
             warmth_.processOpto(workL_.data(), workR_.data(), numSamples, snapshot);
+
+        const HarmonyTelemetry& tel = brain_.telemetry();
+        strings_.process(workL_.data(), workR_.data(),
+                         strDirL_.data(), strDirR_.data(),
+                         strSendL_.data(), strSendR_.data(),
+                         numSamples, snapshot, tel.g_str, tel.damper_gate);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            workL_[static_cast<std::size_t>(i)] += strSendL_[static_cast<std::size_t>(i)];
+            workR_[static_cast<std::size_t>(i)] += strSendR_[static_cast<std::size_t>(i)];
+        }
         chamber_.process(workL_.data(), workR_.data(), numSamples, snapshot);
         if (! optoPre)
             warmth_.processOpto(workL_.data(), workR_.data(), numSamples, snapshot);
+        for (int i = 0; i < numSamples; ++i)
+        {
+            workL_[static_cast<std::size_t>(i)] += strDirL_[static_cast<std::size_t>(i)];
+            workR_[static_cast<std::size_t>(i)] += strDirR_[static_cast<std::size_t>(i)];
+        }
     }
 
     // 3) Coherent linear SYS_MIX, SYS_OUTPUT, SafetyLimiter and bypass fade.
@@ -243,11 +287,20 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         for (int i = 0; i < numSamples; ++i)
             inPeak = std::max(inPeak, std::fabs(inputs[ch][i]));
     }
-    const bool blockSilent = inPeak < static_cast<float>(kSilenceLinear);
+    const bool blockSilentInput = inPeak < static_cast<float>(kSilenceLinear);
+    const bool sleepForbidden = (snapshot.choice(Param::CORE_HARMONY) == 2) ||
+        (snapshot.choice(Param::ADV_AETHER_LATCH) == 1 && snapshot.flag(Param::CORE_AETHER_ON));
+    if (sleeping_ && sleepForbidden)
+    {
+        sleeping_ = false;
+        diag_.sleeping = false;
+        diag_.wakeTransitions += 1;
+        silentSamples_ = 0;
+    }
 
     if (sleeping_)
     {
-        if (blockSilent)
+        if (blockSilentInput)
         {
             for (int ch = 0; ch < channels; ++ch)
                 std::memset(outputs[ch], 0, sizeof(float) * static_cast<std::size_t>(numSamples));
@@ -301,10 +354,11 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         chamber_.reset();
     }
 
-    // Hibernation silence accounting: 2.0 s of silent input (the resonant
-    // tail is already below -120 dBFS long before 2 s for all validated paths,
-    // so entering sleep at the 2 s mark cannot truncate an audible tail).
-    if (active && blockSilent)
+    // Hibernation silence accounting: 2.0 s of silence on BOTH input and
+    // processed output/tails below -120 dBFS. Disabled in LOCK/Freeze.
+    const bool silentNow = blockSilentInput &&
+        (outPeak < static_cast<float>(kSilenceLinear));
+    if (active && ! sleepForbidden && silentNow)
     {
         silentSamples_ += numSamples;
         if (! sleeping_ && silentSamples_ >= static_cast<std::int64_t>(kSilenceSeconds * sampleRate_))
@@ -314,9 +368,11 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
             diag_.sleeping = true;
             warmth_.reset();
             chamber_.reset();
+            strings_.reset();
+            brain_.reset();
         }
     }
-    else if (! blockSilent)
+    else
     {
         silentSamples_ = 0;
     }

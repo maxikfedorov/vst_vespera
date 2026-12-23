@@ -5,6 +5,8 @@
 #include "parameter_registry.h"
 #include "warmth_stage.h"
 #include "chamber_stage.h"
+#include "ml_harmony_brain.h"
+#include "strings_stage.h"
 
 #include <atomic>
 #include <cstdint>
@@ -83,6 +85,21 @@ public:
     float outputPeakDb() const noexcept { return outputPeakDb_.load(std::memory_order_relaxed); }
     float preLimiterPeakDb() const noexcept { return preLimiterPeakDb_.load(std::memory_order_relaxed); }
     float optoGrMeanDb() const noexcept { return optoGrMeanDb_.load(std::memory_order_relaxed); }
+    void copyHarmonyTelemetry(HarmonyTelemetry& out) const noexcept
+    {
+        for (int attempt = 0; attempt < 8; ++attempt)
+        {
+            const std::uint32_t s1 = telemetrySeq_.load(std::memory_order_acquire);
+            if ((s1 & 1u) != 0u)
+                continue;
+            const std::uint32_t idx = (s1 >> 1) & 1u;
+            out = telemetryBuf_[idx];
+            const std::uint32_t s2 = telemetrySeq_.load(std::memory_order_acquire);
+            if (s1 == s2)
+                return;
+        }
+        out = HarmonyTelemetry{};
+    }
     EngineDiagnostics diagnostics() const noexcept
     {
         const auto flags = diagFlags_.load(std::memory_order_relaxed);
@@ -99,6 +116,7 @@ public:
 
 private:
     void publishPeaks(float inPeak, float outPeak, float preLimPeak) noexcept;
+    void publishTelemetry() noexcept;
     void resetAudioState() noexcept;
     void processChunk(const float* const* inputs, float* const* outputs, int channels, int numSamples,
                       const ParameterSnapshot& snapshot, bool active, bool enteringBypass,
@@ -113,7 +131,10 @@ private:
     // Audio-thread state (no locks, no allocations).
     WarmthStage warmth_;
     ChamberStage chamber_;
+    HarmonyBrain brain_;
+    StringsStage strings_;
     std::vector<float> dryL_, dryR_, workL_, workR_;
+    std::vector<float> strDirL_, strDirR_, strSendL_, strSendR_;
     double trimGain_[2] = {1.0, 1.0};
     double trimCoeff_ = 0.002;
     double wetGain_ = 0.0;
@@ -132,6 +153,8 @@ private:
     alignas(64) std::atomic<std::int64_t> nonFiniteCount_{0};
     alignas(64) std::atomic<float> preLimiterPeakDb_{-160.0f};
     alignas(64) std::atomic<float> optoGrMeanDb_{0.0f};
+    alignas(64) HarmonyTelemetry telemetryBuf_[2]{};
+    alignas(64) std::atomic<std::uint32_t> telemetrySeq_{0};
 };
 
 static_assert(std::atomic<float>::is_always_lock_free, "inputPeakDb must be lock-free");
