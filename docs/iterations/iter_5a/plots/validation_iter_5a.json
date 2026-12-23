@@ -1,0 +1,880 @@
+{
+  "iteration": "5a",
+  "script": "src/scripts/validate_iter_5a.py",
+  "elapsed_s": 11.95,
+  "summary": {
+    "passed": 11,
+    "failed": 0,
+    "total": 11,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_budget_le_6mib": {
+      "id": "assets_budget_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 2145462,
+        "budget_bytes": 6291456,
+        "budget_mib": 6.0,
+        "total_mib": 2.0461,
+        "file_count": 26,
+        "files": {
+          "assets/EBGaramond12-Bold.ttf": 31180,
+          "assets/EBGaramond12-Regular.ttf": 63840,
+          "assets/UISans-Bold.ttf": 27880,
+          "assets/UISans-Regular.ttf": 27836,
+          "assets/advanced_layout.json": 36680,
+          "assets/console_plate.jpg": 108819,
+          "assets/fs_button.png": 99293,
+          "assets/icon_gear.png": 3788,
+          "assets/icon_lock_closed.png": 5203,
+          "assets/icon_lock_open.png": 5612,
+          "assets/icon_mixlock.png": 2777,
+          "assets/icon_redo.png": 1904,
+          "assets/icon_save.png": 1451,
+          "assets/icon_undo.png": 1924,
+          "assets/knob_console_brass.png": 102450,
+          "assets/knob_pedal.png": 80545,
+          "assets/layout.json": 75802,
+          "assets/pedal_alpha_mask.png": 10025,
+          "assets/pedal_plate_1_v1.jpg": 277395,
+          "assets/pedal_plate_2_glow.jpg": 265727,
+          "assets/pedal_plate_3_glow_v2.jpg": 268099,
+          "assets/pedal_plate_4_glow_v3.jpg": 268602,
+          "assets/pedal_plate_5_glow_v4.jpg": 269501,
+          "assets/presets_5a.json": 28428,
+          "assets/switch_ab_2pos.png": 18794,
+          "assets/toggle_harmony_3pos.png": 61907
+        }
+      }
+    },
+    "registration_residual_lt_0p15px": {
+      "id": "registration_residual_lt_0p15px",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "residual_px": 0.00025,
+        "dx_px": 0.00025,
+        "dy_px": 0.0,
+        "threshold_px": 0.15,
+        "clean_real_format": "JPEG",
+        "reference_real_format": "JPEG",
+        "loss_before": 1.53718,
+        "loss_after": 1.53717
+      }
+    },
+    "pedal_plates_5_led_unified": {
+      "id": "pedal_plates_5_led_unified",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "plates": [
+          {
+            "stage": "v1",
+            "format": "JPEG",
+            "size": [
+              1210,
+              1210
+            ],
+            "mode": "RGB",
+            "bytes": 277395,
+            "ok": true
+          },
+          {
+            "stage": "glow",
+            "format": "JPEG",
+            "size": [
+              1210,
+              1210
+            ],
+            "mode": "RGB",
+            "bytes": 265727,
+            "ok": true
+          },
+          {
+            "stage": "glow_v2",
+            "format": "JPEG",
+            "size": [
+              1210,
+              1210
+            ],
+            "mode": "RGB",
+            "bytes": 268099,
+            "ok": true
+          },
+          {
+            "stage": "glow_v3",
+            "format": "JPEG",
+            "size": [
+              1210,
+              1210
+            ],
+            "mode": "RGB",
+            "bytes": 268602,
+            "ok": true
+          },
+          {
+            "stage": "glow_v4",
+            "format": "JPEG",
+            "size": [
+              1210,
+              1210
+            ],
+            "mode": "RGB",
+            "bytes": 269501,
+            "ok": true
+          }
+        ],
+        "alpha_mask": {
+          "format": "PNG",
+          "size": [
+            1210,
+            1210
+          ],
+          "mode": "L",
+          "noise_px_after": 0,
+          "noise_px_before": 43447
+        },
+        "led_independent": {
+          "CHAMBER": {
+            "stage_means": [
+              60.8,
+              60.74,
+              60.73,
+              60.79,
+              60.76
+            ],
+            "max_abs_diff": 0.106
+          },
+          "AETHER": {
+            "stage_means": [
+              125.7,
+              125.72,
+              125.7,
+              125.72,
+              125.72
+            ],
+            "max_abs_diff": 0.117
+          }
+        },
+        "led_threshold_max_abs_diff": 1.0
+      }
+    },
+    "fhole_masks_from_glow_v4_minus_v1": {
+      "id": "fhole_masks_from_glow_v4_minus_v1",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "source": "glow_v4 - v1 RGB mean difference > 60",
+        "checks": {
+          "left": {
+            "area_stored": 17001,
+            "area_recomputed": 17001,
+            "bbox_source": [
+              795,
+              946,
+              181,
+              380
+            ],
+            "centroid_source": [
+              886.13,
+              1140.32
+            ],
+            "polygon_count": 4,
+            "ok": true
+          },
+          "right": {
+            "area_stored": 18397,
+            "area_recomputed": 18397,
+            "bbox_source": [
+              1071,
+              945,
+              181,
+              382
+            ],
+            "centroid_source": [
+              1160.98,
+              1146.3
+            ],
+            "polygon_count": 6,
+            "ok": true
+          }
+        }
+      }
+    },
+    "voicing_angles_correct": {
+      "id": "voicing_angles_correct",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "center_source": [
+          1532.0,
+          1024.5
+        ],
+        "order": [
+          "PIANO",
+          "CELLO",
+          "ORGAN"
+        ],
+        "angles": {
+          "PIANO": {
+            "computed_deg": -38.559,
+            "stored_deg": -38.559,
+            "error_deg": 0.0,
+            "label_rect_canvas": [
+              614.62,
+              298.83,
+              54,
+              16
+            ]
+          },
+          "CELLO": {
+            "computed_deg": 2.93,
+            "stored_deg": 2.93,
+            "error_deg": 0.0001,
+            "label_rect_canvas": [
+              656.44,
+              285.39,
+              54,
+              16
+            ]
+          },
+          "ORGAN": {
+            "computed_deg": 43.072,
+            "stored_deg": 43.072,
+            "error_deg": 0.0,
+            "label_rect_canvas": [
+              695.61,
+              302.02,
+              54,
+              16
+            ]
+          }
+        },
+        "left_top_right_order": true
+      }
+    },
+    "layout_json_contract": {
+      "id": "layout_json_contract",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "canvas": {
+          "width": 960,
+          "height": 720,
+          "aspect": "4:3",
+          "scales_percent": [
+            85,
+            100,
+            115,
+            130,
+            150
+          ],
+          "fixed_window": true,
+          "resizable": false,
+          "transform_policy": "setSize only; no setTransform"
+        },
+        "pedal_rect": [
+          74.286,
+          -49.928,
+          810.087,
+          810.087
+        ],
+        "knob_centers": {
+          "CORE_WARMTH": [
+            277.8,
+            232.89
+          ],
+          "CORE_CHAMBER": [
+            354.93,
+            232.89
+          ],
+          "CORE_STRINGS": [
+            432.06,
+            232.89
+          ],
+          "CORE_STRETCH": [
+            526.0,
+            232.69
+          ],
+          "CORE_SHEEN": [
+            602.94,
+            232.69
+          ],
+          "CORE_PEDAL": [
+            680.27,
+            232.69
+          ]
+        },
+        "meter_db_scale": [
+          {
+            "db": 6,
+            "y": 218.0
+          },
+          {
+            "db": 0,
+            "y": 275.0
+          },
+          {
+            "db": -6,
+            "y": 332.0
+          },
+          {
+            "db": -12,
+            "y": 389.0
+          },
+          {
+            "db": -24,
+            "y": 465.25
+          },
+          {
+            "db": -48,
+            "y": 526.25
+          }
+        ],
+        "meter_grooves": {
+          "in": {
+            "L": [
+              96,
+              204,
+              7,
+              324
+            ],
+            "R": [
+              115,
+              204,
+              7,
+              324
+            ]
+          },
+          "out": {
+            "L": [
+              838,
+              204,
+              7,
+              324
+            ],
+            "R": [
+              857,
+              204,
+              7,
+              324
+            ]
+          }
+        },
+        "bottom_jacks": {
+          "mix": {
+            "center": [
+              108.25,
+              626.25
+            ],
+            "diameter": 53.0
+          },
+          "out": {
+            "center": [
+              850.5,
+              626.25
+            ],
+            "diameter": 53.0
+          }
+        },
+        "advanced_handle": {
+          "polygon": [
+            [
+              425,
+              684
+            ],
+            [
+              533,
+              684
+            ],
+            [
+              553,
+              709
+            ],
+            [
+              406,
+              709
+            ]
+          ],
+          "bbox": [
+            406,
+            684,
+            147,
+            25
+          ],
+          "text_rect": [
+            447,
+            694,
+            67,
+            13
+          ],
+          "label": "ADVANCED"
+        },
+        "wcag_min_ratio": 8.089
+      }
+    },
+    "advanced_layout_36_of_36": {
+      "id": "advanced_layout_36_of_36",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "tab_control_counts": {
+          "tab1": 8,
+          "tab2": 8,
+          "tab3": 8,
+          "tab4": 6,
+          "tab5": 6
+        },
+        "parity": {
+          "expected_count": 36,
+          "actual_count": 36,
+          "unique_count": 36,
+          "matched": true,
+          "ids": [
+            "ADV_INPUT_TRIM",
+            "ADV_HAMMER_ATTACK",
+            "ADV_TRIODE_BIAS",
+            "ADV_OPTO_SUSTAIN",
+            "ADV_BODY_SIZE",
+            "ADV_BODY_DAMPING",
+            "ADV_FHOLE_AIR",
+            "ADV_FEEDBACK_BLOOM",
+            "ADV_STR_MODE",
+            "ADV_STR_DECAY",
+            "ADV_STR_BRIGHTNESS",
+            "ADV_STR_INHARMONICITY",
+            "ADV_STR_DETUNE",
+            "ADV_STR_CHAMBER_SEND",
+            "ADV_STR_SWELL_MS",
+            "ADV_STR_OCTAVE_SPAN",
+            "ADV_AETH_TRANSIENT_CUT",
+            "ADV_AETH_LOW_DECAY",
+            "ADV_AETH_AIR_FREQ",
+            "ADV_AETH_CFWR_SHIMMER",
+            "ADV_AETH_DISPERSION",
+            "ADV_AETH_PREDELAY_MS",
+            "ADV_AETH_DAMPER_DEPTH",
+            "ADV_AETH_MOD_DEPTH",
+            "ADV_ML_ADAPT_SPEED",
+            "ADV_ML_ADAPT_DEPTH",
+            "ADV_ML_ENTROPY_GUARD",
+            "ADV_ML_CHORD_SENS",
+            "ADV_ML_DAMPER_HOLD_MS",
+            "ADV_ML_SCALE_BIAS",
+            "ADV_SOUNDBOARD_WIDTH",
+            "ADV_SUB_ANCHOR_HZ",
+            "ADV_OPTO_POSITION",
+            "ADV_AETHER_LATCH",
+            "ADV_ROUTING_MODE",
+            "SYS_MIDI_CHANNEL"
+          ],
+          "missing": [],
+          "extra": []
+        },
+        "chroma_notes": [
+          "C",
+          "C#",
+          "D",
+          "D#",
+          "E",
+          "F",
+          "F#",
+          "G",
+          "G#",
+          "A",
+          "A#",
+          "B"
+        ],
+        "paintings": 5,
+        "about_versions": [
+          "0.5.0",
+          "1.0.0"
+        ],
+        "wcag_min_ratio": 7.482
+      }
+    },
+    "presets_schema_15_unique_in_ranges": {
+      "id": "presets_schema_15_unique_in_ranges",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "count": 15,
+        "factory_count": 14,
+        "categories": {
+          "Init": 1,
+          "Amp-less Grand Baritone": 4,
+          "Cello & Vocal Cantilena": 3,
+          "Cathedral Organ & Drone": 3,
+          "Bright Stretch Aether": 2,
+          "TENEBRAE -> VESPERA Hybrid": 2
+        },
+        "unique": true
+      }
+    },
+    "presets_cli_15_on_2_tracks_all_gates": {
+      "id": "presets_cli_15_on_2_tracks_all_gates",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "case_count": 30,
+        "failed_count": 0,
+        "failures": [],
+        "thresholds": {
+          "non_finite": 0,
+          "peak_le_dbfs": -0.09,
+          "dc_lt_dbfs": -70.0,
+          "sharpness_lt": 1.8,
+          "coloration_lt_db": 1.5,
+          "side120_le_db": -40.0
+        },
+        "worst": {
+          "peak_dbfs": -5.6333,
+          "dc_dbfs": -98.377,
+          "sharpness": 0.5745,
+          "coloration_db": 0.869,
+          "side120_db": -40.4557
+        },
+        "cases": {
+          "Init:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -5.633,
+            "dc_dbfs": -98.801,
+            "sharpness_acum": 0.4911,
+            "coloration_db": 0.6723,
+            "side_below_120hz_db": -43.349,
+            "pass": true
+          },
+          "Init:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -6.621,
+            "dc_dbfs": -98.477,
+            "sharpness_acum": 0.4492,
+            "coloration_db": 0.7739,
+            "side_below_120hz_db": -42.141,
+            "pass": true
+          },
+          "P01_Rachmaninoff_Concert_Grand:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -8.913,
+            "dc_dbfs": -101.626,
+            "sharpness_acum": 0.5149,
+            "coloration_db": 0.6723,
+            "side_below_120hz_db": -41.798,
+            "pass": true
+          },
+          "P01_Rachmaninoff_Concert_Grand:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -10.244,
+            "dc_dbfs": -118.607,
+            "sharpness_acum": 0.4713,
+            "coloration_db": 0.869,
+            "side_below_120hz_db": -40.621,
+            "pass": true
+          },
+          "P02_Intimate_Felt_Upright:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -12.248,
+            "dc_dbfs": -104.171,
+            "sharpness_acum": 0.5284,
+            "coloration_db": 0.3268,
+            "side_below_120hz_db": -45.514,
+            "pass": true
+          },
+          "P02_Intimate_Felt_Upright:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -13.0,
+            "dc_dbfs": -109.162,
+            "sharpness_acum": 0.4855,
+            "coloration_db": 0.4362,
+            "side_below_120hz_db": -44.676,
+            "pass": true
+          },
+          "P03_Iron_Bell_Bass:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -8.907,
+            "dc_dbfs": -99.664,
+            "sharpness_acum": 0.5009,
+            "coloration_db": 0.6423,
+            "side_below_120hz_db": -42.821,
+            "pass": true
+          },
+          "P03_Iron_Bell_Bass:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -10.201,
+            "dc_dbfs": -129.474,
+            "sharpness_acum": 0.4697,
+            "coloration_db": 0.8378,
+            "side_below_120hz_db": -41.052,
+            "pass": true
+          },
+          "P04_Romantic_Nocturne:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -8.622,
+            "dc_dbfs": -100.974,
+            "sharpness_acum": 0.5056,
+            "coloration_db": 0.5234,
+            "side_below_120hz_db": -43.798,
+            "pass": true
+          },
+          "P04_Romantic_Nocturne:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -9.52,
+            "dc_dbfs": -116.86,
+            "sharpness_acum": 0.4613,
+            "coloration_db": 0.641,
+            "side_below_120hz_db": -42.184,
+            "pass": true
+          },
+          "P05_Solo_Cello_Cantilena:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -10.995,
+            "dc_dbfs": -100.484,
+            "sharpness_acum": 0.5466,
+            "coloration_db": 0.6181,
+            "side_below_120hz_db": -43.705,
+            "pass": true
+          },
+          "P05_Solo_Cello_Cantilena:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -12.391,
+            "dc_dbfs": -115.203,
+            "sharpness_acum": 0.5048,
+            "coloration_db": 0.8376,
+            "side_below_120hz_db": -40.456,
+            "pass": true
+          },
+          "P06_Opera_Bass_Baritone:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -12.616,
+            "dc_dbfs": -100.012,
+            "sharpness_acum": 0.5553,
+            "coloration_db": 0.492,
+            "side_below_120hz_db": -45.587,
+            "pass": true
+          },
+          "P06_Opera_Bass_Baritone:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -14.115,
+            "dc_dbfs": -111.355,
+            "sharpness_acum": 0.5158,
+            "coloration_db": 0.6712,
+            "side_below_120hz_db": -42.138,
+            "pass": true
+          },
+          "P07_Chamber_Strings_Trio:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -9.406,
+            "dc_dbfs": -99.602,
+            "sharpness_acum": 0.5297,
+            "coloration_db": 0.5384,
+            "side_below_120hz_db": -44.918,
+            "pass": true
+          },
+          "P07_Chamber_Strings_Trio:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -10.491,
+            "dc_dbfs": -123.946,
+            "sharpness_acum": 0.4829,
+            "coloration_db": 0.6917,
+            "side_below_120hz_db": -41.638,
+            "pass": true
+          },
+          "P08_Cathedral_Principal_8_4:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -10.019,
+            "dc_dbfs": -101.241,
+            "sharpness_acum": 0.5678,
+            "coloration_db": 0.56,
+            "side_below_120hz_db": -42.918,
+            "pass": true
+          },
+          "P08_Cathedral_Principal_8_4:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -11.326,
+            "dc_dbfs": -135.652,
+            "sharpness_acum": 0.5109,
+            "coloration_db": 0.7042,
+            "side_below_120hz_db": -41.267,
+            "pass": true
+          },
+          "P09_Notre_Dame_Mixture:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -9.606,
+            "dc_dbfs": -101.99,
+            "sharpness_acum": 0.566,
+            "coloration_db": 0.5266,
+            "side_below_120hz_db": -43.438,
+            "pass": true
+          },
+          "P09_Notre_Dame_Mixture:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -10.722,
+            "dc_dbfs": -119.274,
+            "sharpness_acum": 0.5085,
+            "coloration_db": 0.6098,
+            "side_below_120hz_db": -41.626,
+            "pass": true
+          },
+          "P10_Sub_Bass_Liturgy_Drone:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -10.493,
+            "dc_dbfs": -102.99,
+            "sharpness_acum": 0.5745,
+            "coloration_db": 0.411,
+            "side_below_120hz_db": -44.986,
+            "pass": true
+          },
+          "P10_Sub_Bass_Liturgy_Drone:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -11.186,
+            "dc_dbfs": -134.257,
+            "sharpness_acum": 0.5142,
+            "coloration_db": 0.4928,
+            "side_below_120hz_db": -43.005,
+            "pass": true
+          },
+          "P11_Silk_Plate_Bloom:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -7.512,
+            "dc_dbfs": -104.3,
+            "sharpness_acum": 0.4962,
+            "coloration_db": 0.6209,
+            "side_below_120hz_db": -43.618,
+            "pass": true
+          },
+          "P11_Silk_Plate_Bloom:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -8.041,
+            "dc_dbfs": -121.599,
+            "sharpness_acum": 0.4535,
+            "coloration_db": 0.6373,
+            "side_below_120hz_db": -43.967,
+            "pass": true
+          },
+          "P12_Crystal_Halo_No_Shimmer:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -6.243,
+            "dc_dbfs": -101.056,
+            "sharpness_acum": 0.5,
+            "coloration_db": 0.7232,
+            "side_below_120hz_db": -42.912,
+            "pass": true
+          },
+          "P12_Crystal_Halo_No_Shimmer:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -7.029,
+            "dc_dbfs": -107.569,
+            "sharpness_acum": 0.4536,
+            "coloration_db": 0.7834,
+            "side_below_120hz_db": -41.557,
+            "pass": true
+          },
+          "P13_Dark_Cathedral_Lead:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -11.802,
+            "dc_dbfs": -100.761,
+            "sharpness_acum": 0.5457,
+            "coloration_db": 0.5973,
+            "side_below_120hz_db": -42.537,
+            "pass": true
+          },
+          "P13_Dark_Cathedral_Lead:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -13.975,
+            "dc_dbfs": -110.517,
+            "sharpness_acum": 0.5017,
+            "coloration_db": 0.7987,
+            "side_below_120hz_db": -41.471,
+            "pass": true
+          },
+          "P14_Monolith_Baritone_Wall:G1_20_rach": {
+            "non_finite": 0,
+            "peak_dbfs": -7.808,
+            "dc_dbfs": -98.377,
+            "sharpness_acum": 0.5473,
+            "coloration_db": 0.7198,
+            "side_below_120hz_db": -44.916,
+            "pass": true
+          },
+          "P14_Monolith_Baritone_Wall:G2_tsvetok_melody": {
+            "non_finite": 0,
+            "peak_dbfs": -10.325,
+            "dc_dbfs": -118.042,
+            "sharpness_acum": 0.5035,
+            "coloration_db": 0.8598,
+            "side_below_120hz_db": -42.149,
+            "pass": true
+          }
+        }
+      }
+    },
+    "sprites_centered_5_icons": {
+      "id": "sprites_centered_5_icons",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "axis_offsets_px": {
+          "knob_pedal": 0.0,
+          "knob_console_brass": 0.0,
+          "fs_button": 0.0
+        },
+        "toggle_frames": 3,
+        "ab_frames": 2,
+        "icons": [
+          "icon_undo.png",
+          "icon_redo.png",
+          "icon_save.png",
+          "icon_gear.png",
+          "icon_mixlock.png"
+        ]
+      }
+    },
+    "mockups_3_png_numeric_checks": {
+      "id": "mockups_3_png_numeric_checks",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "files": {
+          "ui_mockup_console_states_2x2_5a.png": {
+            "size": [
+              1920,
+              1440
+            ],
+            "format": "PNG",
+            "bytes": 1726620,
+            "std": 37.65
+          },
+          "console_hall_blend_3way_5a.png": {
+            "size": [
+              1920,
+              480
+            ],
+            "format": "PNG",
+            "bytes": 594533,
+            "std": 16.74
+          },
+          "pedal_5stage_led_and_fholes_5a.png": {
+            "size": [
+              1600,
+              700
+            ],
+            "format": "PNG",
+            "bytes": 536798,
+            "std": 41.28
+          },
+          "hall_blend_panel_diffs": {
+            "10_vs_0": 0.5157,
+            "16_vs_0": 0.7121
+          }
+        }
+      }
+    }
+  }
+}
