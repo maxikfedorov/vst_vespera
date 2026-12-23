@@ -6,8 +6,32 @@
 
 namespace vespera
 {
+namespace
+{
+constexpr int kAllowedScales[] = { 85, 100, 115, 130, 150 };
+bool isAllowedScale(int p) noexcept
+{
+    for (int s : kAllowedScales)
+        if (s == p)
+            return true;
+    return false;
+}
+} // namespace
+
 VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& processor)
     : juce::AudioProcessorEditor(processor)
+    , processor_(processor)
+    , layout_(loadUiLayoutFromBinary())
+    , cache_()
+    , presetManager_(processor, processor.parameters(), processor.undoManager())
+    , background_(cache_, layout_)
+    , pedalFaceplate_(cache_, layout_)
+    , meterIn_(layout_, false)
+    , meterOut_(layout_, true)
+    , topBar_(cache_, layout_, processor)
+    , pedalControls_(cache_, layout_, processor.parameters(), processor)
+    , bottomBar_(cache_, layout_, processor.parameters(), processor)
+    , aboutOverlay_(layout_)
 {
     setName("VESPERA");
     setOpaque(true);
@@ -16,115 +40,493 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     setResizable(false, false);
     setSize(960, 720);
     jassert(! isResizable());
+
+    addAndMakeVisible(background_);
+    addAndMakeVisible(pedalFaceplate_);
+    addAndMakeVisible(meterIn_);
+    addAndMakeVisible(meterOut_);
+    addAndMakeVisible(topBar_);
+    addAndMakeVisible(pedalControls_);
+    addAndMakeVisible(bottomBar_);
+    addAndMakeVisible(aboutOverlay_);
+    aboutOverlay_.setVisible(false);
+
+    tooltipWindow_ = std::make_unique<juce::TooltipWindow>(this, 650);
+    tooltipWindow_->setOpaque(false);
+
+    topBar_.onAbout = [this] { showAboutOverlay(); };
+    topBar_.onPrevious = [this]
+    {
+        presetManager_.loadPrevious();
+        refreshUiState();
+        wakeTimer();
+    };
+    topBar_.onNext = [this]
+    {
+        presetManager_.loadNext();
+        refreshUiState();
+        wakeTimer();
+    };
+    topBar_.onPresetMenu = [this] { showPresetMenu(); };
+    topBar_.onSave = [this] { saveCurrentPresetAsUser(); };
+    topBar_.onUndo = [this]
+    {
+        if (processor_.undoManager().canUndo())
+            processor_.undoManager().undo();
+        refreshUiState();
+        wakeTimer();
+    };
+    topBar_.onRedo = [this]
+    {
+        if (processor_.undoManager().canRedo())
+            processor_.undoManager().redo();
+        refreshUiState();
+        wakeTimer();
+    };
+    topBar_.onGear = [this] { showSettingsMenu(); };
+    topBar_.onToggleAb = [this] { toggleAbSlot(); };
+    topBar_.onWake = [this] { wakeTimer(); };
+    topBar_.setReactive(processor_.reactiveArtwork());
+
+    pedalControls_.onWake = [this] { wakeTimer(); };
+    pedalControls_.setReactive(processor_.reactiveArtwork());
+    bottomBar_.onWake = [this] { wakeTimer(); };
+    bottomBar_.onAdvancedClicked = [this]
+    {
+        // 5B1: ADVANCED is a clickable indicator only; the drawer arrives in 5B2.
+        wakeTimer();
+    };
+
+    aboutOverlay_.onClose = [this] { hideAboutOverlay(); };
+
+    processor_.setUiWakeCallback([this] { wakeTimer(); });
+
+    for (size_t i = 0; i < kParamCount; ++i)
+        processor_.parameters().addParameterListener(kParamSpecs[i].id, this);
+
+    refreshUiState();
+    const int savedScale = isAllowedScale(processor_.uiScalePercent())
+                               ? processor_.uiScalePercent() : 100;
+    if (savedScale != 100)
+        applyUiScale(savedScale);
+    else
+        resized();
+
+    // Idle start: no timer until audio or interaction wakes the UI.
+    processor_.setUiTimerActive(false);
+    if (processor_.inputPeakDb() > -96.0f || processor_.outputPeakDb() > -96.0f)
+        wakeTimer();
 }
 
 VesperaAudioProcessorEditor::~VesperaAudioProcessorEditor()
 {
+    stopTimer();
+    cancelPendingUpdate();
+    for (size_t i = 0; i < kParamCount; ++i)
+        processor_.parameters().removeParameterListener(kParamSpecs[i].id, this);
+    processor_.setUiWakeCallback(nullptr);
+    processor_.setUiTimerActive(true);
+    tooltipWindow_.reset();
     setLookAndFeel(nullptr);
+}
+
+void VesperaAudioProcessorEditor::resized()
+{
+    const auto b = getLocalBounds();
+    background_.setBounds(b);
+    pedalFaceplate_.setBounds(b);
+    meterIn_.setBounds(b);
+    meterOut_.setBounds(b);
+    topBar_.setBounds(b);
+    pedalControls_.setBounds(b);
+    bottomBar_.setBounds(b);
+    aboutOverlay_.setBounds(b);
 }
 
 void VesperaAudioProcessorEditor::paint(juce::Graphics& g)
 {
-    const auto bounds = getLocalBounds().toFloat();
-    const float w = bounds.getWidth();
-    const float h = bounds.getHeight();
+    ++paintCount_;
+    g.fillAll(layout_.obsidian);
+}
 
-    // Obsidian background with a subtle walnut vertical gradient in the lower field.
-    g.setGradientFill(juce::ColourGradient(
-        VesperaLookAndFeel::obsidian, 0.0f, 0.0f,
-        juce::Colour(0xFF1B1512), 0.0f, h, false));
-    g.fillRect(bounds);
+void VesperaAudioProcessorEditor::mouseDown(const juce::MouseEvent&)
+{
+    wakeTimer();
+}
 
-    // Top System Bar: 960 x 48, #151311 (VESPERA standard).
-    const juce::Rectangle<float> topBar(0.0f, 0.0f, w, 48.0f);
-    g.setColour(juce::Colour(0xFF151311));
-    g.fillRect(topBar);
-    g.setColour(VesperaLookAndFeel::brass.withAlpha(0.55f));
-    g.fillRect(0.0f, 47.0f, w, 1.0f);
+float VesperaAudioProcessorEditor::rawParam(const char* id) const noexcept
+{
+    if (auto* raw = processor_.parameters().getRawParameterValue(id))
+        return raw->load();
+    const int idx = findParamIndex(id);
+    return idx >= 0 ? kParamSpecs[static_cast<size_t>(idx)].defaultValue : 0.0f;
+}
 
-    // Brand logo in EB Garamond Bold.
-    g.setColour(VesperaLookAndFeel::ivory);
-    g.setFont(VesperaLookAndFeel::displayFont(29.0f));
-    g.drawText("VESPERA", juce::Rectangle<float>(24.0f, 7.0f, 190.0f, 34.0f),
-               juce::Justification::centredLeft, false);
+void VesperaAudioProcessorEditor::parameterChanged(const juce::String&, float)
+{
+    triggerAsyncUpdate();
+}
 
-    g.setColour(VesperaLookAndFeel::brass);
-    g.setFont(VesperaLookAndFeel::uiFont(12.0f));
-    g.drawText(juce::String::fromUTF8("Luthier Resonator \xC2\xB7 FEDOROV"),
-               juce::Rectangle<float>(190.0f, 10.0f, 360.0f, 28.0f),
-               juce::Justification::centredLeft, false);
+void VesperaAudioProcessorEditor::handleAsyncUpdate()
+{
+    wakeTimer();
+    refreshUiState();
+    pedalControls_.repaint();
+    bottomBar_.repaint();
+}
 
-    const juce::String status =
-        juce::String::fromUTF8("v0.4.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo SSE2");
-    g.setFont(VesperaLookAndFeel::boldFont(11.5f));
-    g.setColour(VesperaLookAndFeel::ivory.withAlpha(0.88f));
-    g.drawText(status, juce::Rectangle<float>(w - 360.0f, 10.0f, 336.0f, 28.0f),
-               juce::Justification::centredRight, false);
-
-    // Walnut faceplate panel with brass hairline frame.
-    const juce::Rectangle<float> panel(36.0f, 78.0f, w - 72.0f, h - 116.0f);
-    g.setColour(VesperaLookAndFeel::walnut);
-    g.fillRoundedRectangle(panel, 14.0f);
-    g.setColour(VesperaLookAndFeel::brass.withAlpha(0.65f));
-    g.drawRoundedRectangle(panel.reduced(0.75f), 14.0f, 1.5f);
-    g.setColour(VesperaLookAndFeel::brass.withAlpha(0.22f));
-    g.drawRoundedRectangle(panel.reduced(9.0f), 10.0f, 1.0f);
-
-    // Hero title and subtitle in FEDOROV brand fonts.
-    g.setColour(VesperaLookAndFeel::ivory);
-    g.setFont(VesperaLookAndFeel::displayFont(76.0f));
-    g.drawText("VESPERA", juce::Rectangle<float>(0.0f, 140.0f, w, 96.0f),
-               juce::Justification::centred, false);
-
-    g.setColour(VesperaLookAndFeel::brass);
-    g.setFont(VesperaLookAndFeel::uiFont(19.0f));
-    g.drawText(juce::String::fromUTF8("Luthier Resonator \xE2\x80\x94 ML Sympathetic Harp & Bright Stretch Reverb"),
-               juce::Rectangle<float>(0.0f, 238.0f, w, 34.0f),
-               juce::Justification::centred, false);
-
-    // Six placeholder knob wells (3 + 3) with brass rings and ivory tick marks.
-    const char* leftLabels[] = {"WARMTH", "CHAMBER", "STRINGS"};
-    const char* rightLabels[] = {"STRETCH", "SHEEN", "PEDAL"};
-    const float cx[6] = {190.0f, 330.0f, 470.0f, 640.0f, 730.0f, 820.0f};
-    const float cy[6] = {430.0f, 430.0f, 430.0f, 430.0f, 430.0f, 430.0f};
-    for (int i = 0; i < 6; ++i)
+void VesperaAudioProcessorEditor::wakeTimer()
+{
+    if (! timerRunning_)
     {
-        const float radius = 40.0f;
-        g.setColour(juce::Colour(0xFF120E0B));
-        g.fillEllipse(cx[i] - radius, cy[i] - radius, radius * 2.0f, radius * 2.0f);
-        g.setColour(VesperaLookAndFeel::brass.withAlpha(0.85f));
-        g.drawEllipse(cx[i] - radius, cy[i] - radius, radius * 2.0f, radius * 2.0f, 2.0f);
-        g.setColour(VesperaLookAndFeel::brass.withAlpha(0.30f));
-        g.drawEllipse(cx[i] - radius * 0.72f, cy[i] - radius * 0.72f,
-                      radius * 1.44f, radius * 1.44f, 1.0f);
-        g.setColour(VesperaLookAndFeel::ivory);
-        g.drawLine(cx[i], cy[i], cx[i], cy[i] - radius * 0.72f, 2.0f);
-        g.setFont(VesperaLookAndFeel::boldFont(11.5f));
-        const char* label = i < 3 ? leftLabels[i] : rightLabels[i - 3];
-        g.drawText(label, juce::Rectangle<float>(cx[i] - 56.0f, cy[i] + 48.0f, 112.0f, 20.0f),
-                   juce::Justification::centred, false);
+        lastTickMs_ = juce::Time::getMillisecondCounterHiRes();
+        startTimerHz(60);
+        timerRunning_ = true;
+        processor_.setUiTimerActive(true);
+    }
+}
+
+void VesperaAudioProcessorEditor::stopIdleTimer()
+{
+    if (timerRunning_)
+    {
+        stopTimer();
+        timerRunning_ = false;
+        processor_.setUiTimerActive(false);
+    }
+}
+
+void VesperaAudioProcessorEditor::refreshUiState()
+{
+    topBar_.setPresetName(processor_.currentPresetName(), processor_.presetDirty());
+    topBar_.setUndoRedoState(processor_.undoManager().canUndo(),
+                             processor_.undoManager().canRedo());
+    topBar_.setAbSlot(processor_.activeAbSlot());
+    topBar_.setReactive(processor_.reactiveArtwork());
+    pedalControls_.setReactive(processor_.reactiveArtwork());
+}
+
+float VesperaAudioProcessorEditor::computeTargetStage(float dtSeconds, bool& breathing) const
+{
+    breathing = false;
+    if (! processor_.reactiveArtwork())
+        return 0.0f;
+    const float inDb = forcedIdleForTest_ ? -160.0f : processor_.inputPeakDb();
+    const float outDb = forcedIdleForTest_ ? -160.0f : processor_.outputPeakDb();
+    const float peak = juce::jmax(inDb, outDb);
+    if (peak < -72.0f)
+        return 0.0f;
+    const float audio = juce::jlimit(0.0f, 1.0f, (peak + 54.0f) / 48.0f);
+    const bool chamberOn = rawParam("CORE_CHAMBER_ON") >= 0.5f;
+    const bool aetherOn = rawParam("CORE_AETHER_ON") >= 0.5f;
+    const float strings = rawParam("CORE_STRINGS") / 100.0f;
+    const float chamber = rawParam("CORE_CHAMBER") / 100.0f;
+    const float pedal = rawParam("CORE_PEDAL") / 100.0f;
+    const float activeBase = (chamberOn ? 0.35f : 0.0f) + (aetherOn ? 0.35f : 0.0f)
+                             + strings * 0.15f + chamber * 0.10f + pedal * 0.05f;
+    float e = juce::jlimit(0.0f, 1.0f, activeBase * (0.55f + 0.45f * audio) + audio * 0.25f);
+    float stage = e * 4.0f;
+    const bool lock = juce::roundToInt(rawParam("CORE_HARMONY")) == 2
+                      || (juce::roundToInt(rawParam("ADV_AETHER_LATCH")) == 1 && aetherOn);
+    if (lock && ! forcedIdleForTest_)
+    {
+        breathing = true;
+        const float phase = std::sin(breathPhase_ * 2.0f * 3.14159265f * 0.25f);
+        stage = juce::jlimit(0.0f, 4.0f, stage + 0.28f * (0.5f + 0.5f * phase));
+    }
+    juce::ignoreUnused(dtSeconds);
+    return stage;
+}
+
+void VesperaAudioProcessorEditor::onTimerTick()
+{
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const float dt = static_cast<float>(juce::jlimit(0.001, 0.25, (now - lastTickMs_) / 1000.0));
+    lastTickMs_ = now;
+
+    if (forcedPreview_)
+    {
+        stopIdleTimer();
+        return;
     }
 
-    // Pole captions and footer build metadata.
-    g.setColour(VesperaLookAndFeel::brass.withAlpha(0.75f));
-    g.setFont(VesperaLookAndFeel::boldFont(12.5f));
-    g.drawText("CHAMBER POLE", juce::Rectangle<float>(110.0f, 520.0f, 360.0f, 22.0f),
-               juce::Justification::centred, false);
-    g.drawText("AETHER POLE", juce::Rectangle<float>(610.0f, 520.0f, 260.0f, 22.0f),
-               juce::Justification::centred, false);
+    const float inL = forcedIdleForTest_ ? -160.0f : processor_.inputPeakLdb();
+    const float inR = forcedIdleForTest_ ? -160.0f : processor_.inputPeakRdb();
+    const float outL = forcedIdleForTest_ ? -160.0f : processor_.outputPeakLdb();
+    const float outR = forcedIdleForTest_ ? -160.0f : processor_.outputPeakRdb();
 
-    g.setColour(VesperaLookAndFeel::ivory.withAlpha(0.78f));
-    g.setFont(VesperaLookAndFeel::uiFont(12.0f));
-    g.drawText(juce::String::fromUTF8("Iteration 1B \xC2\xB7 C++20 / JUCE 7.0.12 \xC2\xB7 SSE2"),
-               juce::Rectangle<float>(0.0f, 588.0f, w, 24.0f),
-               juce::Justification::centred, false);
-    g.setColour(VesperaLookAndFeel::brass.withAlpha(0.5f));
-    g.fillRect(160.0f, 620.0f, w - 320.0f, 1.0f);
-    g.setColour(VesperaLookAndFeel::ivory.withAlpha(0.55f));
-    g.setFont(VesperaLookAndFeel::uiFont(11.0f));
-    g.drawText("48 APVTS parameters frozen \xC2\xB7 0 ms hard-bypass contract",
-               juce::Rectangle<float>(0.0f, 634.0f, w, 22.0f),
-               juce::Justification::centred, false);
+    bool repainted = false;
+    const bool inWasSettled = meterIn_.isSettled();
+    const bool outWasSettled = meterOut_.isSettled();
+    meterIn_.updateLevels(inL, inR, dt);
+    meterOut_.updateLevels(outL, outR, dt);
+    if (! inWasSettled || ! meterIn_.isSettled())
+    {
+        meterIn_.repaint();
+        repainted = true;
+    }
+    if (! outWasSettled || ! meterOut_.isSettled())
+    {
+        meterOut_.repaint();
+        repainted = true;
+    }
+
+    bool breathing = false;
+    const float targetStage = computeTargetStage(dt, breathing);
+    if (breathing)
+        breathPhase_ += dt;
+    const float prevStage = stagePos_;
+    const float alpha = 1.0f - std::exp(-dt / 0.08f);
+    stagePos_ += (targetStage - stagePos_) * alpha;
+    if (std::abs(targetStage - stagePos_) < 0.0015f)
+        stagePos_ = targetStage;
+    if (std::abs(stagePos_ - prevStage) > 0.0005f)
+    {
+        pedalFaceplate_.setStagePosition(stagePos_);
+        pedalFaceplate_.repaint();
+        repainted = true;
+    }
+
+    const bool chamberOn = rawParam("CORE_CHAMBER_ON") >= 0.5f;
+    const bool aetherOn = rawParam("CORE_AETHER_ON") >= 0.5f;
+    const float ledAlpha = 1.0f - std::exp(-dt / 0.045f);
+    const float newChamber = chamberLed_ + ((chamberOn ? 1.0f : 0.0f) - chamberLed_) * ledAlpha;
+    const float newAether = aetherLed_ + ((aetherOn ? 1.0f : 0.0f) - aetherLed_) * ledAlpha;
+    if (std::abs(newChamber - chamberLed_) > 0.00005f || std::abs(newAether - aetherLed_) > 0.00005f)
+    {
+        chamberLed_ = std::abs(newChamber - (chamberOn ? 1.0f : 0.0f)) < 0.002f
+                          ? (chamberOn ? 1.0f : 0.0f) : newChamber;
+        aetherLed_ = std::abs(newAether - (aetherOn ? 1.0f : 0.0f)) < 0.002f
+                         ? (aetherOn ? 1.0f : 0.0f) : newAether;
+        pedalControls_.setLedBrightness(chamberLed_, aetherLed_);
+        pedalControls_.repaint();
+        repainted = true;
+    }
+
+    if (forcedIdleForTest_ && repainted)
+        ++idleRepaintCount_;
+
+    refreshUiState();
+
+    const bool pedalAnimating = std::abs(targetStage - stagePos_) > 0.001f || breathing;
+    const bool ledAnimating = std::abs((chamberOn ? 1.0f : 0.0f) - chamberLed_) > 0.002f
+                              || std::abs((aetherOn ? 1.0f : 0.0f) - aetherLed_) > 0.002f;
+    const bool anyActive = ! meterIn_.isSettled() || ! meterOut_.isSettled()
+                           || pedalAnimating || ledAnimating;
+    if (! anyActive)
+        stopIdleTimer();
+}
+
+void VesperaAudioProcessorEditor::timerCallback()
+{
+    onTimerTick();
+}
+
+void VesperaAudioProcessorEditor::applyUiScale(int percent)
+{
+    if (! isAllowedScale(percent))
+        percent = 100;
+    processor_.setUiScalePercent(percent);
+    const int w = (layout_.canvasW > 0.0f)
+                      ? juce::roundToInt(layout_.canvasW * static_cast<float>(percent) / 100.0f)
+                      : 960;
+    const int h = (layout_.canvasH > 0.0f)
+                      ? juce::roundToInt(layout_.canvasH * static_cast<float>(percent) / 100.0f)
+                      : 720;
+    setSize(w, h);
+    resized();
+    repaint();
+}
+
+void VesperaAudioProcessorEditor::setSnapshotPreview(bool active, float stage, float inL,
+                                                     float inR, float outL, float outR)
+{
+    forcedPreview_ = active;
+    previewStage_ = stage;
+    if (active)
+    {
+        stopIdleTimer();
+        stagePos_ = stage;
+        pedalFaceplate_.setStagePosition(stage);
+        pedalFaceplate_.setReactive(true);
+        meterIn_.setSnapshotLevels(inL, inR);
+        meterOut_.setSnapshotLevels(outL, outR);
+        chamberLed_ = rawParam("CORE_CHAMBER_ON") >= 0.5f ? 1.0f : 0.0f;
+        aetherLed_ = rawParam("CORE_AETHER_ON") >= 0.5f ? 1.0f : 0.0f;
+        pedalControls_.setLedBrightness(chamberLed_, aetherLed_);
+        pedalControls_.setReactive(true);
+    }
+    else
+    {
+        meterIn_.reset();
+        meterOut_.reset();
+        stagePos_ = 0.0f;
+        pedalFaceplate_.setStagePosition(0.0f);
+        chamberLed_ = 0.0f;
+        aetherLed_ = 0.0f;
+        pedalControls_.setLedBrightness(0.0f, 0.0f);
+    }
+    refreshUiState();
+    meterIn_.repaint();
+    meterOut_.repaint();
+    pedalFaceplate_.repaint();
+    pedalControls_.repaint();
+    topBar_.repaint();
+    bottomBar_.repaint();
+    repaint();
+}
+
+void VesperaAudioProcessorEditor::clearSnapshotPreview()
+{
+    forcedPreview_ = false;
+    refreshUiState();
+    repaint();
+}
+
+bool VesperaAudioProcessorEditor::auditIdleStopsTimerForTest()
+{
+    forcedPreview_ = false;
+    forcedIdleForTest_ = true;
+    idleRepaintCount_ = 0;
+    meterIn_.reset();
+    meterOut_.reset();
+    stagePos_ = 0.0f;
+    pedalFaceplate_.setStagePosition(0.0f);
+    chamberLed_ = rawParam("CORE_CHAMBER_ON") >= 0.5f ? 1.0f : 0.0f;
+    aetherLed_ = rawParam("CORE_AETHER_ON") >= 0.5f ? 1.0f : 0.0f;
+    pedalControls_.setLedBrightness(chamberLed_, aetherLed_);
+    wakeTimer();
+    for (int i = 0; i < 240 && timerRunning_; ++i)
+    {
+        lastTickMs_ = juce::Time::getMillisecondCounterHiRes() - 16.0;
+        onTimerTick();
+    }
+    const bool stopped = ! timerRunning_;
+    forcedIdleForTest_ = false;
+    return stopped;
+}
+
+void VesperaAudioProcessorEditor::showAboutOverlay()
+{
+    aboutOverlay_.setVisible(true);
+    aboutOverlay_.toFront(true);
+    aboutOverlay_.grabKeyboardFocus();
+    aboutOverlay_.repaint();
+}
+
+void VesperaAudioProcessorEditor::hideAboutOverlay()
+{
+    aboutOverlay_.setVisible(false);
+    repaint();
+}
+
+void VesperaAudioProcessorEditor::showPresetMenu()
+{
+    juce::PopupMenu menu;
+    juce::String lastCategory;
+    const int n = presetManager_.count();
+    const int cur = presetManager_.currentIndex();
+    for (int i = 0; i < n; ++i)
+    {
+        const auto& p = presetManager_.get(i);
+        if (p.category != lastCategory)
+        {
+            menu.addSectionHeader(p.category);
+            lastCategory = p.category;
+        }
+        menu.addItem(i + 1, p.name, true, i == cur);
+    }
+    juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&topBar_),
+                       [safe](int result)
+                       {
+                           if (safe == nullptr || result <= 0)
+                               return;
+                           safe->presetManager_.loadPreset(result - 1);
+                           safe->refreshUiState();
+                           safe->wakeTimer();
+                       });
+}
+
+void VesperaAudioProcessorEditor::showSettingsMenu()
+{
+    juce::PopupMenu scaleMenu;
+    for (int i = 0; i < 5; ++i)
+        scaleMenu.addItem(100 + i, juce::String(kAllowedScales[i]) + "%", true,
+                          processor_.uiScalePercent() == kAllowedScales[i]);
+    juce::PopupMenu menu;
+    menu.addSubMenu("UI Scale", scaleMenu);
+    menu.addItem(200, "Tooltips", true, processor_.tooltipsEnabled());
+    menu.addItem(201, "Reactive Artwork", true, processor_.reactiveArtwork());
+    menu.addSeparator();
+    menu.addItem(202, "Reset to Init");
+
+    juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&topBar_),
+                       [safe](int result)
+                       {
+                           if (safe == nullptr || result <= 0)
+                               return;
+                           if (result >= 100 && result < 105)
+                           {
+                               safe->applyUiScale(kAllowedScales[result - 100]);
+                           }
+                           else if (result == 200)
+                           {
+                               const bool next = ! safe->processor_.tooltipsEnabled();
+                               safe->processor_.setTooltipsEnabled(next);
+                               if (next)
+                               {
+                                   safe->tooltipWindow_ =
+                                       std::make_unique<juce::TooltipWindow>(safe.getComponent(), 650);
+                                   safe->tooltipWindow_->setOpaque(false);
+                               }
+                               else
+                               {
+                                   safe->tooltipWindow_.reset();
+                               }
+                           }
+                           else if (result == 201)
+                           {
+                               const bool next = ! safe->processor_.reactiveArtwork();
+                               safe->processor_.setReactiveArtwork(next);
+                               if (! next)
+                               {
+                                   safe->stagePos_ = 0.0f;
+                                   safe->pedalFaceplate_.setStagePosition(0.0f);
+                                   safe->pedalFaceplate_.repaint();
+                               }
+                               safe->refreshUiState();
+                           }
+                           else if (result == 202)
+                           {
+                               safe->presetManager_.resetToInit();
+                               safe->refreshUiState();
+                               safe->wakeTimer();
+                           }
+                       });
+}
+
+void VesperaAudioProcessorEditor::toggleAbSlot()
+{
+    const int cur = processor_.activeAbSlot();
+    const int other = 1 - cur;
+    const auto currentValues = presetManager_.captureCurrentValues();
+    processor_.setAbSlotValues(cur, currentValues);
+    if (processor_.abSlotValid(other))
+        presetManager_.applyValues(processor_.abSlotValues(other), "A/B Compare", true);
+    else
+        processor_.setAbSlotValues(other, currentValues);
+    processor_.setActiveAbSlot(other);
+    refreshUiState();
+    wakeTimer();
+}
+
+void VesperaAudioProcessorEditor::saveCurrentPresetAsUser()
+{
+    presetManager_.saveCurrentAsUser();
+    refreshUiState();
+    wakeTimer();
 }
 
 } // namespace vespera

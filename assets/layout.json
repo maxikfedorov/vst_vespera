@@ -3475,7 +3475,9 @@
       "right_arrow_center": [
         621.0,
         64.5
-      ]
+      ],
+      "left_arrow_direction": "left",
+      "right_arrow_direction": "right"
     },
     "icons": [
       {
@@ -3486,93 +3488,123 @@
           64.5
         ],
         "bbox": [
-          658,
-          56,
-          19,
-          18
+          657,
+          55,
+          21,
+          20
         ],
-        "source": "reference_visible"
+        "click_zone": [
+          650,
+          46,
+          36,
+          36
+        ],
+        "zone": "top_center_right_of_capsule",
+        "source": "reference_roi_diff"
       },
       {
         "id": "undo",
         "label": "Undo",
         "center": [
-          699.0,
-          64.5
+          91.0,
+          106.0
         ],
         "bbox": [
-          689.0,
-          54.5,
-          20,
-          20
+          81,
+          96,
+          21,
+          21
         ],
-        "source": "extrapolated_row_32px"
+        "click_zone": [
+          74,
+          90,
+          36,
+          32
+        ],
+        "zone": "left_column_under_FEDOROV",
+        "source": "reference_roi_diff"
       },
       {
         "id": "redo",
         "label": "Redo",
         "center": [
-          731.0,
-          64.5
+          126.0,
+          105.5
         ],
         "bbox": [
-          721.0,
-          54.5,
-          20,
+          116,
+          96,
+          21,
           20
         ],
-        "source": "extrapolated_row_32px"
+        "click_zone": [
+          110,
+          90,
+          36,
+          32
+        ],
+        "zone": "left_column_under_FEDOROV",
+        "source": "reference_roi_diff"
       },
       {
         "id": "gear",
         "label": "Gear",
         "center": [
-          763.0,
-          64.5
+          850.5,
+          64.0
         ],
         "bbox": [
-          753.0,
-          54.5,
-          20,
-          20
+          837,
+          51,
+          28,
+          27
         ],
-        "source": "extrapolated_row_32px"
-      },
-      {
-        "id": "mix_lock",
-        "label": "Mix-Lock",
-        "center": [
-          795.0,
-          64.5
+        "click_zone": [
+          830,
+          44,
+          42,
+          40
         ],
-        "bbox": [
-          785.0,
-          54.5,
-          20,
-          20
-        ],
-        "source": "extrapolated_row_32px"
+        "zone": "top_right_corner",
+        "source": "reference_roi_diff"
       }
     ],
     "ab_switch": {
       "center": [
-        850.5,
-        64.0
+        108.5,
+        135.5
       ],
       "socket_radius": 13.0,
       "socket_rect": [
-        838,
-        52,
-        26,
-        25
+        94,
+        125,
+        30,
+        22
       ],
       "socket_diameter": 26.0,
       "labels": [
         "A",
         "B"
-      ]
+      ],
+      "baked_letters": {
+        "A": [
+          81,
+          130,
+          8,
+          9
+        ],
+        "B": [
+          129,
+          130,
+          8,
+          9
+        ]
+      },
+      "zone": "left_column_between_baked_A_and_B",
+      "sprite": "assets/switch_ab_2pos.png",
+      "source": "reference_roi_diff"
     },
-    "note": "Reference renders one visible Save icon slot (floppy disk) and the A/B switch; the remaining four vector icons are laid out at a 32 px pitch to the right."
+    "note": "5B1 ROI fix: Undo/Redo under FEDOROV, A/B between baked A and B, Save right of capsule, Settings Gear top-right; Mix-Lock is at the bottom-left MIX jack (see bottom.mix_lock). No global icon row."
   },
   "meters": {
     "in": {
@@ -3772,7 +3804,12 @@
         599.75,
         53.0,
         53.0
-      ]
+      ],
+      "knob_sprite": "assets/knob_console_brass.png",
+      "knob_diameter_canvas": 44.0,
+      "knob_radius_canvas": 22.0,
+      "param": "SYS_MIX",
+      "draw_rings": false
     },
     "out": {
       "center": [
@@ -3788,7 +3825,37 @@
         599.75,
         53.0,
         53.0
-      ]
+      ],
+      "knob_sprite": "assets/knob_console_brass.png",
+      "knob_diameter_canvas": 44.0,
+      "knob_radius_canvas": 22.0,
+      "param": "SYS_OUTPUT",
+      "draw_rings": false
+    },
+    "mix_lock": {
+      "id": "mix_lock",
+      "label": "Mix-Lock",
+      "center": [
+        147.5,
+        661.0
+      ],
+      "bbox": [
+        139,
+        651,
+        18,
+        21
+      ],
+      "click_zone": [
+        134,
+        645,
+        32,
+        33
+      ],
+      "asset": "assets/icon_mixlock.png",
+      "asset_closed": "assets/icon_lock_closed.png",
+      "asset_open": "assets/icon_lock_open.png",
+      "zone": "bottom_left_right_of_MIX",
+      "source": "reference_roi_diff"
     },
     "advanced_handle": {
       "polygon": [

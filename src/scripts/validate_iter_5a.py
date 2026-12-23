@@ -288,9 +288,12 @@ def main() -> int:
         if len(knobs) != 6 or [k["id"] for k in knobs] != [
                 "CORE_WARMTH", "CORE_CHAMBER", "CORE_STRINGS", "CORE_STRETCH", "CORE_SHEEN", "CORE_PEDAL"]:
             issues.append("6 main knobs")
-        if len(layout["top"]["icons"]) != 5:
+        all_icons = list(layout["top"]["icons"])
+        if "mix_lock" in layout.get("bottom", {}):
+            all_icons.append(layout["bottom"]["mix_lock"])
+        if len(all_icons) != 5:
             issues.append("5 icons")
-        for ic in layout["top"]["icons"]:
+        for ic in all_icons:
             if not (0 < ic["center"][0] < 960 and 0 < ic["center"][1] < 720):
                 issues.append("icon out of canvas")
         # meters

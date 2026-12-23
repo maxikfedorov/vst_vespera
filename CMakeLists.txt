@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Vespera VERSION 0.4.0 LANGUAGES C CXX)
+project(Vespera VERSION 0.5.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -57,6 +57,8 @@ target_compile_options(vespera_wavio PRIVATE ${VESPERA_ARCH_FLAGS})
 file(GLOB VESPERA_ASSET_FILES CONFIGURE_DEPENDS
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/*.ttf"
     "${CMAKE_CURRENT_SOURCE_DIR}/assets/*.png"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/*.jpg"
+    "${CMAKE_CURRENT_SOURCE_DIR}/assets/*.json"
 )
 juce_add_binary_data(VesperaAssets SOURCES ${VESPERA_ASSET_FILES})
 
@@ -68,6 +70,10 @@ add_library(VesperaPlugin STATIC
     src/processor/plugin_processor.cpp
     src/processor/plugin_editor.cpp
     src/ui/vespera_look_and_feel.cpp
+    src/ui/ui_layout.cpp
+    src/ui/sprite_mip_cache.cpp
+    src/ui/preset_manager.cpp
+    src/ui/vespera_console_ui.cpp
 )
 target_include_directories(VesperaPlugin PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/processor"
@@ -114,6 +120,10 @@ target_sources(Vespera PRIVATE
     src/processor/plugin_processor.cpp
     src/processor/plugin_editor.cpp
     src/ui/vespera_look_and_feel.cpp
+    src/ui/ui_layout.cpp
+    src/ui/sprite_mip_cache.cpp
+    src/ui/preset_manager.cpp
+    src/ui/vespera_console_ui.cpp
 )
 target_link_libraries(Vespera PRIVATE
     VesperaPlugin

@@ -7,14 +7,59 @@
 
 namespace vespera
 {
+namespace
+{
+juce::String encodeValues(const std::array<float, 48>& values)
+{
+    juce::String out;
+    for (size_t i = 0; i < values.size(); ++i)
+    {
+        if (i > 0)
+            out << ",";
+        out << juce::String(values[i], 6);
+    }
+    return out;
+}
+
+std::array<float, 48> decodeValues(const juce::String& text)
+{
+    std::array<float, 48> values {};
+    const auto tokens = juce::StringArray::fromTokens(text, ",", "");
+    for (int i = 0; i < juce::jmin(48, tokens.size()); ++i)
+        values[static_cast<size_t>(i)] = tokens[i].getFloatValue();
+    return values;
+}
+} // namespace
+
 VesperaAudioProcessor::VesperaAudioProcessor()
     : juce::AudioProcessor(BusesProperties()
                                .withInput("Input", juce::AudioChannelSet::stereo(), true)
                                .withOutput("Output", juce::AudioChannelSet::stereo(), true))
-    , apvts_(*this, nullptr, "VESPERA", createParameterLayout())
+    , apvts_(*this, &undoManager_, "VESPERA", createParameterLayout())
 {
     for (std::size_t i = 0; i < kParamCount; ++i)
+    {
         rawParameters_[i] = apvts_.getRawParameterValue(kParamSpecs[i].id);
+        apvts_.addParameterListener(kParamSpecs[i].id, this);
+    }
+}
+
+VesperaAudioProcessor::~VesperaAudioProcessor()
+{
+    cancelPendingUpdate();
+    for (std::size_t i = 0; i < kParamCount; ++i)
+        apvts_.removeParameterListener(kParamSpecs[i].id, this);
+}
+
+void VesperaAudioProcessor::parameterChanged(const juce::String&, float)
+{
+    presetDirty_ = true;
+}
+
+void VesperaAudioProcessor::handleAsyncUpdate()
+{
+    if (uiWakeCallback_)
+        uiWakeCallback_();
 }
 
 void VesperaAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -59,6 +104,11 @@ void VesperaAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
 
     engine_.process(buffer.getArrayOfReadPointers(), buffer.getArrayOfWritePointers(), channels, numSamples,
                     snapshot_);
+
+    // Wake the idle GUI timer (edge-triggered, coalesced by AsyncUpdater).
+    if (! uiTimerActive_.load(std::memory_order_relaxed)
+        && (engine_.inputPeakDb() > -96.0f || engine_.outputPeakDb() > -96.0f))
+        triggerAsyncUpdate();
 }
 
 juce::AudioProcessorEditor* VesperaAudioProcessor::createEditor()
@@ -70,8 +120,21 @@ void VesperaAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
     auto state = apvts_.copyState();
     if (state.isValid())
+    {
+        state.setProperty("uiScale", uiScalePercent_, nullptr);
+        state.setProperty("tooltips", tooltipsEnabled_, nullptr);
+        state.setProperty("reactiveArtwork", reactiveArtwork_, nullptr);
+        state.setProperty("mixLocked", mixLocked_, nullptr);
+        state.setProperty("activeAbSlot", activeAbSlot_, nullptr);
+        state.setProperty("currentPreset", currentPresetName_, nullptr);
+        state.setProperty("presetDirty", presetDirty_, nullptr);
+        state.setProperty("abSlotAValid", abSlotAValid_, nullptr);
+        state.setProperty("abSlotBValid", abSlotBValid_, nullptr);
+        state.setProperty("abSlotA", encodeValues(abSlotA_), nullptr);
+        state.setProperty("abSlotB", encodeValues(abSlotB_), nullptr);
         if (auto xml = state.createXml())
             copyXmlToBinary(*xml, destData);
+    }
 }
 
 void VesperaAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
@@ -80,7 +143,20 @@ void VesperaAudioProcessor::setStateInformation(const void* data, int sizeInByte
     {
         auto root = juce::ValueTree::fromXml(*xml);
         if (root.isValid())
+        {
+            uiScalePercent_ = static_cast<int>(root.getProperty("uiScale", 100));
+            tooltipsEnabled_ = static_cast<bool>(root.getProperty("tooltips", true));
+            reactiveArtwork_ = static_cast<bool>(root.getProperty("reactiveArtwork", true));
+            mixLocked_ = static_cast<bool>(root.getProperty("mixLocked", false));
+            activeAbSlot_ = static_cast<int>(root.getProperty("activeAbSlot", 0)) == 1 ? 1 : 0;
+            currentPresetName_ = root.getProperty("currentPreset", "Init").toString();
+            presetDirty_ = static_cast<bool>(root.getProperty("presetDirty", false));
+            abSlotAValid_ = static_cast<bool>(root.getProperty("abSlotAValid", false));
+            abSlotBValid_ = static_cast<bool>(root.getProperty("abSlotBValid", false));
+            abSlotA_ = decodeValues(root.getProperty("abSlotA", "").toString());
+            abSlotB_ = decodeValues(root.getProperty("abSlotB", "").toString());
             apvts_.replaceState(root);
+        }
     }
 }
 

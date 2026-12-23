@@ -19,7 +19,10 @@ std::string jsonEscape(const std::string& s)
     {
         if (c == '"' || c == '\\')
             out.push_back('\\');
-        out.push_back(c);
+        if (c == '\n' || c == '\r')
+            out.push_back(' ');
+        else
+            out.push_back(c);
     }
     return out;
 }
@@ -27,6 +30,7 @@ std::string jsonEscape(const std::string& s)
 bool writePng(juce::Image& image, const std::string& path)
 {
     juce::File file(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(path)));
+    file.getParentDirectory().createDirectory();
     file.deleteFile();
     juce::FileOutputStream stream(file);
     if (! stream.openedOk())
@@ -37,12 +41,243 @@ bool writePng(juce::Image& image, const std::string& path)
     stream.flush();
     return true;
 }
+
+juce::Image renderEditor(vespera::VesperaAudioProcessorEditor& editor)
+{
+    const int W = editor.getWidth();
+    const int H = editor.getHeight();
+    juce::Image image(juce::Image::RGB, W, H, true);
+    {
+        juce::Graphics g(image);
+        editor.paintEntireComponent(g, true);
+    }
+    return image;
+}
+
+struct ImageStats
+{
+    double mean = 0.0;
+    double stddev = 0.0;
+    double minLum = 255.0;
+    double maxLum = 0.0;
+    int width = 0;
+    int height = 0;
+};
+
+ImageStats analyse(const juce::Image& image)
+{
+    ImageStats s;
+    s.width = image.getWidth();
+    s.height = image.getHeight();
+    double sum = 0.0, sumSq = 0.0;
+    for (int y = 0; y < s.height; ++y)
+    {
+        for (int x = 0; x < s.width; ++x)
+        {
+            const auto c = image.getPixelAt(x, y);
+            const double lum = 255.0 * (0.2126 * c.getFloatRed() + 0.7152 * c.getFloatGreen()
+                                        + 0.0722 * c.getFloatBlue());
+            sum += lum;
+            sumSq += lum * lum;
+            s.minLum = std::min(s.minLum, lum);
+            s.maxLum = std::max(s.maxLum, lum);
+        }
+    }
+    const double pixels = static_cast<double>(s.width) * static_cast<double>(s.height);
+    s.mean = sum / pixels;
+    s.stddev = std::sqrt(std::max(0.0, sumSq / pixels - s.mean * s.mean));
+    return s;
+}
+
+double maxAbsDiff(const juce::Image& a, const juce::Image& b)
+{
+    if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
+        return 999.0;
+    double worst = 0.0;
+    for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x)
+        {
+            const auto ca = a.getPixelAt(x, y);
+            const auto cb = b.getPixelAt(x, y);
+            worst = std::max(worst, std::abs(ca.getRed() - cb.getRed()) / 255.0);
+            worst = std::max(worst, std::abs(ca.getGreen() - cb.getGreen()) / 255.0);
+            worst = std::max(worst, std::abs(ca.getBlue() - cb.getBlue()) / 255.0);
+        }
+    return worst;
+}
+
+double meanAbsDiff(const juce::Image& a, const juce::Image& b)
+{
+    if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
+        return 999.0;
+    double sum = 0.0;
+    const double n = static_cast<double>(a.getWidth()) * static_cast<double>(a.getHeight()) * 3.0;
+    for (int y = 0; y < a.getHeight(); ++y)
+        for (int x = 0; x < a.getWidth(); ++x)
+        {
+            const auto ca = a.getPixelAt(x, y);
+            const auto cb = b.getPixelAt(x, y);
+            sum += std::abs(ca.getRed() - cb.getRed()) / 255.0;
+            sum += std::abs(ca.getGreen() - cb.getGreen()) / 255.0;
+            sum += std::abs(ca.getBlue() - cb.getBlue()) / 255.0;
+        }
+    return sum / n;
+}
+
+void addImageStats(juce::DynamicObject& obj, const ImageStats& s)
+{
+    obj.setProperty("width", s.width);
+    obj.setProperty("height", s.height);
+    obj.setProperty("pixel_mean", s.mean);
+    obj.setProperty("pixel_std", s.stddev);
+    obj.setProperty("min_luminance", s.minLum);
+    obj.setProperty("max_luminance", s.maxLum);
+}
+
+juce::var runPresetSelfTest(vespera::VesperaAudioProcessorEditor& editor)
+{
+    auto* proc = dynamic_cast<vespera::VesperaAudioProcessor*>(editor.getAudioProcessor());
+    juce::DynamicObject::Ptr res = new juce::DynamicObject();
+    if (proc == nullptr)
+    {
+        res->setProperty("ok", false);
+        res->setProperty("error", "processor cast failed");
+        return juce::var(res.get());
+    }
+    auto& pm = editor.presetManager();
+    auto& undo = proc->undoManager();
+
+    // 1) All factory presets load and round-trip all 48 values.
+    bool presetsOk = pm.count() >= 15 && pm.factoryCount() >= 15;
+    double worstDiff = 0.0;
+    for (int i = 0; i < 15; ++i)
+    {
+        pm.loadPreset(i);
+        const auto captured = pm.captureCurrentValues();
+        const auto& target = pm.get(i).values;
+        for (size_t k = 0; k < 48; ++k)
+            worstDiff = std::max(worstDiff, static_cast<double>(std::abs(captured[k] - target[k])));
+    }
+    presetsOk = presetsOk && worstDiff < 1e-3;
+
+    // 2) Mix-Lock keeps SYS_MIX across preset changes.
+    pm.loadPreset(0);
+    proc->setMixLocked(true);
+    pm.notifyParameterGesture(10, true);
+    pm.setParameterValue(10, 73.0f);
+    pm.notifyParameterGesture(10, false);
+    pm.loadPreset(1);
+    const float mixLockedValue = pm.getParameterValue(10);
+    const bool mixLockOk = std::abs(mixLockedValue - 73.0f) < 0.05f;
+    proc->setMixLocked(false);
+    pm.loadPreset(0);
+    const float mixUnlockedValue = pm.getParameterValue(10);
+    const bool mixUnlockOk = std::abs(mixUnlockedValue - 100.0f) < 0.05f;
+
+    // 3) A/B slots snapshot and restore all parameters.
+    pm.loadPreset(0);
+    pm.notifyParameterGesture(11, true);
+    pm.setParameterValue(11, 3.0f);
+    pm.notifyParameterGesture(11, false);
+    editor.toggleAbSlotForTest();
+    const int slotAfterFirst = proc->activeAbSlot();
+    pm.notifyParameterGesture(11, true);
+    pm.setParameterValue(11, -5.0f);
+    pm.notifyParameterGesture(11, false);
+    editor.toggleAbSlotForTest();
+    const float outAfterAb = pm.getParameterValue(11);
+    const int slotAfterSecond = proc->activeAbSlot();
+    const bool abOk = slotAfterFirst == 1 && slotAfterSecond == 0
+                      && std::abs(outAfterAb - 3.0f) < 0.05f;
+
+    // 4) Undo / Redo on a parameter gesture.
+    pm.loadPreset(0);
+    pm.notifyParameterGesture(11, true);
+    pm.setParameterValue(11, -7.0f);
+    pm.notifyParameterGesture(11, false);
+    if (auto* mm = juce::MessageManager::getInstanceWithoutCreating())
+        mm->runDispatchLoopUntil(120);
+    const bool canUndo = undo.canUndo();
+    if (canUndo)
+        undo.undo();
+    if (auto* mm = juce::MessageManager::getInstanceWithoutCreating())
+        mm->runDispatchLoopUntil(80);
+    const float afterUndo = pm.getParameterValue(11);
+    const bool canRedo = undo.canRedo();
+    if (canRedo)
+        undo.redo();
+    if (auto* mm = juce::MessageManager::getInstanceWithoutCreating())
+        mm->runDispatchLoopUntil(80);
+    const float afterRedo = pm.getParameterValue(11);
+    const bool undoOk = canUndo && std::abs(afterUndo - 0.0f) < 0.05f
+                        && canRedo && std::abs(afterRedo - (-7.0f)) < 0.05f;
+
+    // 5) User preset save/load in AppData/Vespera/Presets.
+    pm.loadPreset(0);
+    pm.notifyParameterGesture(3, true);
+    pm.setParameterValue(3, 6.5f);
+    pm.notifyParameterGesture(3, false);
+    const int userIdx = pm.saveUserPreset("VesperaSelfTest");
+    const bool userSaved = userIdx >= 15 && pm.get(userIdx).name == "VesperaSelfTest"
+                           && pm.get(userIdx).isUser && pm.get(userIdx).userFile.existsAsFile();
+    const auto userFile = pm.get(userIdx).userFile;
+    pm.loadPreset(0);
+    pm.loadPreset(userIdx);
+    const bool userRoundTrip = std::abs(pm.getParameterValue(3) - 6.5f) < 0.05f;
+    if (userFile.existsAsFile())
+        userFile.deleteFile();
+
+    // 6) State persistence (UI flags + A/B slots + preset name).
+    proc->setUiScalePercent(115);
+    proc->setTooltipsEnabled(false);
+    proc->setReactiveArtwork(false);
+    proc->setMixLocked(true);
+    proc->setCurrentPreset("SelfTestPreset", true);
+    juce::MemoryBlock state;
+    proc->getStateInformation(state);
+    proc->setUiScalePercent(100);
+    proc->setTooltipsEnabled(true);
+    proc->setReactiveArtwork(true);
+    proc->setMixLocked(false);
+    proc->setCurrentPreset("Init", false);
+    proc->setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    const bool stateOk = proc->uiScalePercent() == 115 && ! proc->tooltipsEnabled()
+                         && ! proc->reactiveArtwork() && proc->mixLocked()
+                         && proc->currentPresetName() == "SelfTestPreset"
+                         && proc->presetDirty();
+    proc->setUiScalePercent(100);
+    proc->setTooltipsEnabled(true);
+    proc->setReactiveArtwork(true);
+    proc->setMixLocked(false);
+    proc->setCurrentPreset("Init", false);
+
+    res->setProperty("ok", presetsOk && mixLockOk && mixUnlockOk && abOk && undoOk
+                               && userSaved && userRoundTrip && stateOk);
+    res->setProperty("preset_count", pm.count());
+    res->setProperty("factory_count", pm.factoryCount());
+    res->setProperty("presets_roundtrip_worst_diff", worstDiff);
+    res->setProperty("mix_lock_ok", mixLockOk);
+    res->setProperty("mix_unlock_ok", mixUnlockOk);
+    res->setProperty("mix_locked_value", mixLockedValue);
+    res->setProperty("mix_unlocked_value", mixUnlockedValue);
+    res->setProperty("ab_ok", abOk);
+    res->setProperty("ab_slots", juce::Array<juce::var>{ slotAfterFirst, slotAfterSecond });
+    res->setProperty("ab_out_after_switch", outAfterAb);
+    res->setProperty("undo_redo_ok", undoOk);
+    res->setProperty("undo_values", juce::Array<juce::var>{ afterUndo, afterRedo });
+    res->setProperty("user_preset_ok", userSaved && userRoundTrip);
+    res->setProperty("state_persistence_ok", stateOk);
+    return juce::var(res.get());
+}
+
 } // namespace
 
 int main(int argc, char** argv)
 {
     std::string outPath = "vespera_ui_snapshot.png";
     std::string jsonPath;
+    std::string suiteDir;
+    std::string prefix = "ui_5b1";
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -50,9 +285,14 @@ int main(int argc, char** argv)
             outPath = argv[++i];
         else if (a == "--json" && i + 1 < argc)
             jsonPath = argv[++i];
+        else if (a == "--suite-dir" && i + 1 < argc)
+            suiteDir = argv[++i];
+        else if (a == "--prefix" && i + 1 < argc)
+            prefix = argv[++i];
         else if (a == "--help" || a == "-h")
         {
-            std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json]" << std::endl;
+            std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
+                         "[--suite-dir dir] [--prefix ui_5b1]" << std::endl;
             return 0;
         }
     }
@@ -61,66 +301,138 @@ int main(int argc, char** argv)
     vespera::VesperaAudioProcessor processor;
     processor.prepareToPlay(48000.0, 512);
 
-    std::unique_ptr<juce::AudioProcessorEditor> editor(processor.createEditor());
+    std::unique_ptr<juce::AudioProcessorEditor> baseEditor(processor.createEditor());
+    auto* editor = dynamic_cast<vespera::VesperaAudioProcessorEditor*>(baseEditor.get());
     if (editor == nullptr)
     {
         std::cerr << "editor creation failed" << std::endl;
         return 2;
     }
 
-    const int W = editor->getWidth();
-    const int H = editor->getHeight();
-    const bool resizable = editor->isResizable();
-    juce::Image image(juce::Image::RGB, W, H, true);
-    {
-        juce::Graphics g(image);
-        editor->paintEntireComponent(g, true);
-    }
-    if (! writePng(image, outPath))
+    // Primary idle 960x720 render (kept compatible with the legacy snapshot contract).
+    editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    juce::Image idleImage = renderEditor(*editor);
+    const ImageStats idleStats = analyse(idleImage);
+    if (! writePng(idleImage, outPath))
     {
         std::cerr << "PNG write failed" << std::endl;
         return 2;
     }
+    const int W = idleStats.width;
+    const int H = idleStats.height;
+    const bool resizable = baseEditor->isResizable();
+    const bool pass = (idleStats.stddev > 5.0) && (W == 960) && (H == 720) && ! resizable;
 
-    double sum = 0.0, sumSq = 0.0, minLum = 255.0, maxLum = 0.0;
-    for (int y = 0; y < H; ++y)
+    juce::DynamicObject::Ptr root = new juce::DynamicObject();
+    root->setProperty("tool", "vespera_ui_snapshot");
+    root->setProperty("mode", "snapshot");
+    addImageStats(*root, idleStats);
+    root->setProperty("resizable", resizable);
+    root->setProperty("title", baseEditor->getName());
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("fonts", juce::Array<juce::var>{
+        "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
+    root->setProperty("splash_screen", false);
+    root->setProperty("sprite_decoded_count", editor->spriteCache().decodedImageCount());
+    root->setProperty("sprite_cache_ready", editor->spriteCache().isReady());
+    root->setProperty("pass", pass);
+
+    if (! suiteDir.empty())
     {
-        for (int x = 0; x < W; ++x)
+        const juce::File dir(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(suiteDir)));
+        dir.createDirectory();
+        auto writeSuite = [&](const juce::Image& img, const std::string& name)
         {
-            const auto c = image.getPixelAt(x, y);
-            const double lum = 255.0 * (0.2126 * c.getFloatRed() + 0.7152 * c.getFloatGreen() +
-                                        0.0722 * c.getFloatBlue());
-            sum += lum;
-            sumSq += lum * lum;
-            minLum = std::min(minLum, lum);
-            maxLum = std::max(maxLum, lum);
+            return writePng(const_cast<juce::Image&>(img),
+                            (suiteDir + "/" + name).c_str());
+        };
+
+        auto* suite = new juce::DynamicObject();
+        writeSuite(idleImage, prefix + "_idle_960x720.png");
+        suite->setProperty("idle_png", juce::String(prefix + "_idle_960x720.png"));
+        {
+            auto* s = new juce::DynamicObject();
+            addImageStats(*s, idleStats);
+            suite->setProperty("idle_stats", juce::var(s));
         }
+
+        // Active state: Rachmaninoff Concert Grand, CHAMBER+AETHER, glow_v3, live meters, Mix-Lock.
+        editor->presetManager().loadPresetByName("Rachmaninoff Concert Grand");
+        processor.setMixLocked(true);
+        editor->setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+        juce::Image activeImage = renderEditor(*editor);
+        const ImageStats activeStats = analyse(activeImage);
+        writeSuite(activeImage, prefix + "_active_960x720.png");
+        suite->setProperty("active_png", juce::String(prefix + "_active_960x720.png"));
+        {
+            auto* s = new juce::DynamicObject();
+            addImageStats(*s, activeStats);
+            suite->setProperty("active_stats", juce::var(s));
+        }
+        suite->setProperty("idle_vs_active_mean_abs_diff", meanAbsDiff(idleImage, activeImage));
+
+        // About overlay state.
+        editor->openAboutForTest();
+        juce::Image aboutImage = renderEditor(*editor);
+        const ImageStats aboutStats = analyse(aboutImage);
+        writeSuite(aboutImage, prefix + "_about_960x720.png");
+        suite->setProperty("about_png", juce::String(prefix + "_about_960x720.png"));
+        {
+            auto* s = new juce::DynamicObject();
+            addImageStats(*s, aboutStats);
+            suite->setProperty("about_stats", juce::var(s));
+        }
+        suite->setProperty("active_vs_about_mean_abs_diff", meanAbsDiff(activeImage, aboutImage));
+        editor->closeAboutForTest();
+
+        // Scale checks (85% and 150%), fixed non-resizable window.
+        editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        editor->applyUiScale(85);
+        const int w85 = editor->getWidth();
+        const int h85 = editor->getHeight();
+        juce::Image img85 = renderEditor(*editor);
+        writeSuite(img85, prefix + "_scale_85.png");
+        editor->applyUiScale(150);
+        const int w150 = editor->getWidth();
+        const int h150 = editor->getHeight();
+        juce::Image img150 = renderEditor(*editor);
+        writeSuite(img150, prefix + "_scale_150.png");
+        editor->applyUiScale(100);
+        auto* scales = new juce::DynamicObject();
+        scales->setProperty("w85", w85);
+        scales->setProperty("h85", h85);
+        scales->setProperty("w150", w150);
+        scales->setProperty("h150", h150);
+        scales->setProperty("resizable", editor->isResizable());
+        scales->setProperty("back_to_100_w", editor->getWidth());
+        scales->setProperty("back_to_100_h", editor->getHeight());
+        suite->setProperty("scale_check", juce::var(scales));
+
+        // Idle timer stop audit.
+        editor->presetManager().loadPreset(0);
+        processor.setMixLocked(false);
+        editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        const bool idleStopped = editor->auditIdleStopsTimerForTest();
+        suite->setProperty("idle_timer_stops", idleStopped);
+        suite->setProperty("idle_repaint_count", editor->idleRepaintCountForTest());
+        suite->setProperty("timer_running_after_audit", editor->isUiTimerRunningForTest());
+        suite->setProperty("paint_count", editor->paintCountForTest());
+
+        // Presets / Mix-Lock / A-B / Undo-Redo / User / state persistence self-test.
+        suite->setProperty("self_test", runPresetSelfTest(*editor));
+
+        root->setProperty("suite", juce::var(suite));
+        if (! pass)
+            root->setProperty("pass", false);
     }
-    const double pixels = static_cast<double>(W) * static_cast<double>(H);
-    const double mean = sum / pixels;
-    const double stddev = std::sqrt(std::max(0.0, sumSq / pixels - mean * mean));
-    const bool pass = (stddev > 5.0) && (W == 960) && (H == 720) && ! resizable;
 
-    std::string result = "{";
-    result += "\"tool\":\"vespera_ui_snapshot\",";
-    result += "\"mode\":\"snapshot\",";
-    result += "\"width\":" + std::to_string(W) + ",";
-    result += "\"height\":" + std::to_string(H) + ",";
-    result += "\"resizable\":" + std::string(resizable ? "true" : "false") + ",";
-    result += "\"pixel_mean\":" + std::to_string(mean) + ",";
-    result += "\"pixel_std\":" + std::to_string(stddev) + ",";
-    result += "\"min_luminance\":" + std::to_string(minLum) + ",";
-    result += "\"max_luminance\":" + std::to_string(maxLum) + ",";
-    result += "\"title\":\"" + jsonEscape(editor->getName().toStdString()) + "\",";
-    result += "\"status_utf8\":\"" +
-              jsonEscape(std::string("VESPERA v0.4.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo")) + "\",";
-    result += "\"fonts\":[\"EBGaramond12-Bold\",\"UISans-Regular\",\"UISans-Bold\"],";
-    result += "\"splash_screen\":false,";
-    result += "\"pass\":";
-    result += pass ? "true}" : "false}";
-
-    std::cout << result << std::endl;
+    const juce::String result = juce::JSON::toString(juce::var(root.get()), true);
+    std::cout << result.replace("\n", " ").toStdString() << std::endl;
     if (! jsonPath.empty())
-        std::ofstream(jsonPath) << result << "\n";
+    {
+        juce::File jf(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(jsonPath)));
+        jf.getParentDirectory().createDirectory();
+        jf.replaceWithText(result);
+    }
     return pass ? 0 : 1;
 }

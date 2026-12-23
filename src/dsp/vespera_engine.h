@@ -84,6 +84,10 @@ public:
 
     float inputPeakDb() const noexcept { return inputPeakDb_.load(std::memory_order_relaxed); }
     float outputPeakDb() const noexcept { return outputPeakDb_.load(std::memory_order_relaxed); }
+    float inputPeakLdb() const noexcept { return inputPeakLdb_.load(std::memory_order_relaxed); }
+    float inputPeakRdb() const noexcept { return inputPeakRdb_.load(std::memory_order_relaxed); }
+    float outputPeakLdb() const noexcept { return outputPeakLdb_.load(std::memory_order_relaxed); }
+    float outputPeakRdb() const noexcept { return outputPeakRdb_.load(std::memory_order_relaxed); }
     float preLimiterPeakDb() const noexcept { return preLimiterPeakDb_.load(std::memory_order_relaxed); }
     float optoGrMeanDb() const noexcept { return optoGrMeanDb_.load(std::memory_order_relaxed); }
     void copyHarmonyTelemetry(HarmonyTelemetry& out) const noexcept
@@ -116,13 +120,15 @@ public:
     }
 
 private:
-    void publishPeaks(float inPeak, float outPeak, float preLimPeak) noexcept;
+    void publishPeaks(float inPeak, float outPeak, float preLimPeak,
+                      float inPeakL = -1.0f, float inPeakR = -1.0f,
+                      float outPeakL = -1.0f, float outPeakR = -1.0f) noexcept;
     void publishTelemetry() noexcept;
     void resetAudioState() noexcept;
     void processChunk(const float* const* inputs, float* const* outputs, int channels, int numSamples,
                       const ParameterSnapshot& snapshot, bool active, bool enteringBypass,
                       double trimTarget, double mix01, double outputGain, double& gainWet,
-                      float& outPeak, float& preLimPeak) noexcept;
+                      float& outPeak, float& preLimPeak, float& outPeakL, float& outPeakR) noexcept;
 
     double sampleRate_ = 48000.0;
     int maxBlockSize_ = 512;
@@ -151,6 +157,10 @@ private:
     // Lock-free atomic telemetry (each atomic is natively lock-free).
     alignas(64) std::atomic<float> inputPeakDb_{-160.0f};
     alignas(64) std::atomic<float> outputPeakDb_{-160.0f};
+    alignas(64) std::atomic<float> inputPeakLdb_{-160.0f};
+    alignas(64) std::atomic<float> inputPeakRdb_{-160.0f};
+    alignas(64) std::atomic<float> outputPeakLdb_{-160.0f};
+    alignas(64) std::atomic<float> outputPeakRdb_{-160.0f};
     alignas(64) std::atomic<std::uint32_t> diagFlags_{3u};
     alignas(64) std::atomic<std::int64_t> sleepTransitions_{0};
     alignas(64) std::atomic<std::int64_t> wakeTransitions_{0};

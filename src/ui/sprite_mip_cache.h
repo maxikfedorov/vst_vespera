@@ -1,0 +1,61 @@
+#pragma once
+
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <array>
+
+namespace vespera
+{
+/** Synchronous image cache for every embedded UI asset.
+    All BinaryData PNG/JPEG assets are decoded before the first paint(); no
+    file or image decoding happens in paint().  Pedal plates are pre-composited
+    with the shared cleaned alpha mask into ARGB images.
+*/
+class SpriteMipCache
+{
+public:
+    SpriteMipCache();
+
+    const juce::Image& consolePlate() const noexcept { return consolePlate_; }
+    const juce::Image& pedalPlate(int stage) const noexcept
+    {
+        return pedalPlates_[static_cast<std::size_t>(juce::jlimit(0, 4, stage))];
+    }
+    const juce::Image& knobPedal() const noexcept { return knobPedal_; }
+    const juce::Image& knobBrass() const noexcept { return knobBrass_; }
+    const juce::Image& harmonyAtlas() const noexcept { return harmonyAtlas_; }
+    const juce::Image& abAtlas() const noexcept { return abAtlas_; }
+    const juce::Image& fsButton() const noexcept { return fsButton_; }
+    const juce::Image& icon(const juce::String& id) const noexcept;
+
+    int decodedImageCount() const noexcept { return decodedCount_; }
+    bool isReady() const noexcept { return ready_; }
+
+    static juce::String presetsJsonText();
+
+private:
+    juce::Image consolePlate_;
+    std::array<juce::Image, 5> pedalPlates_;
+    juce::Image knobPedal_;
+    juce::Image knobBrass_;
+    juce::Image harmonyAtlas_;
+    juce::Image abAtlas_;
+    juce::Image fsButton_;
+    juce::Image iconUndo_;
+    juce::Image iconRedo_;
+    juce::Image iconSave_;
+    juce::Image iconGear_;
+    juce::Image iconMixLock_;
+    juce::Image iconLockClosed_;
+    juce::Image iconLockOpen_;
+    int decodedCount_ = 0;
+    bool ready_ = false;
+};
+
+/** Draws an image with the VESPERA sprite hygiene contract:
+    ScopedSaveState + opaque white colour + opacity 1 + high-resampling quality.
+*/
+void drawSprite(juce::Graphics& g, const juce::Image& image, juce::Rectangle<float> dest);
+void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
+                       juce::Rectangle<float> dest, float angleRadians);
+} // namespace vespera

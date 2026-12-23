@@ -296,7 +296,40 @@ def detect_pedal_transform(ref: np.ndarray) -> dict[str, Any]:
             "fit_max_px": round(float(max(residuals)), 3)}
 
 
+def _diff_component(diff: np.ndarray, x0: int, y0: int, x1: int, y1: int,
+                    thr: float = 15.0, min_px: int = 12) -> tuple[int, int, int, int, int] | None:
+    """Largest connected component of |clean - ref| inside an ROI."""
+    m = diff[y0:y1, x0:x1] > thr
+    lab, n = ndi.label(m)
+    best = None
+    for i in range(1, n + 1):
+        ys, xs = np.where(lab == i)
+        if len(xs) < min_px:
+            continue
+        c = (len(xs), x0 + int(xs.min()), x0 + int(xs.max()),
+             y0 + int(ys.min()), y0 + int(ys.max()))
+        if best is None or c[0] > best[0]:
+            best = c
+    return best
+
+
+def _comp_to_box(comp: tuple[int, int, int, int, int], pad: int = 1) -> dict[str, Any]:
+    _, x0, x1, y0, y1 = comp
+    bx0, by0 = x0 - pad, y0 - pad
+    bw, bh = (x1 - x0 + 1) + 2 * pad, (y1 - y0 + 1) + 2 * pad
+    return {"bbox": [bx0, by0, bw, bh],
+            "center": [round((x0 + x1) / 2.0, 2), round((y0 + y1) / 2.0, 2)],
+            "pixels": int(comp[0])}
+
+
 def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
+    """Extract top console controls strictly inside their native reference ROIs.
+
+    Layout audit 5B1: no global 5-icon row.  Undo/Redo sit under FEDOROV in
+    the left column, A/B is between the baked A and B letters, Save is right
+    of the preset capsule, and Settings Gear occupies the top-right corner
+    (which 5A mis-assigned to A/B).
+    """
     diff = np.abs(clean - ref).mean(axis=2)
     lum = ref.mean(axis=2)
     hp = lum - ndi.gaussian_filter(lum, 15.0)
@@ -339,41 +372,51 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
     ty0 = min(c[3] for c in text_comps)
     ty1 = max(c[4] for c in text_comps)
     inner = [left_arrow[1] - 3, min(ty0, left_arrow[3]) - 2,
-             right_arrow[2] - left_arrow[1] + 7, max(ty1, right_arrow[4]) - min(ty0, left_arrow[3]) + 5]
+             right_arrow[2] - left_arrow[1] + 7,
+             max(ty1, right_arrow[4]) - min(ty0, left_arrow[3]) + 5]
 
-    # Visible vector icon (floppy / Save) in x645..690, y45..85.
-    im = diff[45:85, 645:690] > 18.0
-    ys, xs = np.where(im)
-    sx0, sx1 = 645 + int(xs.min()), 645 + int(xs.max())
-    sy0, sy1 = 45 + int(ys.min()), 45 + int(ys.max())
-    save_c = [round((sx0 + sx1) / 2.0, 2), round((sy0 + sy1) / 2.0, 2)]
-    pitch = 32.0
+    # Left column: Undo / Redo directly under FEDOROV (x70..150, y90..122).
+    undo_c = _diff_component(diff, 72, 90, 108, 122, 15.0, 20)
+    redo_c = _diff_component(diff, 110, 90, 148, 122, 15.0, 20)
+    if undo_c is None or redo_c is None:
+        raise RuntimeError("Undo/Redo ROI components not found")
+    undo = _comp_to_box(undo_c, pad=2)
+    redo = _comp_to_box(redo_c, pad=2)
+
+    # A/B switch: strictly between the baked A (x81..88) and B (x129..136) letters.
+    ab_c = _diff_component(diff, 90, 122, 128, 152, 15.0, 20)
+    if ab_c is None:
+        raise RuntimeError("A/B switch ROI component not found")
+    ab_box = _comp_to_box(ab_c, pad=2)
+    ab_cx, ab_cy = ab_box["center"]
+
+    # Save: visible floppy slot right of the capsule (x645..690, y45..85).
+    save_c = _diff_component(diff, 645, 45, 690, 85, 15.0, 20)
+    if save_c is None:
+        raise RuntimeError("Save icon ROI component not found")
+    save = _comp_to_box(save_c, pad=1)
+
+    # Settings Gear: top-right corner (x830..872, y44..84) - NOT A/B.
+    gear_c = _diff_component(diff, 830, 44, 872, 84, 15.0, 20)
+    if gear_c is None:
+        raise RuntimeError("Settings Gear ROI component not found")
+    gear = _comp_to_box(gear_c, pad=1)
+
     icons = [
-        {"id": "save", "label": "Save", "center": save_c,
-         "bbox": [sx0, sy0, sx1 - sx0 + 1, sy1 - sy0 + 1], "source": "reference_visible"},
-        {"id": "undo", "label": "Undo", "center": [round(save_c[0] + pitch, 2), save_c[1]],
-         "bbox": [round(save_c[0] + pitch - 10, 2), round(save_c[1] - 10, 2), 20, 20],
-         "source": "extrapolated_row_32px"},
-        {"id": "redo", "label": "Redo", "center": [round(save_c[0] + 2 * pitch, 2), save_c[1]],
-         "bbox": [round(save_c[0] + 2 * pitch - 10, 2), round(save_c[1] - 10, 2), 20, 20],
-         "source": "extrapolated_row_32px"},
-        {"id": "gear", "label": "Gear", "center": [round(save_c[0] + 3 * pitch, 2), save_c[1]],
-         "bbox": [round(save_c[0] + 3 * pitch - 10, 2), round(save_c[1] - 10, 2), 20, 20],
-         "source": "extrapolated_row_32px"},
-        {"id": "mix_lock", "label": "Mix-Lock", "center": [round(save_c[0] + 4 * pitch, 2), save_c[1]],
-         "bbox": [round(save_c[0] + 4 * pitch - 10, 2), round(save_c[1] - 10, 2), 20, 20],
-         "source": "extrapolated_row_32px"},
+        {"id": "save", "label": "Save", "center": save["center"],
+         "bbox": save["bbox"], "click_zone": [650, 46, 36, 36],
+         "zone": "top_center_right_of_capsule", "source": "reference_roi_diff"},
+        {"id": "undo", "label": "Undo", "center": undo["center"],
+         "bbox": undo["bbox"], "click_zone": [74, 90, 36, 32],
+         "zone": "left_column_under_FEDOROV", "source": "reference_roi_diff"},
+        {"id": "redo", "label": "Redo", "center": redo["center"],
+         "bbox": redo["bbox"], "click_zone": [110, 90, 36, 32],
+         "zone": "left_column_under_FEDOROV", "source": "reference_roi_diff"},
+        {"id": "gear", "label": "Gear", "center": gear["center"],
+         "bbox": gear["bbox"], "click_zone": [830, 44, 42, 40],
+         "zone": "top_right_corner", "source": "reference_roi_diff"},
     ]
 
-    # A/B switch socket: bounding box of the overlay component in x825..875.
-    abm = diff[45:85, 825:875] > 15.0
-    ays, axs = np.where(abm)
-    abx0, abx1 = 825 + int(axs.min()), 825 + int(axs.max())
-    aby0, aby1 = 45 + int(ays.min()), 45 + int(ays.max())
-    abw, abh = abx1 - abx0 + 1, aby1 - aby0 + 1
-    ab = {"cx": (abx0 + abx1) / 2.0, "cy": (aby0 + aby1) / 2.0,
-          "r": max(abw, abh) / 2.0, "d": float(max(abw, abh))}
-    ab_rect = [abx0, aby0, abw, abh]
     return {
         "about": {"bbox": about_bbox, "text_bbox": [fx0, fy0, fx1 - fx0 + 1, fy1 - fy0 + 1],
                   "center": [round((fx0 + fx1) / 2.0, 2), round((fy0 + fy1) / 2.0, 2)]},
@@ -381,23 +424,34 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
             "outer_rect": outer,
             "inner_rect": inner,
             "text_rect": [tx0, ty0, tx1 - tx0 + 1, ty1 - ty0 + 1],
-            "left_arrow_bbox": [left_arrow[1], left_arrow[3], left_arrow[2] - left_arrow[1] + 1,
+            "left_arrow_bbox": [left_arrow[1], left_arrow[3],
+                                left_arrow[2] - left_arrow[1] + 1,
                                 left_arrow[4] - left_arrow[3] + 1],
-            "right_arrow_bbox": [right_arrow[1], right_arrow[3], right_arrow[2] - right_arrow[1] + 1,
+            "right_arrow_bbox": [right_arrow[1], right_arrow[3],
+                                 right_arrow[2] - right_arrow[1] + 1,
                                  right_arrow[4] - right_arrow[3] + 1],
             "left_arrow_center": [round((left_arrow[1] + left_arrow[2]) / 2.0, 2),
                                   round((left_arrow[3] + left_arrow[4]) / 2.0, 2)],
             "right_arrow_center": [round((right_arrow[1] + right_arrow[2]) / 2.0, 2),
                                    round((right_arrow[3] + right_arrow[4]) / 2.0, 2)],
+            "left_arrow_direction": "left",
+            "right_arrow_direction": "right",
         },
         "icons": icons,
         "ab_switch": {
-            "center": [ab["cx"], ab["cy"]], "socket_radius": ab["r"],
-            "socket_rect": ab_rect, "socket_diameter": ab["d"],
+            "center": [ab_cx, ab_cy],
+            "socket_radius": 13.0,
+            "socket_rect": ab_box["bbox"],
+            "socket_diameter": 26.0,
             "labels": ["A", "B"],
+            "baked_letters": {"A": [81, 130, 8, 9], "B": [129, 130, 8, 9]},
+            "zone": "left_column_between_baked_A_and_B",
+            "sprite": "assets/switch_ab_2pos.png",
+            "source": "reference_roi_diff",
         },
-        "note": "Reference renders one visible Save icon slot (floppy disk) and the A/B switch; "
-                "the remaining four vector icons are laid out at a 32 px pitch to the right.",
+        "note": "5B1 ROI fix: Undo/Redo under FEDOROV, A/B between baked A and B, "
+                "Save right of capsule, Settings Gear top-right; Mix-Lock is at the "
+                "bottom-left MIX jack (see bottom.mix_lock). No global icon row.",
     }
 
 
@@ -495,14 +549,24 @@ def extract_meters(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
     }
 
 
-def extract_bottom(clean: np.ndarray) -> dict[str, Any]:
+def extract_bottom(clean: np.ndarray, ref: np.ndarray) -> dict[str, Any]:
     lum = clean.mean(axis=2).astype(np.float64)
     hp = lum - ndi.gaussian_filter(lum, 12.0)
+    diff = np.abs(clean - ref).mean(axis=2)
 
     mix_outer = fit_circle_gradient(lum, 108.0, 626.0, 4.0, 23.0, 31.0, coarse=0.5, fine=0.25)
     mix_inner = fit_circle_gradient(lum, 108.0, 627.0, 4.0, 6.0, 14.0, coarse=0.5, fine=0.25)
     out_outer = fit_circle_gradient(lum, 850.0, 626.0, 4.0, 23.0, 31.0, coarse=0.5, fine=0.25)
     out_inner = fit_circle_gradient(lum, 850.0, 627.0, 4.0, 6.0, 14.0, coarse=0.5, fine=0.25)
+
+    # Reference knob overlay radius around each jack (diff energy falls off ~r=22).
+    knob_radius = 22.0
+
+    # Mix-Lock: reference vector icon right of the baked MIX label (x134..166, y645..678).
+    ml_c = _diff_component(diff, 136, 648, 166, 678, 15.0, 12)
+    if ml_c is None:
+        raise RuntimeError("Mix-Lock ROI component not found")
+    ml = _comp_to_box(ml_c, pad=2)
 
     # ADVANCED trapezoid from the clean plate engraving.
     top_ys = []
@@ -527,6 +591,11 @@ def extract_bottom(clean: np.ndarray) -> dict[str, Any]:
             "socket_bbox": [round(mix_outer["cx"] - mix_outer["r"], 2),
                             round(mix_outer["cy"] - mix_outer["r"], 2),
                             mix_outer["d"], mix_outer["d"]],
+            "knob_sprite": "assets/knob_console_brass.png",
+            "knob_diameter_canvas": 2.0 * knob_radius,
+            "knob_radius_canvas": knob_radius,
+            "param": "SYS_MIX",
+            "draw_rings": False,
         },
         "out": {
             "center": [out_outer["cx"], out_outer["cy"]],
@@ -535,6 +604,21 @@ def extract_bottom(clean: np.ndarray) -> dict[str, Any]:
             "socket_bbox": [round(out_outer["cx"] - out_outer["r"], 2),
                             round(out_outer["cy"] - out_outer["r"], 2),
                             out_outer["d"], out_outer["d"]],
+            "knob_sprite": "assets/knob_console_brass.png",
+            "knob_diameter_canvas": 2.0 * knob_radius,
+            "knob_radius_canvas": knob_radius,
+            "param": "SYS_OUTPUT",
+            "draw_rings": False,
+        },
+        "mix_lock": {
+            "id": "mix_lock", "label": "Mix-Lock",
+            "center": ml["center"], "bbox": ml["bbox"],
+            "click_zone": [134, 645, 32, 33],
+            "asset": "assets/icon_mixlock.png",
+            "asset_closed": "assets/icon_lock_closed.png",
+            "asset_open": "assets/icon_lock_open.png",
+            "zone": "bottom_left_right_of_MIX",
+            "source": "reference_roi_diff",
         },
         "advanced_handle": {
             "polygon": poly,
@@ -1528,11 +1612,8 @@ def draw_top_ui(img: Image.Image, layout: dict[str, Any], preset_name: str,
                 ab_state: str = "A"):
     d = ImageDraw.Draw(img)
     top = layout["top"]
-    # FEDOROV
-    ab = top["about"]["text_bbox"]
-    d.text((ab[0], ab[1] - 2), "FEDOROV", font=font("EBGaramond12-Bold.ttf", 21),
-           fill=hex_rgb(PALETTE["aged_ivory"]))
-    # capsule
+    # FEDOROV is baked in console_plate.jpg; nothing redrawn here.
+    # capsule (outer bezel + inner readout)
     cap = top["preset_capsule"]
     ox, oy, ow, oh = [int(round(v)) for v in cap["outer_rect"]]
     d.rounded_rectangle([ox, oy, ox + ow, oy + oh], radius=oh // 2,
@@ -1542,11 +1623,12 @@ def draw_top_ui(img: Image.Image, layout: dict[str, Any], preset_name: str,
            fill=hex_rgb(PALETTE["aged_ivory"]))
     la = cap["left_arrow_center"]
     ra = cap["right_arrow_center"]
-    d.polygon([(la[0] + 5, la[1]), (la[0] - 5, la[1] - 6), (la[0] - 5, la[1] + 6)],
+    # left arrow points LEFT, right arrow points RIGHT
+    d.polygon([(la[0] - 5, la[1]), (la[0] + 5, la[1] - 6), (la[0] + 5, la[1] + 6)],
               fill=hex_rgb(PALETTE["antique_brass"]))
-    d.polygon([(ra[0] - 5, ra[1]), (ra[0] + 5, ra[1] - 6), (ra[0] + 5, ra[1] + 6)],
+    d.polygon([(ra[0] + 5, ra[1]), (ra[0] - 5, ra[1] - 6), (ra[0] - 5, ra[1] + 6)],
               fill=hex_rgb(PALETTE["antique_brass"]))
-    # 5 vector icons
+    # ROI-placed vector icons
     icon_map = {"save": "icon_save.png", "undo": "icon_undo.png", "redo": "icon_redo.png",
                 "gear": "icon_gear.png", "mix_lock": "icon_mixlock.png"}
     for ic in top["icons"]:
@@ -1555,16 +1637,13 @@ def draw_top_ui(img: Image.Image, layout: dict[str, Any], preset_name: str,
             im = Image.open(p).convert("RGBA").resize((18, 18), Image.LANCZOS)
             cx, cy = ic["center"]
             img.paste(im, (int(round(cx - 9)), int(round(cy - 9))), im)
-    # A/B switch
+    # A/B switch between baked A and B letters (left column)
     sw = top["ab_switch"]
     cx, cy = sw["center"]
-    r = sw["socket_radius"]
-    d.ellipse([cx - r, cy - r, cx + r, cy + r], fill=(22, 19, 16), outline=hex_rgb(PALETTE["antique_brass"]), width=2)
-    d.ellipse([cx - r * 0.62, cy - r * 0.62, cx + r * 0.62, cy + r * 0.62],
-              fill=hex_rgb(PALETTE["antique_brass"]) if ab_state == "A" else (70, 58, 40),
-              outline=hex_rgb(PALETTE["aged_ivory"]), width=1)
-    d.text((cx - 4, cy - 7), ab_state, font=font("UISans-Bold.ttf", 12),
-           fill=hex_rgb(PALETTE["obsidian_graphite"]))
+    sw_im = Image.open(ASSETS / "switch_ab_2pos.png").convert("RGBA")
+    fr = sw_im.crop((0 if ab_state == "A" else 128, 0, 128 if ab_state == "A" else 256, 128))
+    fr = fr.resize((36, 36), Image.LANCZOS)
+    img.paste(fr, (int(round(cx - 18)), int(round(cy - 18))), fr)
 
 
 def draw_meters(img: Image.Image, layout: dict[str, Any], lit: bool,
@@ -1619,20 +1698,19 @@ def draw_meters(img: Image.Image, layout: dict[str, Any], lit: bool,
 
 
 def draw_bottom_ui(img: Image.Image, layout: dict[str, Any]):
-    d = ImageDraw.Draw(img)
+    d = ImageDraw.Draw(img, "RGBA")
     bot = layout["bottom"]
     for key, label in (("mix", "MIX"), ("out", "OUT")):
         j = bot[key]
         cx, cy = j["center"]
-        ro = j["socket_radius"]
-        ri = j["hole_radius"]
-        d.ellipse([cx - ro, cy - ro, cx + ro, cy + ro], fill=(18, 15, 12),
-                  outline=hex_rgb(PALETTE["antique_brass"]), width=3)
-        d.ellipse([cx - ri, cy - ri, cx + ri, cy + ri], fill=(8, 7, 6),
-                  outline=hex_rgb(PALETTE["brass_dark"]), width=2)
-        d.text((cx - 12, cy - 35), label, font=font("EBGaramond12-Bold.ttf", 14),
-               fill=hex_rgb(PALETTE["aged_ivory"]))
+        kd = int(round(j["knob_diameter_canvas"]))
+        ks = Image.open(ASSETS / "knob_console_brass.png").convert("RGBA").resize((kd, kd), Image.LANCZOS)
+        img.alpha_composite(ks, (int(round(cx - kd / 2)), int(round(cy - kd / 2))))
+    ml = bot["mix_lock"]
+    im = Image.open(ASSETS / "icon_mixlock.png").convert("RGBA").resize((18, 18), Image.LANCZOS)
+    img.paste(im, (int(round(ml["center"][0] - 9)), int(round(ml["center"][1] - 9))), im)
     ah = bot["advanced_handle"]
+    d = ImageDraw.Draw(img)
     d.polygon([tuple(p) for p in ah["polygon"]], fill=(26, 22, 18),
               outline=hex_rgb(PALETTE["antique_brass"]))
     tr = ah["text_rect"]
@@ -1689,8 +1767,6 @@ def render_main_console(layout: dict[str, Any], active: bool = False,
     plate = load_pedal_canvas(layout, stage_index=stage, with_alpha=True)
     rect = layout["pedal"]["canvas_square_rect"]
     img.alpha_composite(plate, (int(round(rect[0])), int(round(rect[1]))))
-    if active:
-        draw_strings(img, layout, seed=7, energy=1.0)
     # controls on pedal
     for kn in layout["controls"]["main_knobs"]:
         cx, cy = kn["center_canvas"]
@@ -1992,8 +2068,7 @@ def main() -> int:
     tr = detect_pedal_transform(ref960)
     top = extract_top_elements(ref960, clean960)
     meters = extract_meters(ref960, clean960)
-    bottom = extract_bottom(np.asarray(Image.open(clean_path).convert("RGB").resize((W, H), Image.LANCZOS),
-                                       dtype=np.float32))
+    bottom = extract_bottom(clean960, ref960)
 
     v1 = load_rgba_native(PEDAL / "vespera_frame_v1.png")
     g4 = load_rgba_native(PEDAL / "vespera_frame_glow_v4.png")

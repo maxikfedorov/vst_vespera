@@ -1,0 +1,545 @@
+{
+  "iteration": "5B1",
+  "version": "0.5.0",
+  "validator": "src/scripts/validate_iter_5b1.py",
+  "elapsed_s": 8.87,
+  "summary": {
+    "passed": 20,
+    "failed": 0,
+    "total": 20,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_le_6mib": "PASS",
+    "layout_roi_fixed": "PASS",
+    "no_duplicate_baked_text_audit": "PASS",
+    "ui_snapshots_3_states_nonblank": "PASS",
+    "ui_scale_85_150_fixed": "PASS",
+    "gui_idle_timer_stops_audit": "PASS",
+    "presets_15_user_ab_undo_redo_mixlock": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_silence_sweep_lt_minus120": "PASS",
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": "PASS",
+    "dsp_hibernation_ge_3x": "PASS",
+    "dsp_dead_control_48_of_48": "PASS",
+    "registry_48_frozen": "PASS",
+    "windows_vst3_v050_build_deploy": "PASS",
+    "review_sheet_built": "PASS"
+  },
+  "gate_details": {
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 2147026,
+        "budget_bytes": 6291456,
+        "total_mib": 2.0476,
+        "file_count": 26
+      }
+    },
+    "layout_roi_fixed": {
+      "id": "layout_roi_fixed",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "roi_checks": {
+          "undo": {
+            "layout_center": [
+              91.0,
+              106.0
+            ],
+            "reference_roi_center": [
+              91.0,
+              106.0
+            ],
+            "error_px": 0.0
+          },
+          "redo": {
+            "layout_center": [
+              126.0,
+              105.5
+            ],
+            "reference_roi_center": [
+              126.0,
+              105.5
+            ],
+            "error_px": 0.0
+          },
+          "ab": {
+            "layout_center": [
+              108.5,
+              135.5
+            ],
+            "reference_roi_center": [
+              109.0,
+              135.5
+            ],
+            "error_px": 0.5
+          },
+          "save": {
+            "layout_center": [
+              667.0,
+              64.5
+            ],
+            "reference_roi_center": [
+              667.0,
+              64.5
+            ],
+            "error_px": 0.0
+          },
+          "gear": {
+            "layout_center": [
+              850.5,
+              64.0
+            ],
+            "reference_roi_center": [
+              850.5,
+              64.0
+            ],
+            "error_px": 0.0
+          },
+          "mix_lock": {
+            "layout_center": [
+              147.5,
+              661.0
+            ],
+            "reference_roi_center": [
+              145.0,
+              658.5
+            ],
+            "error_px": 3.54
+          }
+        },
+        "ab_center": [
+          108.5,
+          135.5
+        ],
+        "gear_center": [
+          850.5,
+          64.0
+        ],
+        "mix_lock_center": [
+          147.5,
+          661.0
+        ],
+        "undo_center": [
+          91.0,
+          106.0
+        ],
+        "redo_center": [
+          126.0,
+          105.5
+        ],
+        "save_center": [
+          667.0,
+          64.5
+        ],
+        "arrow_directions": [
+          "left",
+          "right"
+        ],
+        "jack_knob_diameter": 44.0,
+        "jack_socket_diameter": 53.0
+      }
+    },
+    "no_duplicate_baked_text_audit": {
+      "id": "no_duplicate_baked_text_audit",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "offenders": [],
+        "baked_tokens_checked": [
+          "FEDOROV",
+          "ADVANCED",
+          "WARMTH",
+          "CHAMBER",
+          "STRINGS",
+          "STRETCH",
+          "SHEEN",
+          "PEDAL",
+          "PIANO",
+          "CELLO",
+          "ORGAN",
+          "RAW",
+          "ADAPT",
+          "LOCK",
+          "\"IN\"",
+          "\"OUT\"",
+          "\"MIX\"",
+          "+6",
+          "-48"
+        ],
+        "procedural_fhole_strings": false
+      }
+    },
+    "ui_snapshots_3_states_nonblank": {
+      "id": "ui_snapshots_3_states_nonblank",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "stats": {
+          "idle": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 746467,
+            "mean": 45.355,
+            "std": 28.888
+          },
+          "active": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 753604,
+            "mean": 47.34,
+            "std": 32.62
+          },
+          "about": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 362497,
+            "mean": 21.231,
+            "std": 20.319
+          }
+        },
+        "idle_vs_active_mean_abs_diff": 0.0142892497277427,
+        "active_vs_about_mean_abs_diff": 0.1173855074455813,
+        "meter_inL_idle_mean": 32.3,
+        "meter_inL_active_mean": 82.24,
+        "about_corner_mean": 26.83,
+        "idle_corner_mean": 71.33,
+        "sprite_decoded_count": 19,
+        "status_utf8": "VESPERA v0.5.0 · 48 APVTS · Stereo"
+      }
+    },
+    "ui_scale_85_150_fixed": {
+      "id": "ui_scale_85_150_fixed",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "w85": 816,
+        "h85": 612,
+        "w150": 1440,
+        "h150": 1080,
+        "resizable": false,
+        "back_to_100_w": 960,
+        "back_to_100_h": 720,
+        "scale_85_png": [
+          816,
+          612
+        ],
+        "scale_150_png": [
+          1440,
+          1080
+        ]
+      }
+    },
+    "gui_idle_timer_stops_audit": {
+      "id": "gui_idle_timer_stops_audit",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "idle_timer_stops": true,
+        "idle_repaint_count": 0,
+        "timer_running_after_audit": false,
+        "note": "60 Hz timer stops with 0 repaints once telemetry is idle"
+      }
+    },
+    "presets_15_user_ab_undo_redo_mixlock": {
+      "id": "presets_15_user_ab_undo_redo_mixlock",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "ok": true,
+        "preset_count": 16,
+        "factory_count": 15,
+        "presets_roundtrip_worst_diff": 3.814697265625e-06,
+        "mix_lock_ok": true,
+        "mix_unlock_ok": true,
+        "mix_locked_value": 73.0,
+        "mix_unlocked_value": 100.0,
+        "ab_ok": true,
+        "ab_slots": [
+          1,
+          0
+        ],
+        "ab_out_after_switch": 3.0,
+        "undo_redo_ok": true,
+        "undo_values": [
+          0.0,
+          -7.0
+        ],
+        "user_preset_ok": true,
+        "state_persistence_ok": true
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_occurrences": 1,
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 288000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_silence_sweep_lt_minus120": {
+      "id": "dsp_silence_sweep_lt_minus120",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "silence-test",
+        "worst_peak_db": -1000,
+        "max_abs_dc": 0,
+        "dc_offset": 0,
+        "peak_db": -1000,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_cpu_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0149437029,
+        "rtf_96k": 0.027060156,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.0027811005,
+        "strings_stage_rtf_48k": 0.0034726505,
+        "ml_brain_rtf_48k": 0.0018357,
+        "chamber_stage_rtf_48k": 0.0023525505,
+        "aether_stage_rtf_48k": 0.003165251,
+        "stage_cpu_ok": true,
+        "pass": true,
+        "thresholds": {
+          "rtf_48k_lt": 0.015,
+          "rtf_96k_lt": 0.03
+        }
+      }
+    },
+    "dsp_hibernation_ge_3x": {
+      "id": "dsp_hibernation_ge_3x",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "hibernation-test",
+        "sleeping": true,
+        "sleep_transitions": 1,
+        "wake_transitions": 1,
+        "waited_blocks_to_sleep": 595,
+        "waited_seconds_to_sleep": 6.34666667,
+        "active_seconds": 0.027202806,
+        "sleep_seconds_per_run": 0.000149145035,
+        "speedup": 182.39163,
+        "woke": true,
+        "zero_sample_wake": true,
+        "denormal_tail_cpu_ratio": 1.03681454,
+        "denormal_tail_ok": true,
+        "locked_sleeping": false,
+        "locked_sleep_transitions": 0,
+        "locked_ok": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_dead_control_48_of_48": {
+      "id": "dsp_dead_control_48_of_48",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "dead-control-all",
+        "diffs": {
+          "CORE_WARMTH": 0.194685876,
+          "CORE_CHAMBER": 0.0510794222,
+          "CORE_STRINGS": 0.256522134,
+          "CORE_STRETCH": 0.045405373,
+          "CORE_SHEEN": 0.013975583,
+          "CORE_PEDAL": 0.124529526,
+          "CORE_HARMONY": 0.150861707,
+          "CORE_VOICING": 0.0819751099,
+          "CORE_CHAMBER_ON": 0.426368296,
+          "CORE_AETHER_ON": 0.177423924,
+          "SYS_MIX": 0.0705059171,
+          "SYS_OUTPUT": 0.314822912,
+          "SYS_MIDI_CHANNEL": 0,
+          "ADV_INPUT_TRIM": 0.341260605,
+          "ADV_HAMMER_ATTACK": 0.0183210969,
+          "ADV_TRIODE_BIAS": 0.0190814584,
+          "ADV_OPTO_SUSTAIN": 0.0633518696,
+          "ADV_BODY_SIZE": 0.0287627131,
+          "ADV_BODY_DAMPING": 0.0178573132,
+          "ADV_FHOLE_AIR": 0.0610189736,
+          "ADV_FEEDBACK_BLOOM": 0.215789169,
+          "ADV_STR_MODE": 0.266936131,
+          "ADV_STR_DECAY": 0.183492422,
+          "ADV_STR_BRIGHTNESS": 0.0785811245,
+          "ADV_STR_INHARMONICITY": 0.00112476945,
+          "ADV_STR_DETUNE": 0.163749836,
+          "ADV_STR_CHAMBER_SEND": 0.0794875622,
+          "ADV_STR_SWELL_MS": 0.00116795301,
+          "ADV_STR_OCTAVE_SPAN": 0.0918177068,
+          "ADV_AETH_TRANSIENT_CUT": 0.173989773,
+          "ADV_AETH_LOW_DECAY": 0.102543272,
+          "ADV_AETH_AIR_FREQ": 0.0142547786,
+          "ADV_AETH_CFWR_SHIMMER": 0.00280808657,
+          "ADV_AETH_DISPERSION": 0.139639497,
+          "ADV_AETH_PREDELAY_MS": 0.24964802,
+          "ADV_AETH_DAMPER_DEPTH": 0.11822506,
+          "ADV_AETH_MOD_DEPTH": 0.0536677539,
+          "ADV_ML_ADAPT_SPEED": 0.00113873556,
+          "ADV_ML_ADAPT_DEPTH": 0.0744129717,
+          "ADV_ML_ENTROPY_GUARD": 0.0231811106,
+          "ADV_ML_CHORD_SENS": 0.313249871,
+          "ADV_ML_DAMPER_HOLD_MS": 0.145215407,
+          "ADV_ML_SCALE_BIAS": 0.0310911536,
+          "ADV_SOUNDBOARD_WIDTH": 0.0420463234,
+          "ADV_SUB_ANCHOR_HZ": 0.0407347381,
+          "ADV_OPTO_POSITION": 0.031902194,
+          "ADV_AETHER_LATCH": 0.177423924,
+          "ADV_ROUTING_MODE": 0.155427784
+        },
+        "count": 48,
+        "audio_active_count": 47,
+        "midi_channel_checked": true,
+        "threshold": 0.001,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "registry_48_frozen": {
+      "id": "registry_48_frozen",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 48,
+        "unique": 48,
+        "ids_match_layout": true,
+        "display_names_match": true
+      }
+    },
+    "windows_vst3_v050_build_deploy": {
+      "id": "windows_vst3_v050_build_deploy",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "version_0p5_0": true,
+        "vst3_bytes": 8924138,
+        "vst3_md5": "f7d23a264d57e8449b95989eac0519fa",
+        "standalone_bytes": 10128984,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": [],
+        "splash_off": true,
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "dest_md5": "f7d23a264d57e8449b95989eac0519fa",
+        "md5_match": true,
+        "per_user_duplicate_exists": false
+      }
+    },
+    "review_sheet_built": {
+      "id": "review_sheet_built",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "path": "docs/iterations/iter_5b1/plots/ui_5b1_review_sheet.png",
+        "size": [
+          1920,
+          1440
+        ],
+        "bytes": 1903293,
+        "std": 28.77
+      }
+    }
+  }
+}

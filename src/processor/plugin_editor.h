@@ -2,23 +2,96 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "preset_manager.h"
+#include "sprite_mip_cache.h"
+#include "ui_layout.h"
+#include "vespera_console_ui.h"
 #include "vespera_look_and_feel.h"
+
+#include <memory>
 
 namespace vespera
 {
 class VesperaAudioProcessor;
 
-class VesperaAudioProcessorEditor : public juce::AudioProcessorEditor
+class VesperaAudioProcessorEditor : public juce::AudioProcessorEditor,
+                                    private juce::Timer,
+                                    private juce::AsyncUpdater,
+                                    private juce::AudioProcessorValueTreeState::Listener
 {
 public:
     explicit VesperaAudioProcessorEditor(VesperaAudioProcessor& processor);
     ~VesperaAudioProcessorEditor() override;
 
     void paint(juce::Graphics& g) override;
-    void resized() override {}
+    void resized() override;
+    void mouseDown(const juce::MouseEvent& e) override;
+
+    PresetManager& presetManager() noexcept { return presetManager_; }
+    const UiLayout& uiLayout() const noexcept { return layout_; }
+    const SpriteMipCache& spriteCache() const noexcept { return cache_; }
+
+    // Numeric audit / snapshot hooks (no file or modal dependencies).
+    void applyUiScale(int percent);
+    void setSnapshotPreview(bool active, float stage, float inL, float inR,
+                            float outL, float outR);
+    void clearSnapshotPreview();
+    void toggleAbSlotForTest() { toggleAbSlot(); }
+    void openAboutForTest() { showAboutOverlay(); }
+    void closeAboutForTest() { hideAboutOverlay(); }
+    bool isAboutOpenForTest() const noexcept { return aboutOverlay_.isVisible(); }
+    bool isUiTimerRunningForTest() const noexcept { return timerRunning_; }
+    int paintCountForTest() const noexcept { return paintCount_; }
+    bool auditIdleStopsTimerForTest();
+    int idleRepaintCountForTest() const noexcept { return idleRepaintCount_; }
+    int windowWidthForTest() const noexcept { return getWidth(); }
+    int windowHeightForTest() const noexcept { return getHeight(); }
 
 private:
+    void timerCallback() override;
+    void handleAsyncUpdate() override;
+    void parameterChanged(const juce::String& parameterID, float newValue) override;
+
+    void onTimerTick();
+    void wakeTimer();
+    void stopIdleTimer();
+    void refreshUiState();
+    void showAboutOverlay();
+    void hideAboutOverlay();
+    void showPresetMenu();
+    void showSettingsMenu();
+    void toggleAbSlot();
+    void saveCurrentPresetAsUser();
+    float rawParam(const char* id) const noexcept;
+    float computeTargetStage(float dtSeconds, bool& breathing) const;
+
     VesperaLookAndFeel lookAndFeel_;
+    VesperaAudioProcessor& processor_;
+    UiLayout layout_;
+    SpriteMipCache cache_;
+    PresetManager presetManager_;
+    ConsoleBackground background_;
+    PedalFaceplate pedalFaceplate_;
+    LedSegmentMeter meterIn_;
+    LedSegmentMeter meterOut_;
+    TopConsoleBar topBar_;
+    PedalControls pedalControls_;
+    BottomConsoleBar bottomBar_;
+    AboutOverlay aboutOverlay_;
+    std::unique_ptr<juce::TooltipWindow> tooltipWindow_;
+
+    bool timerRunning_ = false;
+    double lastTickMs_ = 0.0;
+    float stagePos_ = 0.0f;
+    float chamberLed_ = 0.0f;
+    float aetherLed_ = 0.0f;
+    float breathPhase_ = 0.0f;
+    bool forcedPreview_ = false;
+    bool forcedIdleForTest_ = false;
+    float previewStage_ = 0.0f;
+    int paintCount_ = 0;
+    int idleRepaintCount_ = 0;
+
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VesperaAudioProcessorEditor)
 };
 } // namespace vespera

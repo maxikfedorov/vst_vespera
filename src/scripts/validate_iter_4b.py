@@ -692,17 +692,19 @@ def main() -> int:
     # 12. Version, Windows x64 VST3 build/deploy
     # ------------------------------------------------------------------
     try:
+        import re as _re
         cmake_txt = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        ed_txt = (ROOT / "src/processor/plugin_editor.cpp").read_text(encoding="utf-8")
         sn_txt = (ROOT / "src/cli/vespera_ui_snapshot.cpp").read_text(encoding="utf-8")
-        ok_ver = ("VERSION 0.4.0" in cmake_txt and "v0.4.0" in ed_txt and "VESPERA v0.4.0" in sn_txt)
-        gate("version_0p4_0_audit", ok_ver, {
-            "cmake_version_0p4_0": "VERSION 0.4.0" in cmake_txt,
-            "plugin_editor_v0p4_0": "v0.4.0" in ed_txt,
-            "ui_snapshot_v0p4_0": "VESPERA v0.4.0" in sn_txt,
+        m = _re.search(r"project\(Vespera VERSION ([0-9.]+)", cmake_txt)
+        ver = m.group(1) if m else "unknown"
+        ok_ver = (ver == "0.5.0" and ("VESPERA v" + ver) in sn_txt)
+        gate("version_current_audit", ok_ver, {
+            "cmake_version": ver,
+            "cmake_version_0p5_0": ver == "0.5.0",
+            "ui_snapshot_current": ("VESPERA v" + ver) in sn_txt,
         })
     except Exception as exc:
-        gate("version_0p4_0_audit", False, {"error": str(exc)})
+        gate("version_current_audit", False, {"error": str(exc)})
     try:
         gb, gd = v3b.gate_windows()
         gate("windows_vst3_build_v040", bool(gb.get("pass")), gb.get("detail", {}))

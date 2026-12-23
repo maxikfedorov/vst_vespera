@@ -105,6 +105,10 @@ void VesperaEngine::reset() noexcept
     resetAudioState();
     inputPeakDb_.store(-160.0f, std::memory_order_relaxed);
     outputPeakDb_.store(-160.0f, std::memory_order_relaxed);
+    inputPeakLdb_.store(-160.0f, std::memory_order_relaxed);
+    inputPeakRdb_.store(-160.0f, std::memory_order_relaxed);
+    outputPeakLdb_.store(-160.0f, std::memory_order_relaxed);
+    outputPeakRdb_.store(-160.0f, std::memory_order_relaxed);
     preLimiterPeakDb_.store(-160.0f, std::memory_order_relaxed);
     optoGrMeanDb_.store(0.0f, std::memory_order_relaxed);
     diagFlags_.store(3u, std::memory_order_relaxed);
@@ -113,10 +117,32 @@ void VesperaEngine::reset() noexcept
     nonFiniteCount_.store(0, std::memory_order_relaxed);
 }
 
-void VesperaEngine::publishPeaks(float inPeak, float outPeak, float preLimPeak) noexcept
+void VesperaEngine::publishPeaks(float inPeak, float outPeak, float preLimPeak,
+                                 float inPeakL, float inPeakR,
+                                 float outPeakL, float outPeakR) noexcept
 {
     inputPeakDb_.store(peakToDb(inPeak), std::memory_order_relaxed);
     outputPeakDb_.store(peakToDb(outPeak), std::memory_order_relaxed);
+    if (inPeakL >= 0.0f)
+    {
+        inputPeakLdb_.store(peakToDb(inPeakL), std::memory_order_relaxed);
+        inputPeakRdb_.store(peakToDb(inPeakR), std::memory_order_relaxed);
+    }
+    else
+    {
+        inputPeakLdb_.store(peakToDb(inPeak), std::memory_order_relaxed);
+        inputPeakRdb_.store(peakToDb(inPeak), std::memory_order_relaxed);
+    }
+    if (outPeakL >= 0.0f)
+    {
+        outputPeakLdb_.store(peakToDb(outPeakL), std::memory_order_relaxed);
+        outputPeakRdb_.store(peakToDb(outPeakR), std::memory_order_relaxed);
+    }
+    else
+    {
+        outputPeakLdb_.store(peakToDb(outPeak), std::memory_order_relaxed);
+        outputPeakRdb_.store(peakToDb(outPeak), std::memory_order_relaxed);
+    }
     preLimiterPeakDb_.store(peakToDb(preLimPeak), std::memory_order_relaxed);
     diagFlags_.store((diag_.bypassLatched ? 1u : 0u) | (diag_.sleeping ? 2u : 0u),
                      std::memory_order_relaxed);
@@ -139,7 +165,7 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
                                  int numSamples, const ParameterSnapshot& snapshot, bool active,
                                  bool enteringBypass, double trimTarget, double mix01,
                                  double outputGain, double& gainWet, float& outPeak,
-                                 float& preLimPeak) noexcept
+                                 float& preLimPeak, float& outPeakL, float& outPeakR) noexcept
 {
     const bool chamberOn = snapshot.flag(Param::CORE_CHAMBER_ON);
 
@@ -295,7 +321,10 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
                 mixed = safetyLimiter(mixed);
                 mixed = sanitize(mixed, diag_.nonFiniteCount);
                 outputs[ch][i] = mixed;
-                outPeak = std::max(outPeak, std::fabs(mixed));
+                const float am = std::fabs(mixed);
+                if (ch == 0) outPeakL = std::max(outPeakL, am);
+                else outPeakR = std::max(outPeakR, am);
+                outPeak = std::max(outPeak, am);
             }
         }
     }
@@ -342,7 +371,10 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
                 outSample = sanitize(outSample, diag_.nonFiniteCount);
                 outSample = safetyLimiter(outSample);
                 outputs[ch][i] = outSample;
-                outPeak = std::max(outPeak, std::fabs(outSample));
+                const float ao = std::fabs(outSample);
+                if (ch == 0) outPeakL = std::max(outPeakL, ao);
+                else outPeakR = std::max(outPeakR, ao);
+                outPeak = std::max(outPeak, ao);
             }
         }
     }
@@ -369,17 +401,25 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
     if (! active && bypassLatched_)
     {
         float inPeak = 0.0f;
+        float inPeakL = 0.0f;
+        float inPeakR = 0.0f;
         for (int ch = 0; ch < channels; ++ch)
         {
             std::memcpy(outputs[ch], inputs[ch], sizeof(float) * static_cast<std::size_t>(numSamples));
+            float cp = 0.0f;
             for (int i = 0; i < numSamples; ++i)
-                inPeak = std::max(inPeak, std::fabs(inputs[ch][i]));
+                cp = std::max(cp, std::fabs(inputs[ch][i]));
+            if (ch == 0) inPeakL = cp;
+            else inPeakR = cp;
+            inPeak = std::max(inPeak, cp);
         }
+        if (channels == 1)
+            inPeakR = inPeakL;
         diag_.bypassLatched = true;
         diag_.sleeping = false;
         sleeping_ = false;
         silentSamples_ = 0;
-        publishPeaks(inPeak, inPeak, inPeak);
+        publishPeaks(inPeak, inPeak, inPeak, inPeakL, inPeakR, inPeakL, inPeakR);
         return;
     }
 
@@ -388,11 +428,19 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
     // wake in 0 samples on the first block containing |x| >= 1e-6.
     // ------------------------------------------------------------------
     float inPeak = 0.0f;
+    float inPeakL = 0.0f;
+    float inPeakR = 0.0f;
     for (int ch = 0; ch < channels; ++ch)
     {
+        float cp = 0.0f;
         for (int i = 0; i < numSamples; ++i)
-            inPeak = std::max(inPeak, std::fabs(inputs[ch][i]));
+            cp = std::max(cp, std::fabs(inputs[ch][i]));
+        if (ch == 0) inPeakL = cp;
+        else inPeakR = cp;
+        inPeak = std::max(inPeak, cp);
     }
+    if (channels == 1)
+        inPeakR = inPeakL;
     const bool blockSilentInput = inPeak < static_cast<float>(kSilenceLinear);
     const bool sleepForbidden = (snapshot.choice(Param::CORE_HARMONY) == 2) ||
         (snapshot.choice(Param::ADV_AETHER_LATCH) == 1 && snapshot.flag(Param::CORE_AETHER_ON));
@@ -412,7 +460,7 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
                 std::memset(outputs[ch], 0, sizeof(float) * static_cast<std::size_t>(numSamples));
             diag_.sleeping = true;
             diag_.bypassLatched = false;
-            publishPeaks(inPeak, 0.0f, 0.0f);
+            publishPeaks(inPeak, 0.0f, 0.0f, inPeakL, inPeakR, 0.0f, 0.0f);
             return;
         }
         sleeping_ = false;
@@ -437,6 +485,8 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
     double gainWet = wetGain_;
     float outPeak = 0.0f;
     float preLimPeak = 0.0f;
+    float outPeakL = 0.0f;
+    float outPeakR = 0.0f;
 
     int offset = 0;
     while (offset < numSamples)
@@ -445,7 +495,7 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         const float* chunkIn[2] = {inputs[0] + offset, (channels > 1) ? inputs[1] + offset : nullptr};
         float* chunkOut[2] = {outputs[0] + offset, (channels > 1) ? outputs[1] + offset : nullptr};
         processChunk(chunkIn, chunkOut, channels, chunk, snapshot, active, enteringBypass,
-                     trimTarget, mix01, outputGain, gainWet, outPeak, preLimPeak);
+                     trimTarget, mix01, outputGain, gainWet, outPeak, preLimPeak, outPeakL, outPeakR);
         offset += chunk;
     }
 
@@ -492,7 +542,9 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
     diag_.bypassLatched = bypassLatched_;
     diag_.sleeping = sleeping_;
     diag_.optoGrMeanDb = static_cast<float>(warmth_.meanOptoGrDb());
-    publishPeaks(inPeak, outPeak, preLimPeak);
+    if (channels == 1)
+        outPeakR = outPeakL;
+    publishPeaks(inPeak, outPeak, preLimPeak, inPeakL, inPeakR, outPeakL, outPeakR);
 }
 
 } // namespace vespera

@@ -1,0 +1,1265 @@
+#include "vespera_console_ui.h"
+
+#include "plugin_processor.h"
+#include "vespera_look_and_feel.h"
+
+#include <cmath>
+
+namespace vespera
+{
+namespace
+{
+constexpr float kPi = 3.14159265358979323846f;
+
+float scaleX(const juce::Component& c, const UiLayout& L) noexcept
+{
+    return L.canvasW > 0.0f ? static_cast<float>(c.getWidth()) / L.canvasW : 1.0f;
+}
+
+void beginScaled(juce::Graphics& g, const juce::Component& c, const UiLayout& L)
+{
+    const float sx = scaleX(c, L);
+    const float sy = L.canvasH > 0.0f ? static_cast<float>(c.getHeight()) / L.canvasH : 1.0f;
+    g.addTransform(juce::AffineTransform::scale(sx, sy));
+}
+
+void drawAtlasFrame(juce::Graphics& g, const juce::Image& atlas, int frame, int frames,
+                    juce::Rectangle<float> dest)
+{
+    if (! atlas.isValid() || frames <= 0)
+        return;
+    const float fw = static_cast<float>(atlas.getWidth()) / static_cast<float>(frames);
+    const juce::Rectangle<float> src(static_cast<float>(frame) * fw, 0.0f, fw,
+                                     static_cast<float>(atlas.getHeight()));
+    const auto clipped = atlas.getClippedImage(src.toNearestInt());
+    drawSprite(g, clipped, dest);
+}
+
+juce::String boolText(bool v) { return v ? "ON" : "OFF"; }
+
+juce::Colour lerpColour(juce::Colour a, juce::Colour b, float t)
+{
+    return a.interpolatedWith(b, juce::jlimit(0.0f, 1.0f, t));
+}
+} // namespace
+
+// ---------------------------------------------------------------------------
+// formatting helpers
+// ---------------------------------------------------------------------------
+juce::String formatParamValue(const ParamSpec& spec, float value)
+{
+    if (spec.type == ParamType::Bool)
+        return boolText(value >= 0.5f);
+    if (spec.type == ParamType::Choice)
+    {
+        const juce::StringArray labels =
+            juce::StringArray::fromTokens(juce::String::fromUTF8(spec.choiceLabels), "|", "");
+        const int idx = juce::jlimit(0, juce::jmax(0, labels.size() - 1),
+                                     static_cast<int>(std::round(value)));
+        return labels.isEmpty() ? juce::String(idx) : labels[idx];
+    }
+    const juce::String skew = juce::String::fromUTF8(spec.skewText);
+    if (skew.contains("%"))
+        return juce::String(value, 1) + " %";
+    if (skew.startsWith("s "))
+        return juce::String(value, 2) + " s";
+    if (skew.contains("dB"))
+        return (value >= 0.0f ? "+" : "") + juce::String(value, 1) + " dB";
+    if (skew.contains("Hz"))
+        return juce::String(juce::roundToInt(value)) + " Hz";
+    if (skew.contains("ct"))
+        return juce::String(value, 1) + " ct";
+    if (skew.contains("ms"))
+        return juce::String(juce::roundToInt(value)) + " ms";
+    if (skew.contains("x"))
+        return juce::String(value, 2) + " x";
+    return juce::String(value, 2);
+}
+
+void drawFormattedValue(juce::Graphics& g, const ParamSpec& spec, float value,
+                        juce::Rectangle<float> area, juce::Colour colour, float fontHeight)
+{
+    g.setColour(colour);
+    g.setFont(VesperaLookAndFeel::uiFont(fontHeight));
+    g.drawText(formatParamValue(spec, value), area, juce::Justification::centred, false);
+}
+
+// ---------------------------------------------------------------------------
+// ConsoleBackground
+// ---------------------------------------------------------------------------
+ConsoleBackground::ConsoleBackground(const SpriteMipCache& cache, const UiLayout& layout)
+    : cache_(cache), layout_(layout)
+{
+    setInterceptsMouseClicks(false, false);
+    setOpaque(true);
+}
+
+void ConsoleBackground::paint(juce::Graphics& g)
+{
+    g.fillAll(layout_.obsidian);
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+    drawSprite(g, cache_.consolePlate(),
+               juce::Rectangle<float>(0.0f, 0.0f, layout_.canvasW, layout_.canvasH));
+}
+
+// ---------------------------------------------------------------------------
+// PedalFaceplate
+// ---------------------------------------------------------------------------
+PedalFaceplate::PedalFaceplate(const SpriteMipCache& cache, const UiLayout& layout)
+    : cache_(cache), layout_(layout)
+{
+    setInterceptsMouseClicks(false, false);
+}
+
+void PedalFaceplate::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    const auto dest = layout_.pedalRect.toFloat();
+    const float pos = reactive_ ? juce::jlimit(0.0f, 4.0f, stagePos_) : 0.0f;
+    const float energy = pos / 4.0f;
+
+    // Soft amber underglow behind the pedal (only when the plate glows).
+    if (energy > 0.01f)
+    {
+        const auto centre = dest.getCentre();
+        const float rx = dest.getWidth() * 0.46f;
+        const float ry = dest.getHeight() * 0.44f;
+        juce::ColourGradient glow(layout_.honey.withAlpha(0.10f * energy),
+                                  centre.x, centre.y,
+                                  layout_.honey.withAlpha(0.0f),
+                                  centre.x + rx, centre.y, true);
+        g.setGradientFill(glow);
+        g.fillEllipse(centre.x - rx, centre.y - ry, rx * 2.0f, ry * 2.0f);
+    }
+
+    const int lo = juce::jlimit(0, 4, static_cast<int>(std::floor(pos)));
+    const int hi = juce::jmin(4, lo + 1);
+    const float frac = pos - static_cast<float>(lo);
+
+    drawSprite(g, cache_.pedalPlate(lo), dest);
+    if (frac > 0.001f && hi != lo)
+    {
+        g.beginTransparencyLayer(frac);
+        drawSprite(g, cache_.pedalPlate(hi), dest);
+        g.endTransparencyLayer();
+    }
+}
+
+// ---------------------------------------------------------------------------
+// LedSegmentMeter
+// ---------------------------------------------------------------------------
+LedSegmentMeter::LedSegmentMeter(const UiLayout& layout, bool isOutput)
+    : layout_(layout), isOutput_(isOutput)
+{
+    setInterceptsMouseClicks(false, false);
+}
+
+void LedSegmentMeter::reset()
+{
+    levelDb_ = { -160.0f, -160.0f };
+    peakDb_ = { -160.0f, -160.0f };
+    peakHoldSec_ = { 0.0f, 0.0f };
+    lastPaintL_ = -999.0f;
+    lastPaintR_ = -999.0f;
+}
+
+void LedSegmentMeter::updateLevels(float dbL, float dbR, float dtSeconds)
+{
+    const float dt = juce::jlimit(0.001f, 0.25f, dtSeconds);
+    const float attack = 1.0f - std::exp(-dt / 0.004f);
+    const float decay = 1.0f - std::exp(-dt / 0.120f);
+    const float target[2] = { dbL, dbR };
+    for (size_t ch = 0; ch < 2; ++ch)
+    {
+        float& lvl = levelDb_[ch];
+        const float tgt = target[ch];
+        const float coeff = tgt > lvl ? attack : decay;
+        lvl += (tgt - lvl) * coeff;
+        if (tgt < -90.0f && lvl < -90.0f)
+            lvl = -160.0f;
+        if (lvl > peakDb_[ch])
+        {
+            peakDb_[ch] = lvl;
+            peakHoldSec_[ch] = 1.2f;
+        }
+        else
+        {
+            peakHoldSec_[ch] -= dt;
+            if (peakHoldSec_[ch] <= 0.0f)
+            {
+                peakDb_[ch] += (-160.0f - peakDb_[ch]) * decay;
+                if (peakDb_[ch] < -90.0f)
+                    peakDb_[ch] = -160.0f;
+            }
+        }
+    }
+}
+
+void LedSegmentMeter::setSnapshotLevels(float dbL, float dbR)
+{
+    levelDb_ = { dbL, dbR };
+    peakDb_ = { dbL, dbR };
+    peakHoldSec_ = { 0.0f, 0.0f };
+}
+
+bool LedSegmentMeter::isSettled() const noexcept
+{
+    for (size_t ch = 0; ch < 2; ++ch)
+        if (levelDb_[ch] > -89.0f || peakDb_[ch] > -89.0f || peakHoldSec_[ch] > 0.0f)
+            return false;
+    return true;
+}
+
+void LedSegmentMeter::paint(juce::Graphics& g)
+{
+    const auto& grooves = isOutput_ ? layout_.groovesOut : layout_.groovesIn;
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    constexpr int kSegments = 52;
+    const float level[2] = { levelDb_[0], levelDb_[1] };
+    const float peak[2] = { peakDb_[0], peakDb_[1] };
+
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const auto gr = grooves[static_cast<size_t>(ch)].toFloat();
+        if (gr.getWidth() <= 0.0f || gr.getHeight() <= 0.0f)
+            continue;
+        const float pitch = gr.getHeight() / static_cast<float>(kSegments);
+        const float segH = juce::jmax(2.0f, pitch - 1.7f);
+
+        const float yLevel = juce::jlimit(gr.getY(), gr.getBottom(),
+                                          meterDbToY(layout_, level[ch]));
+        const float yPeak = juce::jlimit(gr.getY(), gr.getBottom(),
+                                         meterDbToY(layout_, peak[ch]));
+
+        // Soft bloom behind the lit column.
+        if (level[ch] > -89.0f)
+        {
+            juce::ColourGradient bloom(layout_.meterGold.withAlpha(0.16f),
+                                       gr.getX(), yLevel,
+                                       layout_.meterGold.withAlpha(0.02f),
+                                       gr.getX(), gr.getBottom(), false);
+            g.setGradientFill(bloom);
+            g.fillRect(gr.getX() - 1.0f, yLevel, gr.getWidth() + 2.0f,
+                       gr.getBottom() - yLevel);
+        }
+
+        for (int i = 0; i < kSegments; ++i)
+        {
+            const float segBottom = gr.getBottom() - static_cast<float>(i) * pitch;
+            const float segTop = segBottom - segH;
+            const float segCentre = 0.5f * (segTop + segBottom);
+            const float t = static_cast<float>(i) / static_cast<float>(kSegments - 1);
+            juce::Colour lit = t < 0.55f ? lerpColour(layout_.honey, layout_.meterGold, t / 0.55f)
+                                         : lerpColour(layout_.meterGold, layout_.champagne,
+                                                      (t - 0.55f) / 0.45f);
+            const bool isLit = level[ch] > -89.0f && segCentre >= yLevel;
+            g.setColour(isLit ? lit : juce::Colour(0xFF231E18));
+            g.fillRoundedRectangle(gr.getX(), segTop, gr.getWidth(), segH, 0.8f);
+        }
+
+        if (peak[ch] > -89.0f)
+        {
+            g.setColour(layout_.champagne);
+            g.fillRect(gr.getX() - 0.5f, yPeak - 1.0f, gr.getWidth() + 1.0f, 1.6f);
+        }
+    }
+}
+
+// ---------------------------------------------------------------------------
+// TopConsoleBar
+// ---------------------------------------------------------------------------
+TopConsoleBar::TopConsoleBar(const SpriteMipCache& cache, const UiLayout& layout,
+                             VesperaAudioProcessor& processor)
+    : cache_(cache), layout_(layout), processor_(processor)
+{
+    setWantsKeyboardFocus(false);
+}
+
+juce::Point<float> TopConsoleBar::toBase(juce::Point<float> p) const noexcept
+{
+    const float s = scaleX(*this, layout_);
+    return s > 0.0f ? p / s : p;
+}
+
+juce::String TopConsoleBar::getTooltip()
+{
+    const auto p = mouseBase_;
+    if (layout_.aboutBBox.contains(p.x, p.y))
+        return "About VESPERA by FEDOROV";
+    const auto cap = layout_.capsuleOuter;
+    if (cap.contains(p.x, p.y))
+    {
+        if (p.x < layout_.leftArrow.x + 14.0f)
+            return "Previous preset";
+        if (p.x > layout_.rightArrow.x - 14.0f)
+            return "Next preset";
+        return "Preset list";
+    }
+    for (const auto& ic : layout_.topIcons)
+        if (ic.clickZone.contains(p.x, p.y))
+            return ic.label;
+    const float dx = p.x - layout_.abCenter.x;
+    const float dy = p.y - layout_.abCenter.y;
+    if (dx * dx + dy * dy <= 18.0f * 18.0f)
+        return "A/B compare";
+    return {};
+}
+
+void TopConsoleBar::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    // Capsule (bezel + dark readout pill). FEDOROV / A / B are baked in the plate.
+    const auto outer = layout_.capsuleOuter.toFloat();
+    const float radius = outer.getHeight() * 0.5f;
+    g.setColour(juce::Colour(0xE614110E));
+    g.fillRoundedRectangle(outer, radius);
+    g.setColour(layout_.brass.withAlpha(0.85f));
+    g.drawRoundedRectangle(outer.reduced(0.7f), radius, 1.4f);
+
+    const auto inner = layout_.capsuleInner.toFloat();
+    g.setColour(juce::Colour(0xD90E0C0A));
+    g.fillRoundedRectangle(inner, inner.getHeight() * 0.5f);
+    g.setColour(layout_.brassDark.withAlpha(0.55f));
+    g.drawRoundedRectangle(inner.reduced(0.5f), inner.getHeight() * 0.5f, 0.8f);
+
+    // Arrows: left arrow points LEFT, right arrow points RIGHT.
+    g.setColour(layout_.brass);
+    const auto la = layout_.leftArrow;
+    const auto ra = layout_.rightArrow;
+    {
+        juce::Path p;
+        p.addTriangle(la.x - 4.6f, la.y, la.x + 4.4f, la.y - 5.2f, la.x + 4.4f, la.y + 5.2f);
+        g.fillPath(p);
+    }
+    {
+        juce::Path p;
+        p.addTriangle(ra.x + 4.6f, ra.y, ra.x - 4.4f, ra.y - 5.2f, ra.x - 4.4f, ra.y + 5.2f);
+        g.fillPath(p);
+    }
+
+    // Preset name + dirty marker.
+    juce::String text = presetName_;
+    if (dirty_)
+        text += " *";
+    const auto textArea = inner.reduced(18.0f, 0.0f);
+    g.setColour(layout_.ivory);
+    g.setFont(VesperaLookAndFeel::uiFont(12.5f));
+    g.drawFittedText(text, textArea.toNearestInt(), juce::Justification::centred, 1, 0.78f);
+
+    // Top vector icons in their reference ROIs.
+    for (const auto& ic : layout_.topIcons)
+    {
+        if (ic.clickZone.contains(mouseBase_.x, mouseBase_.y))
+        {
+            g.setColour(layout_.brass.withAlpha(0.12f));
+            g.fillRoundedRectangle(ic.clickZone.toFloat().reduced(2.0f), 4.0f);
+        }
+        const auto img = cache_.icon(ic.id);
+        const float size = (ic.id == "gear") ? 20.0f : 18.0f;
+        const juce::Rectangle<float> dest(ic.center.x - size * 0.5f,
+                                          ic.center.y - size * 0.5f, size, size);
+        bool dim = false;
+        if (ic.id == "undo") dim = ! canUndo_;
+        if (ic.id == "redo") dim = ! canRedo_;
+        if (dim)
+        {
+            g.beginTransparencyLayer(0.34f);
+            drawSprite(g, img, dest);
+            g.endTransparencyLayer();
+        }
+        else
+        {
+            drawSprite(g, img, dest);
+        }
+    }
+
+    // A/B switch sprite, strictly between baked A and B letters.
+    const float abSize = 30.0f;
+    const juce::Rectangle<float> abDest(layout_.abCenter.x - abSize * 0.5f,
+                                        layout_.abCenter.y - abSize * 0.5f,
+                                        abSize, abSize);
+    if (std::abs(mouseBase_.x - layout_.abCenter.x) <= 17.0f
+        && std::abs(mouseBase_.y - layout_.abCenter.y) <= 17.0f)
+    {
+        g.setColour(layout_.brass.withAlpha(0.12f));
+        g.fillRoundedRectangle(abDest.reduced(1.0f), 5.0f);
+    }
+    drawAtlasFrame(g, cache_.abAtlas(), juce::jlimit(0, 1, abSlot_), 2, abDest);
+}
+
+void TopConsoleBar::mouseMove(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    repaint();
+}
+
+void TopConsoleBar::mouseExit(const juce::MouseEvent&)
+{
+    mouseBase_ = { -1000.0f, -1000.0f };
+    repaint();
+}
+
+void TopConsoleBar::mouseDown(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (onWake)
+        onWake();
+    const auto p = mouseBase_;
+    if (layout_.aboutBBox.contains(p.x, p.y))
+    {
+        if (onAbout) onAbout();
+        return;
+    }
+    const auto cap = layout_.capsuleOuter;
+    if (cap.contains(p.x, p.y))
+    {
+        if (p.x < layout_.leftArrow.x + 14.0f)
+        {
+            if (onPrevious) onPrevious();
+        }
+        else if (p.x > layout_.rightArrow.x - 14.0f)
+        {
+            if (onNext) onNext();
+        }
+        else
+        {
+            if (onPresetMenu) onPresetMenu();
+        }
+        return;
+    }
+    for (const auto& ic : layout_.topIcons)
+    {
+        if (! ic.clickZone.contains(p.x, p.y))
+            continue;
+        if (ic.id == "save" && onSave) onSave();
+        else if (ic.id == "undo" && onUndo) onUndo();
+        else if (ic.id == "redo" && onRedo) onRedo();
+        else if (ic.id == "gear" && onGear) onGear();
+        return;
+    }
+    const float dx = p.x - layout_.abCenter.x;
+    const float dy = p.y - layout_.abCenter.y;
+    if (dx * dx + dy * dy <= 18.0f * 18.0f)
+        if (onToggleAb)
+            onToggleAb();
+}
+
+// ---------------------------------------------------------------------------
+// PedalControls
+// ---------------------------------------------------------------------------
+PedalControls::PedalControls(const SpriteMipCache& cache, const UiLayout& layout,
+                             juce::AudioProcessorValueTreeState& apvts,
+                             VesperaAudioProcessor& processor)
+    : cache_(cache), layout_(layout), apvts_(apvts), processor_(processor)
+{
+}
+
+juce::Point<float> PedalControls::toBase(juce::Point<float> p) const noexcept
+{
+    const float s = scaleX(*this, layout_);
+    return s > 0.0f ? p / s : p;
+}
+
+juce::RangedAudioParameter* PedalControls::param(const juce::String& id) const noexcept
+{
+    return apvts_.getParameter(id);
+}
+
+float PedalControls::normalised(const juce::String& id) const noexcept
+{
+    auto* raw = apvts_.getRawParameterValue(id);
+    auto* p = param(id);
+    if (raw == nullptr || p == nullptr)
+        return 0.0f;
+    return juce::jlimit(0.0f, 1.0f, p->convertTo0to1(raw->load()));
+}
+
+void PedalControls::setNormalised(const juce::String& id, float norm)
+{
+    if (auto* p = param(id))
+        p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, norm));
+}
+
+void PedalControls::beginGesture(const juce::String& id)
+{
+    if (auto* p = param(id))
+        p->beginChangeGesture();
+}
+
+void PedalControls::endGesture(const juce::String& id)
+{
+    if (auto* p = param(id))
+        p->endChangeGesture();
+}
+
+void PedalControls::setChoice(const juce::String& id, int choice)
+{
+    const int idx = findParamIndex(id.toRawUTF8());
+    if (idx < 0)
+        return;
+    const auto& spec = kParamSpecs[static_cast<size_t>(idx)];
+    const int clamped = juce::jlimit(0, static_cast<int>(spec.maxValue), choice);
+    if (auto* p = param(id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(p->convertTo0to1(static_cast<float>(clamped)));
+        p->endChangeGesture();
+    }
+}
+
+void PedalControls::cycleChoice(const juce::String& id, int delta)
+{
+    const int idx = findParamIndex(id.toRawUTF8());
+    if (idx < 0)
+        return;
+    const auto& spec = kParamSpecs[static_cast<size_t>(idx)];
+    auto* raw = apvts_.getRawParameterValue(id);
+    const int cur = raw != nullptr ? juce::roundToInt(raw->load()) : 0;
+    int next = cur + delta;
+    const int maxChoice = static_cast<int>(spec.maxValue);
+    if (next > maxChoice) next = maxChoice;
+    if (next < 0) next = 0;
+    if (next != cur)
+        setChoice(id, next);
+}
+
+bool PedalControls::inKnobHit(int index, juce::Point<float> p) const noexcept
+{
+    const auto& k = layout_.mainKnobs[static_cast<size_t>(index)];
+    const float dx = p.x - k.center.x;
+    const float dy = p.y - k.center.y;
+    const float r = k.diameter * 0.5f + 4.0f;
+    return dx * dx + dy * dy <= r * r;
+}
+
+bool PedalControls::inHarmonyHit(juce::Point<float> p) const noexcept
+{
+    const auto r = layout_.harmonyDrawRect.toFloat().expanded(14.0f, 8.0f);
+    return r.contains(p);
+}
+
+bool PedalControls::inVoicingHit(juce::Point<float> p) const noexcept
+{
+    const float dx = p.x - layout_.voicingCenter.x;
+    const float dy = p.y - layout_.voicingCenter.y;
+    const float r = layout_.voicingDiameter * 0.5f + 5.0f;
+    if (dx * dx + dy * dy <= r * r)
+        return true;
+    for (const auto& v : layout_.voicing)
+        if (v.labelRect.toFloat().expanded(3.0f).contains(p))
+            return true;
+    return false;
+}
+
+bool PedalControls::inFootswitchHit(int index, juce::Point<float> p) const noexcept
+{
+    const auto& f = layout_.footswitches[static_cast<size_t>(index)];
+    const float dx = p.x - f.center.x;
+    const float dy = p.y - f.center.y;
+    const float r = f.diameter * 0.5f + 4.0f;
+    return dx * dx + dy * dy <= r * r;
+}
+
+int PedalControls::knobAt(juce::Point<float> p) const noexcept
+{
+    for (int i = 0; i < 6; ++i)
+        if (inKnobHit(i, p))
+            return i;
+    return -1;
+}
+
+int PedalControls::footswitchAt(juce::Point<float> p) const noexcept
+{
+    for (int i = 0; i < 2; ++i)
+        if (inFootswitchHit(i, p))
+            return i;
+    return -1;
+}
+
+bool PedalControls::hitTest(int x, int y)
+{
+    if (! isVisible())
+        return false;
+    const auto p = toBase(juce::Point<float>(static_cast<float>(x), static_cast<float>(y)));
+    return knobAt(p) >= 0 || inHarmonyHit(p) || inVoicingHit(p) || footswitchAt(p) >= 0;
+}
+
+juce::String PedalControls::getTooltip()
+{
+    const auto p = mouseBase_;
+    const int fs = footswitchAt(p);
+    if (fs == 0) return "Chamber footswitch (CORE_CHAMBER_ON)";
+    if (fs == 1) return "Aether footswitch (CORE_AETHER_ON)";
+    if (inHarmonyHit(p)) return "Harmony mode: RAW / ADAPT / LOCK";
+    if (inVoicingHit(p)) return "Voicing: PIANO / CELLO / ORGAN";
+    return {};
+}
+
+void PedalControls::drawReadout(juce::Graphics& g, int knobIndex) const
+{
+    const auto& k = layout_.mainKnobs[static_cast<size_t>(knobIndex)];
+    const int idx = findParamIndex(k.id.toRawUTF8());
+    if (idx < 0)
+        return;
+    const auto& spec = kParamSpecs[static_cast<size_t>(idx)];
+    auto* raw = apvts_.getRawParameterValue(k.id);
+    const float value = raw != nullptr ? raw->load() : spec.defaultValue;
+    juce::Rectangle<float> box(k.center.x - 58.0f, k.center.y - 68.0f, 116.0f, 34.0f);
+    g.setColour(juce::Colour(0xF0151311));
+    g.fillRoundedRectangle(box, 5.0f);
+    g.setColour(layout_.brass.withAlpha(0.8f));
+    g.drawRoundedRectangle(box, 5.0f, 1.0f);
+    g.setColour(layout_.brass);
+    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
+    g.drawText(k.label, box.removeFromTop(14.0f).reduced(4.0f, 0.0f),
+               juce::Justification::centred, false);
+    drawFormattedValue(g, spec, value, box, layout_.ivory, 11.0f);
+}
+
+void PedalControls::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    // 6 main knobs.
+    for (int i = 0; i < 6; ++i)
+    {
+        const auto& k = layout_.mainKnobs[static_cast<size_t>(i)];
+        const float norm = normalised(k.id);
+        const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
+        const float d = k.diameter;
+        const juce::Rectangle<float> dest(k.center.x - d * 0.5f, k.center.y - d * 0.5f, d, d);
+        if (hoverKnob_ == i || dragKnob_ == i)
+        {
+            g.setColour(layout_.honey.withAlpha(0.10f));
+            g.fillEllipse(dest.expanded(4.0f));
+        }
+        drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+    }
+
+    // HARMONY 3-position toggle.
+    {
+        auto* raw = apvts_.getRawParameterValue("CORE_HARMONY");
+        const int frame = raw != nullptr ? juce::jlimit(0, 2, juce::roundToInt(raw->load())) : 1;
+        const auto dest = layout_.harmonyDrawRect.toFloat();
+        if (draggingHarmony_)
+        {
+            g.setColour(layout_.honey.withAlpha(0.10f));
+            g.fillRoundedRectangle(dest.expanded(3.0f), 5.0f);
+        }
+        drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
+    }
+
+    // VOICING selector at calibrated angles.
+    {
+        auto* raw = apvts_.getRawParameterValue("CORE_VOICING");
+        const int choice = raw != nullptr ? juce::jlimit(0, 2, juce::roundToInt(raw->load())) : 0;
+        const float angle = layout_.voicing[static_cast<size_t>(choice)].angleDegFromTop * kPi / 180.0f;
+        const float d = layout_.voicingDiameter;
+        const juce::Rectangle<float> dest(layout_.voicingCenter.x - d * 0.5f,
+                                          layout_.voicingCenter.y - d * 0.5f, d, d);
+        if (draggingVoicing_)
+        {
+            g.setColour(layout_.honey.withAlpha(0.10f));
+            g.fillEllipse(dest.expanded(4.0f));
+        }
+        drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+    }
+
+    // Footswitches.
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto& f = layout_.footswitches[static_cast<size_t>(i)];
+        const bool pressed = pressedFootswitch_ == i;
+        const float d = f.diameter * (pressed ? 0.955f : 1.0f);
+        const float dy = pressed ? 1.1f : 0.0f;
+        const juce::Rectangle<float> dest(f.center.x - d * 0.5f,
+                                          f.center.y - d * 0.5f + dy, d, d);
+        if (pressed)
+        {
+            g.beginTransparencyLayer(0.84f);
+            drawSprite(g, cache_.fsButton(), dest);
+            g.endTransparencyLayer();
+        }
+        else
+        {
+            drawSprite(g, cache_.fsButton(), dest);
+        }
+    }
+
+    // Procedural glass LEDs over the unified unlit lens assets.
+    for (int i = 0; i < 2; ++i)
+    {
+        const auto& led = layout_.leds[static_cast<size_t>(i)];
+        const float bright = juce::jlimit(0.0f, 1.0f, i == 0 ? chamberLed_ : aetherLed_);
+        if (bright <= 0.01f)
+            continue;
+        const auto col = led.color;
+        const float r = led.diameter * 0.5f;
+        const float cx = led.center.x;
+        const float cy = led.center.y;
+        const float rr = r * 3.0f;
+        juce::ColourGradient halo(col.withAlpha(0.42f * bright), cx, cy,
+                                  col.withAlpha(0.0f), cx + rr, cy, true);
+        g.setGradientFill(halo);
+        g.fillEllipse(cx - rr, cy - rr, rr * 2.0f, rr * 2.0f);
+        g.setColour(col.withAlpha(0.90f * bright));
+        g.fillEllipse(cx - r * 0.66f, cy - r * 0.66f, r * 1.32f, r * 1.32f);
+        g.setColour(juce::Colours::white.withAlpha(0.78f * bright));
+        g.fillEllipse(cx - r * 0.30f, cy - r * 0.34f, r * 0.55f, r * 0.50f);
+    }
+
+    if (dragKnob_ >= 0)
+        drawReadout(g, dragKnob_);
+    else if (hoverKnob_ >= 0)
+        drawReadout(g, hoverKnob_);
+}
+
+void PedalControls::mouseMove(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    const int k = knobAt(mouseBase_);
+    if (k != hoverKnob_)
+    {
+        hoverKnob_ = k;
+        repaint();
+    }
+}
+
+void PedalControls::mouseExit(const juce::MouseEvent&)
+{
+    mouseBase_ = { -1000.0f, -1000.0f };
+    if (hoverKnob_ != -1)
+    {
+        hoverKnob_ = -1;
+        repaint();
+    }
+}
+
+void PedalControls::mouseDown(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (onWake)
+        onWake();
+    const int k = knobAt(mouseBase_);
+    if (k >= 0)
+    {
+        dragKnob_ = k;
+        dragStartNorm_ = normalised(layout_.mainKnobs[static_cast<size_t>(k)].id);
+        dragStartY_ = mouseBase_.y;
+        beginGesture(layout_.mainKnobs[static_cast<size_t>(k)].id);
+        repaint();
+        return;
+    }
+    if (inHarmonyHit(mouseBase_))
+    {
+        draggingHarmony_ = true;
+        choiceDragAccum_ = 0.0f;
+        cycleChoice("CORE_HARMONY", 1);
+        repaint();
+        return;
+    }
+    if (inVoicingHit(mouseBase_))
+    {
+        // Direct hit on a baked label selects that voicing; otherwise cycle.
+        bool selected = false;
+        for (int i = 0; i < 3; ++i)
+        {
+            if (layout_.voicing[static_cast<size_t>(i)].labelRect.toFloat().expanded(3.0f)
+                    .contains(mouseBase_))
+            {
+                setChoice("CORE_VOICING", i);
+                selected = true;
+                break;
+            }
+        }
+        if (! selected)
+            cycleChoice("CORE_VOICING", 1);
+        draggingVoicing_ = true;
+        choiceDragAccum_ = 0.0f;
+        repaint();
+        return;
+    }
+    const int fs = footswitchAt(mouseBase_);
+    if (fs >= 0)
+    {
+        pressedFootswitch_ = fs;
+        repaint();
+    }
+}
+
+void PedalControls::mouseDrag(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (dragKnob_ >= 0)
+    {
+        const auto& id = layout_.mainKnobs[static_cast<size_t>(dragKnob_)].id;
+        const float fine = (e.mods.isShiftDown() || e.mods.isCtrlDown()) ? 0.2f : 1.0f;
+        const float delta = (dragStartY_ - mouseBase_.y) / 180.0f * fine;
+        setNormalised(id, dragStartNorm_ + delta);
+        repaint();
+        return;
+    }
+    if (draggingHarmony_)
+    {
+        choiceDragAccum_ += (mouseBase_.y - dragStartY_);
+        dragStartY_ = mouseBase_.y;
+        while (choiceDragAccum_ >= 26.0f)
+        {
+            choiceDragAccum_ -= 26.0f;
+            cycleChoice("CORE_HARMONY", 1);
+        }
+        while (choiceDragAccum_ <= -26.0f)
+        {
+            choiceDragAccum_ += 26.0f;
+            cycleChoice("CORE_HARMONY", -1);
+        }
+        repaint();
+        return;
+    }
+    if (draggingVoicing_)
+    {
+        choiceDragAccum_ += (dragStartY_ - mouseBase_.y);
+        dragStartY_ = mouseBase_.y;
+        while (choiceDragAccum_ >= 26.0f)
+        {
+            choiceDragAccum_ -= 26.0f;
+            cycleChoice("CORE_VOICING", 1);
+        }
+        while (choiceDragAccum_ <= -26.0f)
+        {
+            choiceDragAccum_ += 26.0f;
+            cycleChoice("CORE_VOICING", -1);
+        }
+        repaint();
+        return;
+    }
+    if (pressedFootswitch_ >= 0)
+    {
+        const int now = footswitchAt(mouseBase_);
+        if (now != pressedFootswitch_)
+        {
+            pressedFootswitch_ = now;
+            repaint();
+        }
+    }
+}
+
+void PedalControls::mouseUp(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (dragKnob_ >= 0)
+    {
+        endGesture(layout_.mainKnobs[static_cast<size_t>(dragKnob_)].id);
+        dragKnob_ = -1;
+        repaint();
+    }
+    if (draggingHarmony_)
+        draggingHarmony_ = false;
+    if (draggingVoicing_)
+        draggingVoicing_ = false;
+    if (pressedFootswitch_ >= 0)
+    {
+        const int fs = pressedFootswitch_;
+        pressedFootswitch_ = -1;
+        if (footswitchAt(mouseBase_) == fs)
+        {
+            const auto& id = layout_.footswitches[static_cast<size_t>(fs)].param;
+            if (auto* p = param(id))
+            {
+                const bool cur = p->getValue() >= 0.5f;
+                p->beginChangeGesture();
+                p->setValueNotifyingHost(cur ? 0.0f : 1.0f);
+                p->endChangeGesture();
+            }
+        }
+        repaint();
+    }
+}
+
+void PedalControls::mouseDoubleClick(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    const int k = knobAt(mouseBase_);
+    if (k < 0)
+        return;
+    const auto& id = layout_.mainKnobs[static_cast<size_t>(k)].id;
+    const int idx = findParamIndex(id.toRawUTF8());
+    if (idx < 0)
+        return;
+    if (auto* p = param(id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(
+            p->convertTo0to1(kParamSpecs[static_cast<size_t>(idx)].defaultValue));
+        p->endChangeGesture();
+    }
+    repaint();
+}
+
+// ---------------------------------------------------------------------------
+// BottomConsoleBar
+// ---------------------------------------------------------------------------
+BottomConsoleBar::BottomConsoleBar(const SpriteMipCache& cache, const UiLayout& layout,
+                                   juce::AudioProcessorValueTreeState& apvts,
+                                   VesperaAudioProcessor& processor)
+    : cache_(cache), layout_(layout), apvts_(apvts), processor_(processor)
+{
+}
+
+juce::Point<float> BottomConsoleBar::toBase(juce::Point<float> p) const noexcept
+{
+    const float s = scaleX(*this, layout_);
+    return s > 0.0f ? p / s : p;
+}
+
+juce::RangedAudioParameter* BottomConsoleBar::param(const juce::String& id) const noexcept
+{
+    return apvts_.getParameter(id);
+}
+
+float BottomConsoleBar::normalised(const juce::String& id) const noexcept
+{
+    auto* raw = apvts_.getRawParameterValue(id);
+    auto* p = param(id);
+    if (raw == nullptr || p == nullptr)
+        return 0.0f;
+    return juce::jlimit(0.0f, 1.0f, p->convertTo0to1(raw->load()));
+}
+
+void BottomConsoleBar::setNormalised(const juce::String& id, float norm)
+{
+    if (auto* p = param(id))
+        p->setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, norm));
+}
+
+void BottomConsoleBar::beginGesture(const juce::String& id)
+{
+    if (auto* p = param(id))
+        p->beginChangeGesture();
+}
+
+void BottomConsoleBar::endGesture(const juce::String& id)
+{
+    if (auto* p = param(id))
+        p->endChangeGesture();
+}
+
+int BottomConsoleBar::jackAt(juce::Point<float> p) const noexcept
+{
+    const float r = layout_.jackKnobDiameter * 0.5f + 4.0f;
+    auto test = [&](juce::Point<float> c)
+    {
+        const float dx = p.x - c.x;
+        const float dy = p.y - c.y;
+        return dx * dx + dy * dy <= r * r;
+    };
+    if (test(layout_.mixCenter)) return 0;
+    if (test(layout_.outCenter)) return 1;
+    return -1;
+}
+
+bool BottomConsoleBar::inMixLock(juce::Point<float> p) const noexcept
+{
+    return layout_.mixLockClick.contains(p.x, p.y);
+}
+
+bool BottomConsoleBar::inAdvanced(juce::Point<float> p) const noexcept
+{
+    return layout_.advancedBBox.contains(p.x, p.y);
+}
+
+bool BottomConsoleBar::hitTest(int x, int y)
+{
+    if (! isVisible())
+        return false;
+    const auto p = toBase(juce::Point<float>(static_cast<float>(x), static_cast<float>(y)));
+    return jackAt(p) >= 0 || inMixLock(p) || inAdvanced(p);
+}
+
+juce::String BottomConsoleBar::getTooltip()
+{
+    const auto p = mouseBase_;
+    if (inMixLock(p))
+        return "Mix-Lock: keep SYS_MIX when switching presets";
+    if (inAdvanced(p))
+        return "Advanced drawer (5 tabs, 36 controls) - iteration 5B2";
+    return {};
+}
+
+void BottomConsoleBar::drawReadout(juce::Graphics& g, int jackIndex) const
+{
+    const juce::String id = jackIndex == 0 ? "SYS_MIX" : "SYS_OUTPUT";
+    const int idx = findParamIndex(id.toRawUTF8());
+    if (idx < 0)
+        return;
+    const auto& spec = kParamSpecs[static_cast<size_t>(idx)];
+    auto* raw = apvts_.getRawParameterValue(id);
+    const float value = raw != nullptr ? raw->load() : spec.defaultValue;
+    const auto center = jackIndex == 0 ? layout_.mixCenter : layout_.outCenter;
+    juce::Rectangle<float> box(center.x - 52.0f, center.y - 68.0f, 104.0f, 34.0f);
+    g.setColour(juce::Colour(0xF0151311));
+    g.fillRoundedRectangle(box, 5.0f);
+    g.setColour(layout_.brass.withAlpha(0.8f));
+    g.drawRoundedRectangle(box, 5.0f, 1.0f);
+    g.setColour(layout_.brass);
+    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
+    g.drawText(spec.displayName, box.removeFromTop(14.0f).reduced(4.0f, 0.0f),
+               juce::Justification::centred, false);
+    drawFormattedValue(g, spec, value, box, layout_.ivory, 11.0f);
+}
+
+void BottomConsoleBar::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    const float d = layout_.jackKnobDiameter;
+    const juce::Point<float> centres[2] = { layout_.mixCenter, layout_.outCenter };
+    const char* ids[2] = { "SYS_MIX", "SYS_OUTPUT" };
+    for (int i = 0; i < 2; ++i)
+    {
+        const float norm = normalised(ids[i]);
+        const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
+        const juce::Rectangle<float> dest(centres[i].x - d * 0.5f, centres[i].y - d * 0.5f, d, d);
+        if (hoverJack_ == i || dragJack_ == i)
+        {
+            g.setColour(layout_.honey.withAlpha(0.10f));
+            g.fillEllipse(dest.expanded(3.0f));
+        }
+        drawSpriteRotated(g, cache_.knobBrass(), dest, angle);
+    }
+
+    // Mix-Lock padlock icon.
+    {
+        const auto zone = layout_.mixLockClick.toFloat();
+        if (mixLockHover_)
+        {
+            g.setColour(layout_.brass.withAlpha(0.14f));
+            g.fillRoundedRectangle(zone, 4.0f);
+        }
+        const bool locked = processor_.mixLocked();
+        const auto& img = cache_.icon(locked ? "lock_closed" : "lock_open");
+        const juce::Image& fallback = cache_.icon("mix_lock");
+        const juce::Image& use = img.isValid() ? img : fallback;
+        const float size = 20.0f;
+        drawSprite(g, use, juce::Rectangle<float>(layout_.mixLockCenter.x - size * 0.5f,
+                                                  layout_.mixLockCenter.y - size * 0.5f,
+                                                  size, size));
+    }
+
+    // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.
+    if (advancedHover_ || advancedPressed_)
+    {
+        juce::Path p;
+        p.startNewSubPath(layout_.advancedPoly[0].x, layout_.advancedPoly[0].y);
+        for (size_t i = 1; i < layout_.advancedPoly.size(); ++i)
+            p.lineTo(layout_.advancedPoly[i].x, layout_.advancedPoly[i].y);
+        p.closeSubPath();
+        g.setColour(layout_.brass.withAlpha(advancedPressed_ ? 0.18f : 0.10f));
+        g.fillPath(p);
+        g.setColour(layout_.brass.withAlpha(advancedPressed_ ? 0.85f : 0.55f));
+        g.strokePath(p, juce::PathStrokeType(1.2f));
+    }
+
+    if (dragJack_ >= 0)
+        drawReadout(g, dragJack_);
+    else if (hoverJack_ >= 0)
+        drawReadout(g, hoverJack_);
+}
+
+void BottomConsoleBar::mouseMove(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    const int j = jackAt(mouseBase_);
+    const bool ml = inMixLock(mouseBase_);
+    const bool ah = inAdvanced(mouseBase_);
+    if (j != hoverJack_ || ml != mixLockHover_ || ah != advancedHover_)
+    {
+        hoverJack_ = j;
+        mixLockHover_ = ml;
+        advancedHover_ = ah;
+        repaint();
+    }
+}
+
+void BottomConsoleBar::mouseExit(const juce::MouseEvent&)
+{
+    mouseBase_ = { -1000.0f, -1000.0f };
+    hoverJack_ = -1;
+    mixLockHover_ = false;
+    advancedHover_ = false;
+    repaint();
+}
+
+void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (onWake)
+        onWake();
+    const int j = jackAt(mouseBase_);
+    if (j >= 0)
+    {
+        dragJack_ = j;
+        dragStartNorm_ = normalised(j == 0 ? "SYS_MIX" : "SYS_OUTPUT");
+        dragStartY_ = mouseBase_.y;
+        beginGesture(j == 0 ? "SYS_MIX" : "SYS_OUTPUT");
+        repaint();
+        return;
+    }
+    if (inMixLock(mouseBase_))
+    {
+        processor_.setMixLocked(! processor_.mixLocked());
+        repaint();
+        return;
+    }
+    if (inAdvanced(mouseBase_))
+    {
+        advancedPressed_ = true;
+        repaint();
+        if (onAdvancedClicked)
+            onAdvancedClicked();
+    }
+}
+
+void BottomConsoleBar::mouseDrag(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (dragJack_ < 0)
+        return;
+    const juce::String id = dragJack_ == 0 ? "SYS_MIX" : "SYS_OUTPUT";
+    const float fine = (e.mods.isShiftDown() || e.mods.isCtrlDown()) ? 0.2f : 1.0f;
+    const float delta = (dragStartY_ - mouseBase_.y) / 180.0f * fine;
+    setNormalised(id, dragStartNorm_ + delta);
+    repaint();
+}
+
+void BottomConsoleBar::mouseUp(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    if (dragJack_ >= 0)
+    {
+        endGesture(dragJack_ == 0 ? "SYS_MIX" : "SYS_OUTPUT");
+        dragJack_ = -1;
+        repaint();
+    }
+    if (advancedPressed_)
+    {
+        advancedPressed_ = false;
+        repaint();
+    }
+}
+
+void BottomConsoleBar::mouseDoubleClick(const juce::MouseEvent& e)
+{
+    mouseBase_ = toBase(e.position);
+    const int j = jackAt(mouseBase_);
+    if (j < 0)
+        return;
+    const juce::String id = j == 0 ? "SYS_MIX" : "SYS_OUTPUT";
+    const int idx = findParamIndex(id.toRawUTF8());
+    if (idx < 0)
+        return;
+    if (auto* p = param(id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(
+            p->convertTo0to1(kParamSpecs[static_cast<size_t>(idx)].defaultValue));
+        p->endChangeGesture();
+    }
+    repaint();
+}
+
+// ---------------------------------------------------------------------------
+// AboutOverlay
+// ---------------------------------------------------------------------------
+AboutOverlay::AboutOverlay(const UiLayout& layout) : layout_(layout)
+{
+    setWantsKeyboardFocus(true);
+    setInterceptsMouseClicks(true, false);
+}
+
+void AboutOverlay::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    g.setColour(juce::Colours::black.withAlpha(0.62f));
+    g.fillRect(juce::Rectangle<float>(0.0f, 0.0f, layout_.canvasW, layout_.canvasH));
+
+    const auto panel = layout_.aboutPanel.toFloat();
+    g.setColour(juce::Colour(0xF51E1B18));
+    g.fillRoundedRectangle(panel, 10.0f);
+    g.setColour(layout_.brass.withAlpha(0.9f));
+    g.drawRoundedRectangle(panel.reduced(0.8f), 10.0f, 1.6f);
+    g.setColour(layout_.brassDark.withAlpha(0.45f));
+    g.drawRoundedRectangle(panel.reduced(7.0f), 7.0f, 0.8f);
+
+    const auto titleRect = layout_.aboutTitleRect.toFloat();
+    g.setColour(layout_.ivory);
+    g.setFont(VesperaLookAndFeel::displayFont(30.0f));
+    g.drawText(juce::String::fromUTF8("VESPERA by FEDOROV"), titleRect,
+               juce::Justification::centred, false);
+
+    g.setColour(layout_.brass);
+    g.setFont(VesperaLookAndFeel::uiFont(12.0f));
+    g.drawText("Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
+               juce::Rectangle<float>(panel.getX() + 24.0f, panel.getY() + 60.0f,
+                                      panel.getWidth() - 48.0f, 22.0f),
+               juce::Justification::centred, false);
+
+    const auto body = layout_.aboutBodyRect.toFloat();
+    float y = body.getY();
+    g.setFont(VesperaLookAndFeel::uiFont(12.5f));
+    for (const auto& line : layout_.aboutLines)
+    {
+        g.setColour(line.containsIgnoreCase("Current build") || line.containsIgnoreCase("Target")
+                        ? layout_.honey : layout_.ivory);
+        g.drawText(line, juce::Rectangle<float>(body.getX(), y, body.getWidth(), 22.0f),
+                   juce::Justification::centred, false);
+        y += 26.0f;
+    }
+
+    g.setColour(layout_.brass.withAlpha(0.75f));
+    g.setFont(VesperaLookAndFeel::boldFont(10.5f));
+    g.drawText("Version " + layout_.aboutCurrentVersion + "  |  Target " + layout_.aboutTargetVersion
+                   + "  |  GNU GPLv3  |  C++20 / JUCE 7.0.12 / strict SSE2",
+               juce::Rectangle<float>(panel.getX() + 20.0f, panel.getY() + 320.0f,
+                                      panel.getWidth() - 40.0f, 20.0f),
+               juce::Justification::centred, false);
+
+    const auto close = layout_.aboutCloseRect.toFloat();
+    g.setColour(layout_.graphite);
+    g.fillRoundedRectangle(close, 5.0f);
+    g.setColour(layout_.brass);
+    g.drawRoundedRectangle(close, 5.0f, 1.2f);
+    g.setColour(layout_.ivory);
+    g.setFont(VesperaLookAndFeel::boldFont(11.0f));
+    g.drawText("Close", close, juce::Justification::centred, false);
+}
+
+void AboutOverlay::mouseDown(const juce::MouseEvent&)
+{
+    if (onClose)
+        onClose();
+}
+
+bool AboutOverlay::keyPressed(const juce::KeyPress& key)
+{
+    if (key == juce::KeyPress::escapeKey)
+    {
+        if (onClose)
+            onClose();
+        return true;
+    }
+    return false;
+}
+
+} // namespace vespera

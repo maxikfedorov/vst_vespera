@@ -1,15 +1,14 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 5A (калибровка UI-ассетов, `layout.json` /
-`advanced_layout.json`, 15 пресетов, мокапы и RFC 5B; `11/11` гейтов 5A).
-Следующий этап — `5B`: боевой UI JUCE 7 по `docs/iterations/iter_5a/iter_5a_rfc_5b.md`.
+Открытые задачи после завершения Итерации 5B1 (исправление ROI `layout.json` и боевая главная
+консоль JUCE 7 `v0.5.0`; `20/20` гейтов 5B1, регрессия 4B `19/19`).
+Следующий этап — `5B2`: выдвижная шторка `ADVANCED` по `docs/iterations/iter_5a/iter_5a_rfc_5b.md`.
 
-## Итерация 5B — Боевой UI JUCE 7 (`v0.5.0`)
+## Итерация 5B2 — Шторка `ADVANCED`, `Chroma Astrolabe`, `MIDI CC Learn Map`
 
-- [ ] Реализовать компоненты `SpriteMipCache`, `ConsoleBackground`, `TopConsoleBar`, `LedSegmentMeter`, `PedalFaceplate` (5-ступенчатый кроссфейд `v1..glow_v4` + процедурные струны в эфах + LED), `PedalControls`, `AdvancedDrawer` (5 вкладок, 36 контролов, 170 ms slide, `SpotlightOverlay`), `ChromaAstrolabe`, `MidiCcLearnMap`, `AboutOverlay`, RT-safe `MidiCcRouter`, `PresetManager` (`Init` + 14 заводских + `User`, A/B, Undo/Redo, Mix-Lock).
-- [ ] Обеспечить `0%` GUI CPU в покое, живую реактивность (энергия плит, LED, метры, струны, астролябия), фиксированное окно `960×720` и масштаб `85..150%` через `setSize`.
-- [ ] Выполнить `utf8_source_audit == 0`, Legibility/Padding/Contrast audit, обновить `vespera_ui_snapshot` и написать `src/scripts/validate_iter_5b.py`.
-- [ ] Собрать Windows x64 VST3/Standalone `v0.5.0` (strict SSE2, 0 MinGW DLL, 3 экспорта, stripped, `JUCE_DISPLAY_SPLASH_SCREEN=0`), задеплоить системно `Vespera.vst3`, прогнать регрессию 4B `19/19`, написать отчёт 5B и синхронизировать `SPEC.md` / `TODO.md` / `CHANGELOG.md`.
+- [ ] Реализовать `AdvancedDrawer` (`y=360..720`, `170 ms` буферизованный slide, 5 вкладок, 36 контролов 1:1 с `advanced_layout.json`/`PARAMETER_REGISTRY.md`, сетки `4×2`/`3×2`, 5 полотен) и `SpotlightOverlay` (`48 px` feather над `y<360`).
+- [ ] Реализовать `ChromaAstrolabe` (живая 12-нотная латунная астролябия по `HarmonyTelemetry`, 30 FPS только при изменении телеметрии), `MidiCcLearnMap` и RT-safe `MidiCcRouter` (fixed `std::array<std::atomic<int>,128>`, без аллокаций/мьютексов в аудиопотоке, сохранение в состоянии).
+- [ ] Обновить `vespera_ui_snapshot` (состояния шторки IV/V + audit), написать `src/scripts/validate_iter_5b2.py`, выполнить `utf8_source_audit == 0`, Legibility/Padding/Contrast audit, `0%` GUI CPU в покое, собрать Windows x64 VST3/Standalone `v0.5.0` (или `v0.5.1` по решению Архитектора) и задеплоить, написать отчёт 5B2 и синхронизировать `SPEC.md` / `TODO.md` / `CHANGELOG.md`.
 
 ## Итерация 6 — Медиа-витрина и релиз v1.0.0
 
