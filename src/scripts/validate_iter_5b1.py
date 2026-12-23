@@ -160,10 +160,10 @@ def main() -> int:
         knobs = layout["controls"]["main_knobs"]
         if any(abs(float(k.get("sprite_diameter_canvas", 0)) - 56.0) > 0.01 for k in knobs):
             issues.append("main knobs diameter != 56")
-        if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 44.0) > 0.01:
-            issues.append("A/B draw size != 44")
+        if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 42.0) > 0.01:
+            issues.append("A/B draw size != 42")
         harmony_rect = layout["controls"]["harmony"]["draw_rect_canvas"]
-        if abs(harmony_rect[2] - 46.0) > 0.01 or abs(harmony_rect[3] - 78.0) > 0.01:
+        if abs(harmony_rect[2] - 50.0) > 0.01 or abs(harmony_rect[3] - 84.0) > 0.01:
             issues.append(f"harmony draw rect {harmony_rect}")
         if abs(ml["bbox"][2] - 20.0) > 0.01 or abs(ml["bbox"][3] - 20.0) > 0.01:
             issues.append(f"mix_lock bbox {ml['bbox']}")
@@ -199,14 +199,42 @@ def main() -> int:
             issues.append(f"baked capsule frame missing ({frame_top:.1f}/{frame_bottom:.1f})")
         if layout["background"].get("capsule_frame_removed"):
             issues.append("capsule_frame_removed should be absent")
-        # A/B switch warmer/yellower brass tint check.
+        # A/B switch must keep original dark color (tint reverted); the
+        # three-position RAW/ADAPT/LOCK lever carries the warmer brass tint.
         sw = np.asarray(Image.open(ASSETS / "switch_ab_2pos.png").convert("RGBA"), dtype=np.float32)
         sw_rgb = sw[..., :3][sw[..., 3] > 128]
         sw_mean = sw_rgb.mean(axis=0)
         sw_rg = float(sw_mean[0] / max(sw_mean[1], 1e-6))
         sw_gb = float(sw_mean[1] / max(sw_mean[2], 1e-6))
-        if not (sw_rg >= 1.15 and sw_gb >= 1.35):
-            issues.append(f"A/B tint not yellow-brass enough ({sw_rg:.2f}/{sw_gb:.2f})")
+        if not (1.08 <= sw_rg <= 1.20 and 1.14 <= sw_gb <= 1.30):
+            issues.append(f"A/B color not original ({sw_rg:.2f}/{sw_gb:.2f})")
+        tg = np.asarray(Image.open(ASSETS / "toggle_harmony_3pos.png").convert("RGBA"), dtype=np.float32)
+        tg_rgb = tg[..., :3][tg[..., 3] > 128]
+        tg_mean = tg_rgb.mean(axis=0)
+        tg_rg = float(tg_mean[0] / max(tg_mean[1], 1e-6))
+        tg_gb = float(tg_mean[1] / max(tg_mean[2], 1e-6))
+        if not (tg_rg >= 1.12 and tg_gb >= 1.25):
+            issues.append(f"harmony brass tint too weak ({tg_rg:.2f}/{tg_gb:.2f})")
+        # Crisp vector Save/Gear icons: 128x128, content fills frame, AA edges.
+        icon_quality = {}
+        for name in ("icon_save.png", "icon_gear.png"):
+            im = Image.open(ASSETS / name).convert("RGBA")
+            a = np.asarray(im)[..., 3]
+            ys, xs = np.where(a > 16)
+            semi = int(((a > 8) & (a < 250)).sum())
+            edge_ratio = float(semi) / max(1, int((a > 8).sum()))
+            icon_quality[name] = {"size": list(im.size),
+                                  "content_bbox": [int(xs.min()), int(ys.min()),
+                                                   int(xs.max() - xs.min() + 1),
+                                                   int(ys.max() - ys.min() + 1)],
+                                  "aa_edge_ratio": round(edge_ratio, 3)}
+            if im.size != (128, 128) or (xs.max() - xs.min() + 1) < 127 or (ys.max() - ys.min() + 1) < 127:
+                issues.append(f"{name} not full-frame crisp")
+            if edge_ratio < 0.10 or edge_ratio > 0.40:
+                issues.append(f"{name} AA edge ratio {edge_ratio:.2f}")
+        cal_src = (ROOT / "src/scripts/calibrate_ui_5a.py").read_text(encoding="utf-8")
+        if 'render_vector("icon_save.png"' not in cal_src or 'render_vector("icon_gear.png"' not in cal_src:
+            issues.append("Save/Gear not re-rendered as high-res vectors")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -242,8 +270,11 @@ def main() -> int:
             "jack_socket_diameter": bottom["mix"]["socket_diameter"],
             "undo_redo_aspect": aspect_checks,
             "baked_capsule_frame_luma": {"y47": round(frame_top, 2), "y81": round(frame_bottom, 2)},
-            "ab_switch_tint": {"mean_rgb": [round(float(x), 2) for x in sw_mean],
-                               "r_over_g": round(sw_rg, 3), "g_over_b": round(sw_gb, 3)},
+            "ab_switch_color": {"mean_rgb": [round(float(x), 2) for x in sw_mean],
+                                "r_over_g": round(sw_rg, 3), "g_over_b": round(sw_gb, 3)},
+            "harmony_tint": {"mean_rgb": [round(float(x), 2) for x in tg_mean],
+                             "r_over_g": round(tg_rg, 3), "g_over_b": round(tg_gb, 3)},
+            "save_gear_icon_quality": icon_quality,
         })
     except Exception as exc:
         gate("layout_roi_fixed", False, {"error": str(exc)})

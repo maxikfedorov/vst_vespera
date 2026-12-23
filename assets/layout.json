@@ -3257,10 +3257,10 @@
         "LOCK"
       ],
       "draw_rect_canvas": [
-        252.03,
-        316.31,
-        46,
-        78
+        250.03,
+        313.31,
+        50,
+        84
       ]
     },
     "voicing": {
@@ -3582,7 +3582,7 @@
         22
       ],
       "socket_diameter": 30.0,
-      "draw_size_canvas": 44.0,
+      "draw_size_canvas": 42.0,
       "labels": [
         "A",
         "B"
@@ -3605,7 +3605,7 @@
       "sprite": "assets/switch_ab_2pos.png",
       "source": "reference_roi_diff"
     },
-    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 44 px, brass-tinted), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, slightly smaller than Save). No global icon row."
+    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, slightly smaller than Save); RAW/ADAPT/LOCK draw 50x84, brass-honey tint."
   },
   "meters": {
     "in": {

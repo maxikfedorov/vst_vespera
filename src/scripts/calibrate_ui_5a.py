@@ -448,7 +448,7 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
             "socket_radius": 15.0,
             "socket_rect": ab_box["bbox"],
             "socket_diameter": 30.0,
-            "draw_size_canvas": 44.0,
+            "draw_size_canvas": 42.0,
             "labels": ["A", "B"],
             "baked_letters": {"A": [81, 130, 8, 9], "B": [129, 130, 8, 9]},
             "zone": "left_column_between_baked_A_and_B",
@@ -456,9 +456,9 @@ def extract_top_elements(ref: np.ndarray, clean: np.ndarray) -> dict[str, Any]:
             "source": "reference_roi_diff",
         },
         "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, "
-                "26x19.09 aspect-locked), A/B between baked A and B (draw 44 px, brass-tinted), "
+                "26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), "
                 "Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left "
-                "MIX jack (20 px, slightly smaller than Save). No global icon row.",
+                "MIX jack (20 px, slightly smaller than Save); RAW/ADAPT/LOCK draw 50x84, brass-honey tint.",
     }
 
 
@@ -965,7 +965,7 @@ def generate_sprites() -> dict[str, Any]:
         x0 = int(round(i * w / 3.0))
         x1 = int(round((i + 1) * w / 3.0))
         fr = im.crop((x0, 0, x1, h)).resize((fw, fh), Image.LANCZOS)
-        fr = tint_brass_asset(fr, 0.30)
+        fr = tint_brass_asset(fr, 0.42, PALETTE["honey_amber"])
         fa = np.asarray(fr, dtype=np.float32)[..., 3]
         fa[fa < 8] = 0
         fr.putalpha(Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="L"))
@@ -985,7 +985,6 @@ def generate_sprites() -> dict[str, Any]:
         x0 = int(round(i * w / 2.0))
         x1 = int(round((i + 1) * w / 2.0))
         fr = im.crop((x0, 0, x1, h)).resize((fw, fh), Image.LANCZOS)
-        fr = tint_brass_asset(fr, 0.40, PALETTE["honey_amber"], lifted=True)
         fa = np.asarray(fr, dtype=np.float32)[..., 3]
         fa[fa < 8] = 0
         fr.putalpha(Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="L"))
@@ -1012,14 +1011,59 @@ def generate_sprites() -> dict[str, Any]:
     # them at their exact layout bbox. Undo/Redo are taken from the sibling
     # TENEBRA/APHELION project and recolored to the common antique brass.
     brass = hex_rgb(PALETTE["antique_brass"])
+    ivory = hex_rgb(PALETTE["aged_ivory"])
     sibling_undo = ROOT.parent / "vst_tenebrae" / "assets" / "icon_undo.png"
     sibling_redo = ROOT.parent / "vst_tenebrae" / "assets" / "icon_redo.png"
     undo_src = Image.open(sibling_undo if sibling_undo.exists() else ASSETS / "icon_undo.png")
     redo_src = Image.open(sibling_redo if sibling_redo.exists() else ASSETS / "icon_redo.png")
     tight_icon_rgba(undo_src, 128, brass, square=False).save(ASSETS / "icon_undo.png", optimize=True)
     tight_icon_rgba(redo_src, 128, brass, square=False).save(ASSETS / "icon_redo.png", optimize=True)
-    for name in ("icon_save.png", "icon_gear.png", "icon_mixlock.png"):
-        tight_icon_rgba(Image.open(ASSETS / name), 128, square=True).save(ASSETS / name, optimize=True)
+
+    # Crisp high-resolution vector re-render for Save/Gear/MixLock (16x
+    # supersampling at 1024 px, then 8x downsample) - fixes soft upscaled icons.
+    S = 16
+    N = 64 * S
+
+    def render_vector(name: str, draw_fn) -> None:
+        img = Image.new("RGBA", (N, N), (0, 0, 0, 0))
+        d = ImageDraw.Draw(img)
+        draw_fn(d)
+        tight_icon_rgba(img, 128, square=True).save(ASSETS / name, optimize=True)
+
+    def draw_save_icon(d):
+        d.rounded_rectangle([12 * S, 12 * S, 52 * S, 52 * S], radius=4 * S,
+                            outline=ivory + (255,), width=3 * S)
+        d.rectangle([22 * S, 12 * S, 42 * S, 26 * S], outline=ivory + (255,), width=2 * S)
+        d.rectangle([20 * S, 34 * S, 44 * S, 52 * S], outline=ivory + (255,), width=2 * S)
+
+    def draw_gear_icon(d):
+        cx = cy = 32 * S
+        for k in range(8):
+            ang = k * math.pi / 4.0
+            x0 = cx + 14 * S * math.cos(ang)
+            y0 = cy + 14 * S * math.sin(ang)
+            x1 = cx + 22 * S * math.cos(ang)
+            y1 = cy + 22 * S * math.sin(ang)
+            d.line([(x0, y0), (x1, y1)], fill=brass + (255,), width=5 * S)
+        d.ellipse([16 * S, 16 * S, 48 * S, 48 * S], outline=brass + (255,), width=4 * S)
+        d.ellipse([26 * S, 26 * S, 38 * S, 38 * S], fill=brass + (255,))
+
+    def draw_mixlock_icon(d):
+        d.arc([20 * S, 8 * S, 44 * S, 34 * S], 180, 360, fill=brass + (255,), width=4 * S)
+        d.line([(20 * S, 21 * S), (20 * S, 28 * S)], fill=brass + (255,), width=4 * S)
+        d.line([(44 * S, 21 * S), (44 * S, 28 * S)], fill=brass + (255,), width=4 * S)
+        d.rounded_rectangle([14 * S, 27 * S, 50 * S, 54 * S], radius=4 * S,
+                            outline=ivory + (255,), width=3 * S)
+        pts = []
+        for i in range(33):
+            x = 19 * S + i * (26 * S / 32.0)
+            y = 41 * S - 4 * S * math.sin(i * math.pi / 4.0)
+            pts.append((x, y))
+        d.line(pts, fill=brass + (255,), width=2 * S)
+
+    render_vector("icon_save.png", draw_save_icon)
+    render_vector("icon_gear.png", draw_gear_icon)
+    render_vector("icon_mixlock.png", draw_mixlock_icon)
     for name in ("icon_lock_closed.png", "icon_lock_open.png"):
         tight_icon_rgba(Image.open(ASSETS / name), 128, square=True).save(ASSETS / name, optimize=True)
 
@@ -1178,8 +1222,8 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "sprite_atlas": sprites["toggle_harmony_3pos"]["atlas"],
                 "frame_size": sprites["toggle_harmony_3pos"]["frame_size"],
                 "labels": ["RAW", "ADAPT", "LOCK"],
-                "draw_rect_canvas": [round(harmony_canvas[0] - 23, 2),
-                                     round(harmony_canvas[1] - 39, 2), 46, 78],
+                "draw_rect_canvas": [round(harmony_canvas[0] - 25, 2),
+                                     round(harmony_canvas[1] - 42, 2), 50, 84],
             },
             "voicing": {
                 "id": "CORE_VOICING", "display_name": reg["CORE_VOICING"]["display_name"],
