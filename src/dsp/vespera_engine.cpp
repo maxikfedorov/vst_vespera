@@ -64,10 +64,15 @@ void VesperaEngine::prepare(double sampleRate, int maxBlockSize, int numChannels
     strDirR_.assign(cap, 0.0f);
     strSendL_.assign(cap, 0.0f);
     strSendR_.assign(cap, 0.0f);
+    aetherInL_.assign(cap, 0.0f);
+    aetherInR_.assign(cap, 0.0f);
+    aetherWetL_.assign(cap, 0.0f);
+    aetherWetR_.assign(cap, 0.0f);
     warmth_.prepare(sampleRate_);
     chamber_.prepare(sampleRate_);
     brain_.prepare(sampleRate_);
     strings_.prepare(sampleRate_);
+    aether_.prepare(sampleRate_);
     telemetryBuf_[0] = HarmonyTelemetry{};
     telemetryBuf_[1] = HarmonyTelemetry{};
     telemetrySeq_.store(0, std::memory_order_relaxed);
@@ -88,6 +93,8 @@ void VesperaEngine::resetAudioState() noexcept
     chamber_.reset();
     brain_.reset();
     strings_.reset();
+    aether_.reset();
+    aetherBypassPrev_ = false;
     telemetryBuf_[0] = HarmonyTelemetry{};
     telemetryBuf_[1] = HarmonyTelemetry{};
     telemetrySeq_.store(0, std::memory_order_relaxed);
@@ -137,35 +144,57 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
     const bool chamberOn = snapshot.flag(Param::CORE_CHAMBER_ON);
 
     // 1) Sanitize, smooth input trim and prepare dry/working buffers.
-    for (int i = 0; i < numSamples; ++i)
+    const bool trimUnity = std::fabs(trimTarget - 1.0) < 1.0e-12 &&
+                           trimGain_[0] == 1.0 && trimGain_[1] == 1.0;
+    if (trimUnity)
     {
-        float raw[2];
-        raw[0] = finiteOrZero(inputs[0][i]);
-        raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
-        for (int ch = 0; ch < 2; ++ch)
+        for (int i = 0; i < numSamples; ++i)
         {
-            if (! std::isfinite((ch == 0 ? inputs[0][i] : (channels > 1 ? inputs[1][i] : inputs[0][i]))))
-                ++diag_.nonFiniteCount;
-            trimGain_[ch] += (trimTarget - trimGain_[ch]) * trimCoeff_;
-            const float t = raw[ch] * static_cast<float>(trimGain_[ch]);
-            if (ch == 0)
-                dryL_[static_cast<std::size_t>(i)] = t;
-            else
-                dryR_[static_cast<std::size_t>(i)] = t;
+            const float in0 = inputs[0][i];
+            const float in1 = (channels > 1) ? inputs[1][i] : in0;
+            if (! std::isfinite(in0)) ++diag_.nonFiniteCount;
+            if (! std::isfinite(in1)) ++diag_.nonFiniteCount;
+            dryL_[static_cast<std::size_t>(i)] = finiteOrZero(in0);
+            dryR_[static_cast<std::size_t>(i)] = finiteOrZero(in1);
+        }
+    }
+    else
+    {
+        for (int i = 0; i < numSamples; ++i)
+        {
+            float raw[2];
+            raw[0] = finiteOrZero(inputs[0][i]);
+            raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
+            for (int ch = 0; ch < 2; ++ch)
+            {
+                if (! std::isfinite((ch == 0 ? inputs[0][i] : (channels > 1 ? inputs[1][i] : inputs[0][i]))))
+                    ++diag_.nonFiniteCount;
+                trimGain_[ch] += (trimTarget - trimGain_[ch]) * trimCoeff_;
+                const float t = raw[ch] * static_cast<float>(trimGain_[ch]);
+                if (ch == 0)
+                    dryL_[static_cast<std::size_t>(i)] = t;
+                else
+                    dryR_[static_cast<std::size_t>(i)] = t;
+            }
         }
     }
     const std::size_t nn = static_cast<std::size_t>(numSamples);
     std::memcpy(workL_.data(), dryL_.data(), nn * sizeof(float));
     std::memcpy(workR_.data(), dryR_.data(), nn * sizeof(float));
 
-    // 2) Pole A part 1: ML sidechain -> WARMTH Stage 1 -> optional Pre Opto
-    //    -> STRINGS (direct + chamber send) -> CHAMBER -> Post Opto.
-    if (active && chamberOn)
+    // 2) ML sidechain (0 ms audio delay) -> Pole A -> AETHER routing.
+    const bool aetherOn = snapshot.flag(Param::CORE_AETHER_ON);
+    const float pedal = snapshot[Param::CORE_PEDAL];
+    const bool aetherActive = aetherOn && pedal > 0.0f;
+    if (active)
     {
-        // Sidechain ML strictly before audio processing (0 ms audio delay).
         brain_.processBlock(dryL_.data(), dryR_.data(), numSamples, snapshot);
         publishTelemetry();
-
+    }
+    const int route = std::clamp(snapshot.choice(Param::ADV_ROUTING_MODE), 0, 2);
+    bool aetherWetReady = false;
+    if (active && chamberOn)
+    {
         warmth_.processStage1(workL_.data(), workR_.data(), numSamples, snapshot);
         const bool optoPre = snapshot.choice(Param::ADV_OPTO_POSITION) == 0;
         if (optoPre)
@@ -178,69 +207,146 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
                          numSamples, snapshot, tel.g_str, tel.damper_gate);
         for (int i = 0; i < numSamples; ++i)
         {
-            workL_[static_cast<std::size_t>(i)] += strSendL_[static_cast<std::size_t>(i)];
-            workR_[static_cast<std::size_t>(i)] += strSendR_[static_cast<std::size_t>(i)];
+            const std::size_t k = static_cast<std::size_t>(i);
+            workL_[k] += strSendL_[k];
+            workR_[k] += strSendR_[k];
         }
         chamber_.process(workL_.data(), workR_.data(), numSamples, snapshot);
         if (! optoPre)
             warmth_.processOpto(workL_.data(), workR_.data(), numSamples, snapshot);
-        for (int i = 0; i < numSamples; ++i)
+        if (aetherActive && route == 0)
         {
-            workL_[static_cast<std::size_t>(i)] += strDirL_[static_cast<std::size_t>(i)];
-            workR_[static_cast<std::size_t>(i)] += strDirR_[static_cast<std::size_t>(i)];
-        }
-    }
-
-    // 3) Coherent linear SYS_MIX, SYS_OUTPUT, SafetyLimiter and bypass fade.
-    for (int i = 0; i < numSamples; ++i)
-    {
-        if (enteringBypass)
-        {
-            gainWet -= wetStep_;
-            if (gainWet < 0.0)
-                gainWet = 0.0;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const std::size_t k = static_cast<std::size_t>(i);
+                workL_[k] += strDirL_[k];
+                workR_[k] += strDirR_[k];
+                aetherInL_[k] = workL_[k];
+                aetherInR_[k] = workR_[k];
+            }
         }
         else
         {
-            gainWet += wetStep_;
-            if (gainWet > 1.0)
-                gainWet = 1.0;
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const std::size_t k = static_cast<std::size_t>(i);
+                workL_[k] += strDirL_[k];
+                workR_[k] += strDirR_[k];
+            }
         }
-        const double dryMix = 1.0 - mix01;
-        const double wetMix = mix01;
-
-        float raw[2];
-        raw[0] = finiteOrZero(inputs[0][i]);
-        raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
-        const int outCh = (channels > 1) ? 2 : 1;
-        for (int ch = 0; ch < outCh; ++ch)
+    }
+    if (aetherActive)
+    {
+        if (route == 1)
         {
-            const float dry = dryL_[static_cast<std::size_t>(i)];
-            const float wet = workL_[static_cast<std::size_t>(i)];
-            const float d = (ch == 0) ? dry : dryR_[static_cast<std::size_t>(i)];
-            const float w = (ch == 0) ? wet : workR_[static_cast<std::size_t>(i)];
-            float mixed = static_cast<float>(d * dryMix + w * wetMix);
-            mixed = static_cast<float>(static_cast<double>(mixed) * outputGain);
-            mixed = sanitize(mixed, diag_.nonFiniteCount);
-            preLimPeak = std::max(preLimPeak, std::fabs(mixed));
-            mixed = safetyLimiter(mixed);
-            mixed = sanitize(mixed, diag_.nonFiniteCount);
+            std::memcpy(aetherInL_.data(), dryL_.data(), nn * sizeof(float));
+            std::memcpy(aetherInR_.data(), dryR_.data(), nn * sizeof(float));
+        }
+        else if (route == 2)
+        {
+            for (int i = 0; i < numSamples; ++i)
+            {
+                const std::size_t k = static_cast<std::size_t>(i);
+                aetherInL_[k] = strDirL_[k] + strSendL_[k];
+                aetherInR_[k] = strDirR_[k] + strSendR_[k];
+            }
+        }
+        else if (! chamberOn)
+        {
+            std::memcpy(aetherInL_.data(), workL_.data(), nn * sizeof(float));
+            std::memcpy(aetherInR_.data(), workR_.data(), nn * sizeof(float));
+        }
+        const float dampGate = brain_.telemetry().damper_gate;
+        aether_.processWet(aetherInL_.data(), aetherInR_.data(),
+                           aetherWetL_.data(), aetherWetR_.data(),
+                           numSamples, snapshot, dampGate);
+        aetherWetReady = true;
+        aetherBypassPrev_ = false;
+    }
+    else if (! aetherBypassPrev_)
+    {
+        aether_.reset();
+        aetherBypassPrev_ = true;
+    }
 
-            float outSample;
-            if (gainWet >= 1.0)
-                outSample = mixed;
-            else if (gainWet <= 0.0)
-                outSample = raw[ch];
+    // 3) Coherent linear SYS_MIX, SYS_OUTPUT, SafetyLimiter and bypass fade.
+    const double dryMix = 1.0 - mix01;
+    const double wetMix = mix01;
+    const int outCh = (channels > 1) ? 2 : 1;
+    const bool steadyActive = (! enteringBypass && gainWet >= 1.0);
+    if (steadyActive)
+    {
+        gainWet = 1.0;
+        const float* extraL = aetherWetReady ? aetherWetL_.data() : nullptr;
+        const float* extraR = aetherWetReady ? aetherWetR_.data() : nullptr;
+        for (int i = 0; i < numSamples; ++i)
+        {
+            const std::size_t k = static_cast<std::size_t>(i);
+            const float wl = workL_[k] + (extraL != nullptr ? extraL[k] : 0.0f);
+            const float wr = workR_[k] + (extraR != nullptr ? extraR[k] : 0.0f);
+            for (int ch = 0; ch < outCh; ++ch)
+            {
+                const float d = (ch == 0) ? dryL_[k] : dryR_[k];
+                const float w = (ch == 0) ? wl : wr;
+                float mixed = static_cast<float>(d * dryMix + w * wetMix);
+                mixed = static_cast<float>(static_cast<double>(mixed) * outputGain);
+                mixed = sanitize(mixed, diag_.nonFiniteCount);
+                preLimPeak = std::max(preLimPeak, std::fabs(mixed));
+                mixed = safetyLimiter(mixed);
+                mixed = sanitize(mixed, diag_.nonFiniteCount);
+                outputs[ch][i] = mixed;
+                outPeak = std::max(outPeak, std::fabs(mixed));
+            }
+        }
+    }
+    else
+    {
+        for (int i = 0; i < numSamples; ++i)
+        {
+            if (enteringBypass)
+            {
+                gainWet -= wetStep_;
+                if (gainWet < 0.0)
+                    gainWet = 0.0;
+            }
             else
-                outSample = static_cast<float>(mixed * gainWet + raw[ch] * (1.0 - gainWet));
-            outSample = sanitize(outSample, diag_.nonFiniteCount);
-            outSample = safetyLimiter(outSample);
-            outputs[ch][i] = outSample;
-            outPeak = std::max(outPeak, std::fabs(outSample));
+            {
+                gainWet += wetStep_;
+                if (gainWet > 1.0)
+                    gainWet = 1.0;
+            }
+            float raw[2];
+            raw[0] = finiteOrZero(inputs[0][i]);
+            raw[1] = (channels > 1) ? finiteOrZero(inputs[1][i]) : raw[0];
+            const std::size_t k = static_cast<std::size_t>(i);
+            const float wetBaseL = workL_[k] + (aetherWetReady ? aetherWetL_[k] : 0.0f);
+            const float wetBaseR = workR_[k] + (aetherWetReady ? aetherWetR_[k] : 0.0f);
+            for (int ch = 0; ch < outCh; ++ch)
+            {
+                const float dry = dryL_[k];
+                const float d = (ch == 0) ? dry : dryR_[k];
+                const float w = (ch == 0) ? wetBaseL : wetBaseR;
+                float mixed = static_cast<float>(d * dryMix + w * wetMix);
+                mixed = static_cast<float>(static_cast<double>(mixed) * outputGain);
+                mixed = sanitize(mixed, diag_.nonFiniteCount);
+                preLimPeak = std::max(preLimPeak, std::fabs(mixed));
+                mixed = safetyLimiter(mixed);
+                mixed = sanitize(mixed, diag_.nonFiniteCount);
+                float outSample;
+                if (gainWet >= 1.0)
+                    outSample = mixed;
+                else if (gainWet <= 0.0)
+                    outSample = raw[ch];
+                else
+                    outSample = static_cast<float>(mixed * gainWet + raw[ch] * (1.0 - gainWet));
+                outSample = sanitize(outSample, diag_.nonFiniteCount);
+                outSample = safetyLimiter(outSample);
+                outputs[ch][i] = outSample;
+                outPeak = std::max(outPeak, std::fabs(outSample));
+            }
         }
     }
 }
-
 void VesperaEngine::process(const float* const* inputs, float* const* outputs, int numChannels,
                             int numSamples, const ParameterSnapshot& snapshot) noexcept
 {
@@ -352,6 +458,10 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
         silentSamples_ = 0;
         warmth_.reset();
         chamber_.reset();
+        strings_.reset();
+        brain_.reset();
+        aether_.reset();
+        aetherBypassPrev_ = false;
     }
 
     // Hibernation silence accounting: 2.0 s of silence on BOTH input and
@@ -370,6 +480,8 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
             chamber_.reset();
             strings_.reset();
             brain_.reset();
+            aether_.hibernate();
+            aetherBypassPrev_ = false;
         }
     }
     else

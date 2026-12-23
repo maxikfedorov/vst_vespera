@@ -1,14 +1,9 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 4A (Фаза A: Python-прототип `AETHER`, 15/15 гейтов,
-15 audition WAV, RFC 4B; боевой C++ `v0.3.0` пока без изменений).
-Следующий этап — `4B`: боевая C++20/SSE2 реализация `AETHER` и полный 4-модульный движок.
-
-## Итерация 4B — Полюс B: боевой `AETHER` (C++20 / SSE2)
-
-- [ ] **4B:** перенести утверждённый прототип `src/scripts/proto_aether_4a.py` и RFC `docs/iterations/iter_4a/iter_4a_rfc_4b.md` в `src/dsp/aether_stage.h`: 0-ms 2-band Transient Suppressor, pre-delay, 4-stage normalized lattice dispersion, N=16 FWHT FDN (`4× __m128`) с пассивным инвертированным `T60(f)` (`max|H|<=0.9997`, `||U^T U-I||_F<1e-5`), CFWR-ADAA1 + `HIIR<8>` 2×, hidden 8-line modulation, orthogonal 2+2 output basis + Mid-anchor, output air tilt, Smart Piano Damper от ML `damper_gate`, Freeze, 3 режима `ADV_ROUTING_MODE`.
-- [ ] **4B:** интегрировать полный тракт `WARMTH -> STRINGS/CHAMBER -> AETHER -> SYS_MIX -> SYS_OUTPUT -> SafetyLimiter`; `ScopedNoDenormals`, `0` аллокаций/мьютексов/syscalls, Hibernation `>= 3×`, `0%` bypass `== 0.0`, dead-control 14/14; CPU-план RFC: `Warmth <=0.0028`, `STRINGS <=0.0033`, `ML <=0.0017`, `Chamber+overhead <=0.0035`, `AETHER <=0.0024 @48k`; полный движок строго `< 0.015 @48k`, `< 0.030 @96k` (оптимизации `ChamberStage/Engine/STRINGS` при необходимости).
-- [ ] **4B:** валидатор `validate_iter_4b.py` (все гейты 4A на боевом C++ + регресс 3B + CPU + Windows x64 VST3/Standalone с системным деплоем), `docs/SPEC.md` As-Is `v0.4.0` (7 разделов, `<=250` строк), `CHANGELOG.md`, отчёт 4B (5 секций).
+Открытые задачи после завершения Итерации 4B (`v0.4.0`: боевой C++20/SSE2 `AETHER`, полный
+4-модульный движок, CPU `< 0.015 / < 0.030`, 19/19 гейтов 4B + регресс 3B 37/37, Windows VST3 деплой).
+Следующий этап — `5A`: калибровка нового интегрированного UI-консоли (`v1..glow_v4`, пустой
+`Chroma Astrolabe`, 5 вкладок `Advanced`).
 
 ## Итерация 5A / 5B — Боевой UI JUCE 7
 

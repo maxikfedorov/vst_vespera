@@ -113,7 +113,7 @@ int main(int argc, char** argv)
     result += "\"max_luminance\":" + std::to_string(maxLum) + ",";
     result += "\"title\":\"" + jsonEscape(editor->getName().toStdString()) + "\",";
     result += "\"status_utf8\":\"" +
-              jsonEscape(std::string("VESPERA v0.3.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo")) + "\",";
+              jsonEscape(std::string("VESPERA v0.4.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo")) + "\",";
     result += "\"fonts\":[\"EBGaramond12-Bold\",\"UISans-Regular\",\"UISans-Bold\"],";
     result += "\"splash_screen\":false,";
     result += "\"pass\":";

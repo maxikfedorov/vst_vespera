@@ -149,6 +149,8 @@ struct Args
     std::string json;
     std::string mlIn;
     int block = 512;
+    int irSr = 48000;
+    double irSeconds = 18.0;
     std::string preset;
     std::vector<std::pair<int, float>> params;
 };
@@ -289,6 +291,17 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
     set("SYS_OUTPUT", 0.0f);
     set("ADV_SUB_ANCHOR_HZ", 110.0f);
     set("ADV_OPTO_POSITION", 1.0f);
+    auto setAether = [&](float stretch, float sheen, float pedal, float transientCut,
+                         float lowDecay, float airFreq, float shimmer, float dispersion,
+                         float preDelay, float damperDepth, float modDepth) {
+        set("CORE_AETHER_ON", 1.0f);
+        set("CORE_STRETCH", stretch); set("CORE_SHEEN", sheen); set("CORE_PEDAL", pedal);
+        set("ADV_AETH_TRANSIENT_CUT", transientCut); set("ADV_AETH_LOW_DECAY", lowDecay);
+        set("ADV_AETH_AIR_FREQ", airFreq); set("ADV_AETH_CFWR_SHIMMER", shimmer);
+        set("ADV_AETH_DISPERSION", dispersion); set("ADV_AETH_PREDELAY_MS", preDelay);
+        set("ADV_AETH_DAMPER_DEPTH", damperDepth); set("ADV_AETH_MOD_DEPTH", modDepth);
+        set("ADV_AETHER_LATCH", 0.0f); set("ADV_ROUTING_MODE", 0.0f);
+    };
     auto setStrMl = [&](float strings, float mode, float harmony, float swell) {
         set("CORE_STRINGS", strings); set("CORE_HARMONY", harmony);
         set("ADV_STR_MODE", mode); set("ADV_STR_DECAY", 2.8f);
@@ -306,6 +319,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
         set("ADV_FEEDBACK_BLOOM", 10.0f); set("ADV_SOUNDBOARD_WIDTH", 70.0f);
         setStrMl(40.0f, 0.0f, 1.0f, 15.0f);
+        setAether(4.0f, 45.0f, 45.0f, 75.0f, 0.7f, 2200.0f, 35.0f, 60.0f, 22.0f, 65.0f, 35.0f);
         return true;
     }
     if (name == "P2" || name == "P2_Intimate_Felt")
@@ -324,6 +338,7 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 42.0f); set("ADV_FHOLE_AIR", 65.0f);
         set("ADV_FEEDBACK_BLOOM", 15.0f); set("ADV_SOUNDBOARD_WIDTH", 65.0f);
         setStrMl(45.0f, 1.0f, 1.0f, 45.0f);
+        setAether(4.5f, 42.0f, 50.0f, 70.0f, 0.7f, 2100.0f, 35.0f, 60.0f, 22.0f, 65.0f, 35.0f);
         return true;
     }
     if (name == "P4" || name == "P4_Opera_Baritone")
@@ -349,8 +364,38 @@ bool applyPreset(ParameterSnapshot& s, const std::string& name)
         set("CORE_VOICING", 1.0f); set("CORE_WARMTH", 65.0f); set("CORE_CHAMBER", 70.0f);
         set("ADV_HAMMER_ATTACK", 40.0f); set("ADV_TRIODE_BIAS", 55.0f); set("ADV_OPTO_SUSTAIN", 45.0f);
         set("ADV_BODY_SIZE", 1.05f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
-        set("ADV_FEEDBACK_BLOOM", 45.0f); set("ADV_SOUNDBOARD_WIDTH", 100.0f);
+        set("ADV_FEEDBACK_BLOOM", 45.0f); set("ADV_SOUNDBOARD_WIDTH", 80.0f);
         setStrMl(55.0f, 1.0f, 1.0f, 45.0f);
+        return true;
+    }
+    if (name == "P8" || name == "P8_Cathedral_Principal")
+    {
+        set("CORE_VOICING", 2.0f); set("CORE_WARMTH", 60.0f); set("CORE_CHAMBER", 70.0f);
+        set("ADV_HAMMER_ATTACK", 35.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 60.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 40.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 20.0f); set("ADV_SOUNDBOARD_WIDTH", 80.0f);
+        setStrMl(30.0f, 2.0f, 1.0f, 15.0f);
+        setAether(6.8f, 75.0f, 50.0f, 75.0f, 0.7f, 2400.0f, 60.0f, 60.0f, 22.0f, 65.0f, 35.0f);
+        return true;
+    }
+    if (name == "P11" || name == "P11_Silk_Plate")
+    {
+        set("CORE_VOICING", 0.0f); set("CORE_WARMTH", 45.0f); set("CORE_CHAMBER", 35.0f);
+        set("ADV_HAMMER_ATTACK", 35.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 30.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 50.0f); set("ADV_FHOLE_AIR", 45.0f);
+        set("ADV_FEEDBACK_BLOOM", 5.0f); set("ADV_SOUNDBOARD_WIDTH", 65.0f);
+        setStrMl(30.0f, 0.0f, 1.0f, 15.0f);
+        setAether(3.96f, 55.0f, 50.0f, 100.0f, 0.7f, 2200.0f, 35.0f, 100.0f, 24.0f, 65.0f, 35.0f);
+        return true;
+    }
+    if (name == "P12" || name == "P12_Crystal_Halo")
+    {
+        set("CORE_VOICING", 0.0f); set("CORE_WARMTH", 40.0f); set("CORE_CHAMBER", 40.0f);
+        set("ADV_HAMMER_ATTACK", 35.0f); set("ADV_TRIODE_BIAS", 45.0f); set("ADV_OPTO_SUSTAIN", 30.0f);
+        set("ADV_BODY_SIZE", 1.00f); set("ADV_BODY_DAMPING", 45.0f); set("ADV_FHOLE_AIR", 55.0f);
+        set("ADV_FEEDBACK_BLOOM", 10.0f); set("ADV_SOUNDBOARD_WIDTH", 70.0f);
+        setStrMl(35.0f, 0.0f, 1.0f, 15.0f);
+        setAether(3.37f, 85.0f, 50.0f, 75.0f, 0.7f, 2800.0f, 80.0f, 60.0f, 22.0f, 65.0f, 35.0f);
         return true;
     }
     if (name == "P10" || name == "P10_Drone_Lock")
@@ -1427,7 +1472,8 @@ int runMultiSrTest(const Args& args)
     const bool rtf96ok = rtf96 < 0.030;
 
     // Isolated stage benchmarks (2 s @ 48 kHz, block 512, strict SSE2 build).
-    auto benchStages = [&](double& warmthRtf, double& stringsRtf, double& brainRtf) {
+    auto benchStages = [&](double& warmthRtf, double& stringsRtf, double& brainRtf,
+                           double& chamberRtf, double& aetherRtf) {
         const int sr = 48000;
         const int block = 512;
         const int totalSamples = sr * 2;
@@ -1492,9 +1538,41 @@ int runMultiSrTest(const Args& args)
         }
         std::sort(bv, bv + 5);
         brainRtf = bv[0];
+
+        double cv[5];
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            ChamberStage ch;
+            ch.prepare(sr);
+            auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+            {
+                std::memcpy(L.data(), srcL.data(), sizeof(float) * block);
+                std::memcpy(R.data(), srcR.data(), sizeof(float) * block);
+                ch.process(L.data(), R.data(), block, snapshot);
+            }
+            auto t1 = std::chrono::steady_clock::now();
+            cv[trial] = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        }
+        std::sort(cv, cv + 5);
+        chamberRtf = cv[0];
+
+        double av[5];
+        for (int trial = 0; trial < 5; ++trial)
+        {
+            AetherStage ae;
+            ae.prepare(sr);
+            auto t0 = std::chrono::steady_clock::now();
+            for (int b = 0; b < nBlocks; ++b)
+                ae.processWet(srcL.data(), srcR.data(), L.data(), R.data(), block, snapshot, 0.0f);
+            auto t1 = std::chrono::steady_clock::now();
+            av[trial] = std::chrono::duration<double>(t1 - t0).count() / 2.0;
+        }
+        std::sort(av, av + 5);
+        aetherRtf = av[0];
     };
-    double warmthRtf = 0.0, stringsRtf = 0.0, brainRtf = 0.0;
-    benchStages(warmthRtf, stringsRtf, brainRtf);
+    double warmthRtf = 0.0, stringsRtf = 0.0, brainRtf = 0.0, chamberRtf = 0.0, aetherRtf = 0.0;
+    benchStages(warmthRtf, stringsRtf, brainRtf, chamberRtf, aetherRtf);
     const bool stageCpuOk = warmthRtf <= 0.0030 && stringsRtf <= 0.0045 &&
                             brainRtf <= 0.0040;
     const bool pass = total == 25 && passed == 25 && allFinite && rtf48ok && rtf96ok && stageCpuOk;
@@ -1525,6 +1603,10 @@ int runMultiSrTest(const Args& args)
     j.value(stringsRtf);
     j.key("ml_brain_rtf_48k");
     j.value(brainRtf);
+    j.key("chamber_stage_rtf_48k");
+    j.value(chamberRtf);
+    j.key("aether_stage_rtf_48k");
+    j.value(aetherRtf);
     j.key("stage_cpu_ok");
     j.value(stageCpuOk);
     j.key("pass");
@@ -1758,6 +1840,698 @@ int runLimiterTest(const Args& args)
     return pass ? 0 : 1;
 }
 
+
+// ---------------------------------------------------------------------------
+// Iteration 4B AETHER diagnostic modes
+// ---------------------------------------------------------------------------
+
+int runAetherWet(const Args& args)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    if (args.out.empty())
+    {
+        std::cerr << "--out is required" << std::endl;
+        return 2;
+    }
+    auto snapshot = makeDefaultSnapshot();
+    if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
+    {
+        std::cerr << "unknown preset: " << args.preset << std::endl;
+        return 2;
+    }
+    applyParams(snapshot, args);
+    const int frames = input.frames();
+    const int ch = input.channels;
+    std::vector<float> inL(static_cast<std::size_t>(frames));
+    std::vector<float> inR(static_cast<std::size_t>(frames));
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = input.interleaved[static_cast<std::size_t>(i) * ch];
+        const float r = (ch > 1) ? input.interleaved[static_cast<std::size_t>(i) * ch + 1] : l;
+        inL[static_cast<std::size_t>(i)] = l;
+        inR[static_cast<std::size_t>(i)] = r;
+    }
+    std::vector<float> outL(static_cast<std::size_t>(frames));
+    std::vector<float> outR(static_cast<std::size_t>(frames));
+    AetherStage stage;
+    stage.prepare(static_cast<double>(input.sampleRate));
+    stage.processWet(inL.data(), inR.data(), outL.data(), outR.data(), frames, snapshot, 0.0f);
+    AudioBuffer out;
+    out.sampleRate = input.sampleRate;
+    out.channels = 2;
+    out.interleaved.resize(static_cast<std::size_t>(frames) * 2);
+    long long nonFinite = 0;
+    double peak = 0.0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = outL[static_cast<std::size_t>(i)];
+        const float r = outR[static_cast<std::size_t>(i)];
+        if (! std::isfinite(l) || ! std::isfinite(r)) ++nonFinite;
+        peak = std::max(peak, std::max(static_cast<double>(std::fabs(l)), static_cast<double>(std::fabs(r))));
+        out.interleaved[static_cast<std::size_t>(i) * 2] = l;
+        out.interleaved[static_cast<std::size_t>(i) * 2 + 1] = r;
+    }
+    if (! writeWavFloat32(args.out, out, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    Json j;
+    j.key("mode"); j.value(std::string("aether-wet"));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("sample_rate"); j.value(static_cast<long long>(input.sampleRate));
+    j.key("peak_dbfs"); j.value(peak > 0.0 ? 20.0 * std::log10(peak) : -1000.0);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    j.key("pass"); j.value(nonFinite == 0);
+    std::cout << j.finish() << std::endl;
+    return nonFinite == 0 ? 0 : 1;
+}
+
+int runAetherSmartDamper(const Args& args)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    const int sr = input.sampleRate;
+    const int frames = input.frames();
+    const int ch = input.channels;
+    std::vector<float> mono(static_cast<std::size_t>(frames));
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = input.interleaved[static_cast<std::size_t>(i) * ch];
+        const float r = (ch > 1) ? input.interleaved[static_cast<std::size_t>(i) * ch + 1] : l;
+        mono[static_cast<std::size_t>(i)] = 0.5f * (l + r);
+    }
+    auto snap = makeDefaultSnapshot();
+    applyParams(snap, args);
+    MlCapture cap;
+    HarmonyBrain brain;
+    brain.prepare(static_cast<double>(sr));
+    cap.frameRate = brain.frameRate();
+    brain.setFrameCallback(&MlCapture::callback, &cap);
+    brain.processBlock(mono.data(), nullptr, frames, snap);
+    std::vector<float> gate100;
+    std::vector<double> gateTimes;
+    gate100.reserve(cap.frames.size());
+    gateTimes.reserve(cap.frames.size());
+    for (const auto& f : cap.frames)
+    {
+        gate100.push_back(f.damper_gate);
+        gateTimes.push_back(f.time);
+    }
+    auto interpGate = [&](double t) -> float {
+        if (gate100.empty()) return 0.0f;
+        if (t <= gateTimes.front()) return gate100.front();
+        if (t >= gateTimes.back()) return gate100.back();
+        const auto it = std::lower_bound(gateTimes.begin(), gateTimes.end(), t);
+        const std::size_t hi = static_cast<std::size_t>(it - gateTimes.begin());
+        const std::size_t lo = hi > 0 ? hi - 1 : 0;
+        const double t0 = gateTimes[lo], t1 = gateTimes[hi];
+        const double u = (t1 > t0) ? (t - t0) / (t1 - t0) : 0.0;
+        return static_cast<float>(gate100[lo] + u * (gate100[hi] - gate100[lo]));
+    };
+    const int nb = std::min(frames, static_cast<int>(2.5 * sr));
+    const int nf = static_cast<int>(0.005 * sr);
+    std::vector<float> tailL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> tailR(static_cast<std::size_t>(frames), 0.0f);
+    for (int i = 0; i < nb; ++i)
+    {
+        float v = input.interleaved[static_cast<std::size_t>(i) * ch];
+        if (i >= nb - nf)
+            v *= static_cast<float>(static_cast<double>(nb - 1 - i) / std::max(1, nf - 1));
+        tailL[static_cast<std::size_t>(i)] = v;
+        tailR[static_cast<std::size_t>(i)] = v;
+    }
+    auto dsnap = snap;
+    auto set = [&](ParameterSnapshot& s, const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set(dsnap, "CORE_AETHER_ON", 1.0f);
+    set(dsnap, "CORE_STRETCH", 10.0f);
+    set(dsnap, "CORE_SHEEN", 45.0f);
+    set(dsnap, "CORE_PEDAL", 70.0f);
+    set(dsnap, "ADV_AETH_TRANSIENT_CUT", 75.0f);
+    set(dsnap, "ADV_AETH_DAMPER_DEPTH", 65.0f);
+    set(dsnap, "ADV_AETH_MOD_DEPTH", 35.0f);
+    set(dsnap, "ADV_AETHER_LATCH", 0.0f);
+    std::vector<float> dampL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> dampR(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> undL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> undR(static_cast<std::size_t>(frames), 0.0f);
+    AetherStage stD, stU;
+    stD.prepare(static_cast<double>(sr));
+    stU.prepare(static_cast<double>(sr));
+    const int block = 512;
+    for (int off = 0; off < frames; off += block)
+    {
+        const int n = std::min(block, frames - off);
+        // Match VesperaEngine: HarmonyBrain processes the chunk first, so Aether
+        // receives the latest 100 Hz damper gate for the whole chunk.
+        const float g = interpGate(static_cast<double>(off + n) / sr);
+        stD.processWet(tailL.data() + off, tailR.data() + off, dampL.data() + off, dampR.data() + off, n, dsnap, g);
+        stU.processWet(tailL.data() + off, tailR.data() + off, undL.data() + off, undR.data() + off, n, dsnap, 0.0f);
+    }
+    auto rmsRange = [&](const std::vector<float>& x, int a, int b) {
+        double sum = 0.0;
+        for (int i = a; i < b; ++i) { const double v = x[static_cast<std::size_t>(i)]; sum += v * v; }
+        return std::sqrt(sum / std::max(1, b - a) + 1.0e-30);
+    };
+    const int i0 = static_cast<int>(2.52 * sr);
+    const int win = static_cast<int>(0.02 * sr);
+    const int i1 = i0 + static_cast<int>(0.18 * sr);
+    auto dbv = [](double v) { return 20.0 * std::log10(std::max(v, 1.0e-30)); };
+    const double decD = dbv(rmsRange(dampL, i1 - win, i1) / rmsRange(dampL, i0, i0 + win));
+    const double decU = dbv(rmsRange(undL, i1 - win, i1) / rmsRange(undL, i0, i0 + win));
+    const double extra = decU - decD;
+    const int ia = std::max(1, i0 - static_cast<int>(0.002 * sr));
+    const int ib = std::min(frames - 1, i0 + static_cast<int>(0.030 * sr));
+    double jump = 0.0;
+    for (int i = ia; i < ib; ++i)
+        jump = std::max(jump, std::fabs(static_cast<double>(dampL[static_cast<std::size_t>(i)]) - dampL[static_cast<std::size_t>(i - 1)]));
+    const int ia0 = std::max(1, i0 - static_cast<int>(0.055 * sr));
+    const int ib0 = std::max(ia0 + 2, i0 - static_cast<int>(0.005 * sr));
+    double jumpBefore = 1.0e-9;
+    for (int i = ia0; i < ib0; ++i)
+        jumpBefore = std::max(jumpBefore, std::fabs(static_cast<double>(dampL[static_cast<std::size_t>(i)]) - dampL[static_cast<std::size_t>(i - 1)]));
+    const double click = jump / jumpBefore;
+    long long nonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        if (! std::isfinite(dampL[static_cast<std::size_t>(i)]) || ! std::isfinite(undL[static_cast<std::size_t>(i)]))
+            ++nonFinite;
+    }
+    Json j;
+    j.key("mode"); j.value(std::string("aether-smart-damper"));
+    j.key("sample_rate"); j.value(static_cast<long long>(sr));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("damped_decay_180ms_db"); j.value(decD);
+    j.key("undamped_decay_180ms_db"); j.value(decU);
+    j.key("extra_damping_180ms_db"); j.value(extra);
+    j.key("click_ratio_vs_before"); j.value(click);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    const bool pass = extra >= 20.0 && click <= 2.5 && nonFinite == 0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
+int runAetherIr(const Args& args)
+{
+    if (args.out.empty())
+    {
+        std::cerr << "--out is required" << std::endl;
+        return 2;
+    }
+    auto snapshot = makeDefaultSnapshot();
+    if (! args.preset.empty() && ! applyPreset(snapshot, args.preset))
+    {
+        std::cerr << "unknown preset: " << args.preset << std::endl;
+        return 2;
+    }
+    applyParams(snapshot, args);
+    // IR contract: full send, transient suppressor disabled (an impulse is a transient).
+    snapshot[Param::CORE_AETHER_ON] = 1.0f;
+    snapshot[Param::CORE_PEDAL] = 100.0f;
+    snapshot[Param::ADV_AETH_TRANSIENT_CUT] = 0.0f;
+
+    const int sr = std::clamp(args.irSr, 8000, 192000);
+    const double secs = std::clamp(args.irSeconds, 0.5, 30.0);
+    const int frames = static_cast<int>(std::lround(secs * sr));
+    std::vector<float> inL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> inR(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> outL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> outR(static_cast<std::size_t>(frames), 0.0f);
+    inL[0] = 1.0f;
+    inR[0] = 1.0f;
+    AetherStage stage;
+    stage.prepare(static_cast<double>(sr));
+    stage.processWet(inL.data(), inR.data(), outL.data(), outR.data(), frames, snapshot, 0.0f);
+    AudioBuffer out;
+    out.sampleRate = sr;
+    out.channels = 2;
+    out.interleaved.resize(static_cast<std::size_t>(frames) * 2);
+    double peak = 0.0;
+    long long nonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = outL[static_cast<std::size_t>(i)];
+        const float r = outR[static_cast<std::size_t>(i)];
+        if (! std::isfinite(l) || ! std::isfinite(r)) ++nonFinite;
+        peak = std::max(peak, static_cast<double>(std::fabs(l)));
+        peak = std::max(peak, static_cast<double>(std::fabs(r)));
+        out.interleaved[static_cast<std::size_t>(i) * 2] = l;
+        out.interleaved[static_cast<std::size_t>(i) * 2 + 1] = r;
+    }
+    std::string error;
+    if (! writeWavFloat32(args.out, out, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    std::ostringstream o;
+    o << "{\"mode\":\"aether-ir\",\"frames\":" << frames << ",\"sample_rate\":" << sr
+      << ",\"seconds\":" << secs
+      << ",\"peak_dbfs\":" << (peak > 0.0 ? 20.0 * std::log10(peak) : -1000.0)
+      << ",\"non_finite\":" << nonFinite
+      << ",\"max_abs_H_loop\":" << stage.maxLoopGain()
+      << ",\"fwht_orthogonality_fro\":" << stage.orthogonalityFrobeniusSame()
+      << ",\"lattice_energy_error\":" << stage.latticeEnergyError()
+      << ",\"dispersion_unity_error\":" << stage.dispersionMaxUnityError()
+      << ",\"delays\":[";
+    const int* d = stage.delays();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; o << d[i]; }
+    o << "],\"g_base\":[";
+    const float* gb = stage.gBase();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)gb[i]); o << b; }
+    o << "],\"g_damp\":[";
+    const float* gd = stage.gDamp();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)gd[i]); o << b; }
+    o << "],\"dispersion_g\":[";
+    const float* dg = stage.dispersionG();
+    for (int i = 0; i < 4; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)dg[i]); o << b; }
+    o << "],\"dispersion_delays\":[";
+    const int* dd = stage.dispersionDelays();
+    for (int i = 0; i < 4; ++i) { if (i) o << ','; o << dd[i]; }
+    o << "],\"basis_cL\":[";
+    const float* cL = stage.outputBasisL();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)cL[i]); o << b; }
+    o << "],\"basis_cR\":[";
+    const float* cR = stage.outputBasisR();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)cR[i]); o << b; }
+    o << "],\"basis_cL2\":[";
+    const float* cL2 = stage.outputBasisL2();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)cL2[i]); o << b; }
+    o << "],\"basis_cR2\":[";
+    const float* cR2 = stage.outputBasisR2();
+    for (int i = 0; i < 16; ++i) { if (i) o << ','; char b[48]; std::snprintf(b, sizeof(b), "%.9g", (double)cR2[i]); o << b; }
+    o << "]}";
+    std::cout << o.str() << std::endl;
+    return nonFinite == 0 ? 0 : 1;
+}
+
+int runAetherCfwrCore(const Args& args)
+{
+    AudioBuffer input;
+    std::string error;
+    if (! loadInput(args.in, input, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    if (args.out.empty())
+    {
+        std::cerr << "--out is required" << std::endl;
+        return 2;
+    }
+    const int frames = input.frames();
+    const int ch = input.channels;
+    std::vector<float> mono(static_cast<std::size_t>(frames), 0.0f);
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = input.interleaved[static_cast<std::size_t>(i) * ch];
+        const float r = (ch > 1) ? input.interleaved[static_cast<std::size_t>(i) * ch + 1] : l;
+        mono[static_cast<std::size_t>(i)] = 0.5f * (l + r);
+    }
+    std::vector<float> outMono(static_cast<std::size_t>(frames), 0.0f);
+    AetherStage stage;
+    stage.prepare(static_cast<double>(input.sampleRate));
+    stage.processCfwrCore(mono.data(), outMono.data(), frames);
+    AudioBuffer out;
+    out.sampleRate = input.sampleRate;
+    out.channels = 2;
+    out.interleaved.resize(static_cast<std::size_t>(frames) * 2);
+    long long nonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float y = outMono[static_cast<std::size_t>(i)];
+        if (! std::isfinite(y)) ++nonFinite;
+        out.interleaved[static_cast<std::size_t>(i) * 2] = y;
+        out.interleaved[static_cast<std::size_t>(i) * 2 + 1] = y;
+    }
+    if (! writeWavFloat32(args.out, out, error))
+    {
+        std::cerr << error << std::endl;
+        return 2;
+    }
+    Json j;
+    j.key("mode"); j.value(std::string("aether-cfwr-core"));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("sample_rate"); j.value(static_cast<long long>(input.sampleRate));
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    j.key("pass"); j.value(nonFinite == 0);
+    std::cout << j.finish() << std::endl;
+    return nonFinite == 0 ? 0 : 1;
+}
+
+int runAetherStress(const Args& args)
+{
+    (void) args;
+    const int sr = 48000;
+    const int frames = 10 * sr;
+    std::vector<float> noise(static_cast<std::size_t>(frames));
+    std::uint32_t state = 0x2F6E2B1u;
+    for (int i = 0; i < frames; ++i)
+    {
+        state ^= state << 13; state ^= state >> 17; state ^= state << 5;
+        noise[static_cast<std::size_t>(i)] = static_cast<float>(
+            static_cast<double>(state & 0xFFFFu) / 32767.5 - 1.0);
+    }
+    noise[0] += 1.0f;
+    auto snap = makeDefaultSnapshot();
+    auto set = [&](const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) snap.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set("CORE_AETHER_ON", 1.0f); set("CORE_STRETCH", 12.0f); set("CORE_SHEEN", 100.0f);
+    set("CORE_PEDAL", 40.0f); set("ADV_AETH_CFWR_SHIMMER", 100.0f);
+    set("ADV_AETH_TRANSIENT_CUT", 75.0f); set("ADV_AETH_LOW_DECAY", 0.7f);
+    set("ADV_AETH_AIR_FREQ", 2200.0f); set("ADV_AETH_DISPERSION", 100.0f);
+    set("ADV_AETH_MOD_DEPTH", 100.0f); set("ADV_AETH_DAMPER_DEPTH", 65.0f);
+    set("ADV_AETHER_LATCH", 0.0f);
+    std::vector<float> outL(static_cast<std::size_t>(frames));
+    std::vector<float> outR(static_cast<std::size_t>(frames));
+    AetherStage stage;
+    stage.prepare(static_cast<double>(sr));
+    stage.processWet(noise.data(), noise.data(), outL.data(), outR.data(), frames, snap, 0.0f);
+    double peak = 0.0, sumSq = 0.0, dcL = 0.0, dcR = 0.0;
+    long long nonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = outL[static_cast<std::size_t>(i)];
+        const float r = outR[static_cast<std::size_t>(i)];
+        if (! std::isfinite(l) || ! std::isfinite(r)) ++nonFinite;
+        peak = std::max(peak, std::max(static_cast<double>(std::fabs(l)), static_cast<double>(std::fabs(r))));
+        sumSq += static_cast<double>(l) * l + static_cast<double>(r) * r;
+        dcL += l; dcR += r;
+    }
+    const double rms = std::sqrt(sumSq / (2.0 * frames));
+    const double dc = std::max(std::fabs(dcL), std::fabs(dcR)) / frames;
+    auto toDb = [](double v) { return v > 1.0e-12 ? 20.0 * std::log10(v) : -1000.0; };
+
+    // True Freeze latch: main send muted, loop g -> 0.9997; no input injection.
+    auto freezeSnap = snap;
+    freezeSnap[Param::ADV_AETHER_LATCH] = 1.0f;
+    std::vector<float> frL(static_cast<std::size_t>(frames), 0.0f);
+    std::vector<float> frR(static_cast<std::size_t>(frames), 0.0f);
+    AetherStage frStage;
+    frStage.prepare(static_cast<double>(sr));
+    frStage.processWet(noise.data(), noise.data(), frL.data(), frR.data(), frames, freezeSnap, 0.0f);
+    double frPeak = 0.0;
+    long long frNonFinite = 0;
+    for (int i = 0; i < frames; ++i)
+    {
+        const float l = frL[static_cast<std::size_t>(i)];
+        const float r = frR[static_cast<std::size_t>(i)];
+        if (! std::isfinite(l) || ! std::isfinite(r)) ++frNonFinite;
+        frPeak = std::max(frPeak, std::max(static_cast<double>(std::fabs(l)), static_cast<double>(std::fabs(r))));
+    }
+    Json j;
+    j.key("mode"); j.value(std::string("aether-stress"));
+    j.key("frames"); j.value(static_cast<long long>(frames));
+    j.key("stretch_s"); j.value(12.0);
+    j.key("pedal_pct"); j.value(40.0);
+    j.key("pre_limiter_peak_dbfs"); j.value(toDb(peak));
+    j.key("peak_dbfs"); j.value(toDb(peak));
+    j.key("rms_dbfs"); j.value(toDb(rms));
+    j.key("dc_offset_dbfs"); j.value(toDb(dc));
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    j.key("freeze_latch_peak"); j.value(frPeak);
+    j.key("freeze_latch_non_finite"); j.value(static_cast<long long>(frNonFinite));
+    const bool pass = nonFinite == 0 && frNonFinite == 0 && toDb(peak) <= 6.0 &&
+                      toDb(dc) < -70.0 && frPeak == 0.0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
+static void makeDeadControlProbe(std::vector<float>& l, std::vector<float>& r, int sr, int frames)
+{
+    l.assign(static_cast<std::size_t>(frames), 0.0f);
+    r.assign(static_cast<std::size_t>(frames), 0.0f);
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < frames; ++i)
+    {
+        const double t = static_cast<double>(i) / sr;
+        double v = 0.0;
+        if (t < 1.6)
+        {
+            const double env = std::min(1.0, t / 0.008) * std::exp(-t / 2.2);
+            const double tt = t;
+            v = 0.18 * env * (std::sin(2 * pi * 82.41 * tt) + 0.8 * std::sin(2 * pi * 196.0 * tt) +
+                              0.7 * std::sin(2 * pi * 246.94 * tt) + 0.5 * std::sin(2 * pi * 329.63 * tt));
+        }
+        else if (t < 3.2)
+        {
+            const double tt = t - 1.6;
+            const double env = std::min(1.0, tt / 0.008) * std::exp(-tt / 2.0);
+            v = 0.18 * env * (std::sin(2 * pi * 92.50 * tt) + 0.8 * std::sin(2 * pi * 233.08 * tt) +
+                              0.7 * std::sin(2 * pi * 277.18 * tt) + 0.6 * std::sin(2 * pi * 369.99 * tt));
+        }
+        l[static_cast<std::size_t>(i)] = static_cast<float>(v);
+        r[static_cast<std::size_t>(i)] = static_cast<float>(v * 0.94 + 0.04 * std::sin(2 * pi * 330.0 * t));
+    }
+}
+
+int runDeadControl4B(const Args& args)
+{
+    int sr = 48000;
+    const int frames = static_cast<int>(4.2 * sr);
+    std::vector<float> l, r;
+    if (! args.in.empty())
+    {
+        AudioBuffer input;
+        std::string error;
+        if (! loadInput(args.in, input, error)) { std::cerr << error << std::endl; return 2; }
+        sr = input.sampleRate;
+        const int ch = input.channels;
+        const int fr = std::min(input.frames(), frames);
+        l.resize(static_cast<std::size_t>(fr));
+        r.resize(static_cast<std::size_t>(fr));
+        for (int i = 0; i < fr; ++i)
+        {
+            l[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch];
+            r[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch + (ch > 1 ? 1 : 0)];
+        }
+    }
+    else
+        makeDeadControlProbe(l, r, sr, frames);
+    auto base = makeDefaultSnapshot();
+    auto set = [&](ParameterSnapshot& s, const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set(base, "CORE_CHAMBER_ON", 1.0f); set(base, "CORE_AETHER_ON", 1.0f);
+    set(base, "CORE_WARMTH", 55.0f); set(base, "CORE_CHAMBER", 45.0f);
+    set(base, "CORE_STRINGS", 45.0f); set(base, "CORE_HARMONY", 1.0f);
+    set(base, "CORE_VOICING", 0.0f); set(base, "CORE_STRETCH", 6.0f);
+    set(base, "CORE_SHEEN", 55.0f); set(base, "CORE_PEDAL", 70.0f);
+    set(base, "SYS_MIX", 100.0f); set(base, "SYS_OUTPUT", 0.0f);
+    set(base, "ADV_FEEDBACK_BLOOM", 25.0f); set(base, "ADV_STR_MODE", 0.0f);
+    set(base, "ADV_OPTO_POSITION", 1.0f); set(base, "ADV_SUB_ANCHOR_HZ", 110.0f);
+    set(base, "ADV_AETH_TRANSIENT_CUT", 75.0f); set(base, "ADV_AETH_LOW_DECAY", 0.7f);
+    set(base, "ADV_AETH_AIR_FREQ", 2200.0f); set(base, "ADV_AETH_CFWR_SHIMMER", 35.0f);
+    set(base, "ADV_AETH_DISPERSION", 60.0f); set(base, "ADV_AETH_PREDELAY_MS", 22.0f);
+    set(base, "ADV_AETH_DAMPER_DEPTH", 65.0f); set(base, "ADV_AETH_MOD_DEPTH", 35.0f);
+    set(base, "ADV_AETHER_LATCH", 0.0f); set(base, "ADV_ROUTING_MODE", 0.0f);
+    int nfBase = 0;
+    const auto yBase = runEngineOnStereo(base, l, r, sr, 512, nfBase);
+    struct Variant { const char* id; float value; };
+    const Variant variants[] = {
+        {"CORE_STRETCH", 10.0f}, {"CORE_SHEEN", 95.0f}, {"CORE_PEDAL", 40.0f},
+        {"CORE_AETHER_ON", 0.0f}, {"ADV_AETH_TRANSIENT_CUT", 0.0f},
+        {"ADV_AETH_LOW_DECAY", 1.6f}, {"ADV_AETH_AIR_FREQ", 4500.0f},
+        {"ADV_AETH_CFWR_SHIMMER", 100.0f}, {"ADV_AETH_DISPERSION", 100.0f},
+        {"ADV_AETH_PREDELAY_MS", 40.0f}, {"ADV_AETH_DAMPER_DEPTH", 0.0f},
+        {"ADV_AETH_MOD_DEPTH", 100.0f}, {"ADV_AETHER_LATCH", 1.0f},
+        {"ADV_ROUTING_MODE", 2.0f}};
+    Json j;
+    j.key("mode"); j.value(std::string("dead-control-4b"));
+    j.key("diffs"); j.rawObjectBegin();
+    bool allOk = true;
+    int nonFinite = nfBase;
+    for (const auto& v : variants)
+    {
+        auto snap = base;
+        set(snap, v.id, v.value);
+        int nf = 0;
+        const auto y = runEngineOnStereo(snap, l, r, sr, 512, nf);
+        nonFinite += nf;
+        double diff = 0.0;
+        for (std::size_t i = 0; i < y.size(); ++i)
+            diff = std::max(diff, std::fabs(static_cast<double>(y[i]) - yBase[i]));
+        j.key(v.id); j.value(diff);
+        if (! (diff > 1.0e-3)) allOk = false;
+    }
+    j.endObject();
+    j.key("count"); j.value(static_cast<long long>(sizeof(variants) / sizeof(variants[0])));
+    j.key("threshold"); j.value(1.0e-3);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    const bool pass = allOk && nonFinite == 0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
+int runDeadControlAll(const Args& args)
+{
+    int sr = 48000;
+    const int frames = static_cast<int>(4.2 * sr);
+    std::vector<float> l, r;
+    if (! args.in.empty())
+    {
+        AudioBuffer input;
+        std::string error;
+        if (! loadInput(args.in, input, error)) { std::cerr << error << std::endl; return 2; }
+        sr = input.sampleRate;
+        const int ch = input.channels;
+        const int fr = std::min(input.frames(), frames);
+        l.resize(static_cast<std::size_t>(fr));
+        r.resize(static_cast<std::size_t>(fr));
+        for (int i = 0; i < fr; ++i)
+        {
+            l[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch];
+            r[static_cast<std::size_t>(i)] = input.interleaved[static_cast<std::size_t>(i) * ch + (ch > 1 ? 1 : 0)];
+        }
+    }
+    else
+        makeDeadControlProbe(l, r, sr, frames);
+    auto base = makeDefaultSnapshot();
+    auto set = [&](ParameterSnapshot& s, const char* id, float v) {
+        const int idx = findParamIndex(id);
+        if (idx >= 0) s.values[static_cast<std::size_t>(idx)] = v;
+    };
+    set(base, "CORE_CHAMBER_ON", 1.0f); set(base, "CORE_AETHER_ON", 1.0f);
+    set(base, "CORE_WARMTH", 55.0f); set(base, "CORE_CHAMBER", 45.0f);
+    set(base, "CORE_STRINGS", 100.0f); set(base, "CORE_HARMONY", 1.0f);
+    set(base, "CORE_VOICING", 0.0f); set(base, "CORE_STRETCH", 6.0f);
+    set(base, "CORE_SHEEN", 55.0f); set(base, "CORE_PEDAL", 70.0f);
+    set(base, "SYS_MIX", 100.0f); set(base, "SYS_OUTPUT", 0.0f);
+    set(base, "ADV_FEEDBACK_BLOOM", 25.0f); set(base, "ADV_STR_MODE", 0.0f);
+    set(base, "ADV_STR_DECAY", 2.8f); set(base, "ADV_STR_BRIGHTNESS", 8000.0f);
+    set(base, "ADV_STR_INHARMONICITY", 0.0f); set(base, "ADV_STR_DETUNE", 2.5f);
+    set(base, "ADV_STR_CHAMBER_SEND", 0.0f); set(base, "ADV_STR_SWELL_MS", 15.0f);
+    set(base, "ADV_STR_OCTAVE_SPAN", 1.0f);
+    set(base, "ADV_ML_ADAPT_SPEED", 20.0f); set(base, "ADV_ML_ADAPT_DEPTH", 100.0f);
+    set(base, "ADV_ML_ENTROPY_GUARD", 0.0f); set(base, "ADV_ML_CHORD_SENS", 60.0f);
+    set(base, "ADV_ML_DAMPER_HOLD_MS", 120.0f); set(base, "ADV_ML_SCALE_BIAS", 0.0f);
+    set(base, "ADV_OPTO_POSITION", 1.0f); set(base, "ADV_SUB_ANCHOR_HZ", 110.0f);
+    set(base, "ADV_AETH_TRANSIENT_CUT", 75.0f); set(base, "ADV_AETH_LOW_DECAY", 0.7f);
+    set(base, "ADV_AETH_AIR_FREQ", 2200.0f); set(base, "ADV_AETH_CFWR_SHIMMER", 35.0f);
+    set(base, "ADV_AETH_DISPERSION", 60.0f); set(base, "ADV_AETH_PREDELAY_MS", 22.0f);
+    set(base, "ADV_AETH_DAMPER_DEPTH", 65.0f); set(base, "ADV_AETH_MOD_DEPTH", 35.0f);
+    set(base, "ADV_AETHER_LATCH", 0.0f); set(base, "ADV_ROUTING_MODE", 0.0f);
+    int nfBase = 0;
+    const auto yBase = runEngineOnStereo(base, l, r, sr, 512, nfBase);
+    struct Variant { const char* id; float value; bool celloContext; bool metaOnly; };
+    const Variant variants[] = {
+        {"CORE_WARMTH", 85.0f, false, false}, {"CORE_CHAMBER", 25.0f, false, false},
+        {"CORE_STRINGS", 50.0f, false, false}, {"CORE_STRETCH", 10.0f, false, false},
+        {"CORE_SHEEN", 95.0f, false, false}, {"CORE_PEDAL", 40.0f, false, false},
+        {"CORE_HARMONY", 2.0f, false, false}, {"CORE_VOICING", 2.0f, false, false},
+        {"CORE_CHAMBER_ON", 0.0f, false, false}, {"CORE_AETHER_ON", 0.0f, false, false},
+        {"SYS_MIX", 85.0f, false, false}, {"SYS_OUTPUT", -6.0f, false, false},
+        {"SYS_MIDI_CHANNEL", 5.0f, false, true},
+        {"ADV_INPUT_TRIM", 3.0f, false, false}, {"ADV_HAMMER_ATTACK", 90.0f, false, false},
+        {"ADV_TRIODE_BIAS", 90.0f, false, false}, {"ADV_OPTO_SUSTAIN", 90.0f, false, false},
+        {"ADV_BODY_SIZE", 1.15f, false, false}, {"ADV_BODY_DAMPING", 85.0f, false, false},
+        {"ADV_FHOLE_AIR", 95.0f, false, false}, {"ADV_FEEDBACK_BLOOM", 90.0f, false, false},
+        {"ADV_STR_MODE", 1.0f, false, false}, {"ADV_STR_DECAY", 6.0f, false, false},
+        {"ADV_STR_BRIGHTNESS", 1500.0f, false, false}, {"ADV_STR_INHARMONICITY", 100.0f, false, false},
+        {"ADV_STR_DETUNE", 8.0f, false, false}, {"ADV_STR_CHAMBER_SEND", 20.0f, false, false},
+        {"ADV_STR_SWELL_MS", 150.0f, true, false}, {"ADV_STR_OCTAVE_SPAN", 0.0f, false, false},
+        {"ADV_AETH_TRANSIENT_CUT", 0.0f, false, false}, {"ADV_AETH_LOW_DECAY", 1.6f, false, false},
+        {"ADV_AETH_AIR_FREQ", 4500.0f, false, false}, {"ADV_AETH_CFWR_SHIMMER", 100.0f, false, false},
+        {"ADV_AETH_DISPERSION", 100.0f, false, false}, {"ADV_AETH_PREDELAY_MS", 40.0f, false, false},
+        {"ADV_AETH_DAMPER_DEPTH", 0.0f, false, false}, {"ADV_AETH_MOD_DEPTH", 100.0f, false, false},
+        {"ADV_ML_ADAPT_SPEED", 3.0f, false, false}, {"ADV_ML_ADAPT_DEPTH", 20.0f, false, false},
+        {"ADV_ML_ENTROPY_GUARD", 70.0f, false, false}, {"ADV_ML_CHORD_SENS", 0.0f, false, false},
+        {"ADV_ML_DAMPER_HOLD_MS", 240.0f, false, false}, {"ADV_ML_SCALE_BIAS", 3.0f, false, false},
+        {"ADV_SOUNDBOARD_WIDTH", 20.0f, false, false}, {"ADV_SUB_ANCHOR_HZ", 160.0f, false, false},
+        {"ADV_OPTO_POSITION", 0.0f, false, false}, {"ADV_AETHER_LATCH", 1.0f, false, false},
+        {"ADV_ROUTING_MODE", 2.0f, false, false}};
+    Json j;
+    j.key("mode"); j.value(std::string("dead-control-all"));
+    j.key("diffs"); j.rawObjectBegin();
+    bool allAudioOk = true;
+    int audioActive = 0;
+    int nonFinite = nfBase;
+    for (const auto& v : variants)
+    {
+        if (v.metaOnly)
+        {
+            j.key(v.id); j.value(0.0);
+            continue;
+        }
+        auto snap = base;
+        if (v.celloContext)
+        {
+            auto ctx = base;
+            set(ctx, "ADV_STR_MODE", 1.0f);
+            set(ctx, "ADV_STR_SWELL_MS", 15.0f);
+            int nfCtx = 0;
+            const auto yCtx = runEngineOnStereo(ctx, l, r, sr, 512, nfCtx);
+            nonFinite += nfCtx;
+            set(snap, "ADV_STR_MODE", 1.0f);
+            set(snap, "ADV_STR_SWELL_MS", v.value);
+            int nf = 0;
+            const auto y = runEngineOnStereo(snap, l, r, sr, 512, nf);
+            nonFinite += nf;
+            double diff = 0.0;
+            for (std::size_t i = 0; i < std::min(y.size(), yCtx.size()); ++i)
+                diff = std::max(diff, std::fabs(static_cast<double>(y[i]) - yCtx[i]));
+            j.key(v.id); j.value(diff);
+            if (diff > 1.0e-3) ++audioActive; else allAudioOk = false;
+            continue;
+        }
+        set(snap, v.id, v.value);
+        int nf = 0;
+        const auto y = runEngineOnStereo(snap, l, r, sr, 512, nf);
+        nonFinite += nf;
+        double diff = 0.0;
+        for (std::size_t i = 0; i < y.size(); ++i)
+            diff = std::max(diff, std::fabs(static_cast<double>(y[i]) - yBase[i]));
+        j.key(v.id); j.value(diff);
+        if (diff > 1.0e-3) ++audioActive; else allAudioOk = false;
+    }
+    j.endObject();
+    const int midiIdx = findParamIndex("SYS_MIDI_CHANNEL");
+    bool midiOk = midiIdx >= 0 && kParamSpecs[static_cast<std::size_t>(midiIdx)].type == ParamType::Choice;
+    if (midiOk)
+    {
+        const std::string labels(kParamSpecs[static_cast<std::size_t>(midiIdx)].choiceLabels);
+        int choices = 0;
+        std::size_t pos = 0;
+        while (pos <= labels.size())
+        {
+            ++choices;
+            const std::size_t bar = labels.find('|', pos);
+            if (bar == std::string::npos) break;
+            pos = bar + 1;
+        }
+        midiOk = (choices == 17);
+    }
+    j.key("count"); j.value(static_cast<long long>(kParamCount));
+    j.key("audio_active_count"); j.value(static_cast<long long>(audioActive));
+    j.key("midi_channel_checked"); j.value(midiOk);
+    j.key("threshold"); j.value(1.0e-3);
+    j.key("non_finite"); j.value(static_cast<long long>(nonFinite));
+    const bool pass = allAudioOk && audioActive == 47 && midiOk && nonFinite == 0;
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
 void printHelp()
 {
     std::cout << "vespera_cli --dump-params | --in file.wav --out out.wav [--preset P1..P6] [--param ID=VAL ...]\n"
@@ -1769,6 +2543,11 @@ void printHelp()
                  "            | --ml-parity-dump --in file.wav [--out json]\n"
                  "            | --dead-control-3b [--in file.wav]\n"
                  "            | --strings-render --in file.wav --out wav [--param ID=VAL ...]\n"
+                 "            | --aether-ir --out wav [--ir-seconds S] [--ir-sr HZ] [--param ID=VAL ...]\n"
+                 "            | --aether-wet --in wav --out wav [--param ID=VAL ...]\n"
+                 "            | --aether-smart-damper --in wav [--param ID=VAL ...]\n"
+                 "            | --aether-cfwr-core --in wav --out wav\n"
+                 "            | --aether-stress | --dead-control-4b | --dead-control-all\n"
                  "            [--block N]\n";
 }
 
@@ -1812,6 +2591,20 @@ int main(int argc, char** argv)
             args.mode = "dead-control-3b";
         else if (a == "--strings-render")
             args.mode = "strings-render";
+        else if (a == "--aether-ir")
+            args.mode = "aether-ir";
+        else if (a == "--aether-wet")
+            args.mode = "aether-wet";
+        else if (a == "--aether-smart-damper")
+            args.mode = "aether-smart-damper";
+        else if (a == "--aether-cfwr-core")
+            args.mode = "aether-cfwr-core";
+        else if (a == "--aether-stress")
+            args.mode = "aether-stress";
+        else if (a == "--dead-control-4b")
+            args.mode = "dead-control-4b";
+        else if (a == "--dead-control-all")
+            args.mode = "dead-control-all";
         else if (a == "--in")
             next(args.in);
         else if (a == "--ml-in")
@@ -1824,6 +2617,10 @@ int main(int argc, char** argv)
             next(args.preset);
         else if (a == "--block" && i + 1 < argc)
             args.block = std::max(1, std::stoi(argv[++i]));
+        else if (a == "--ir-seconds" && i + 1 < argc)
+            args.irSeconds = std::stod(argv[++i]);
+        else if (a == "--ir-sr" && i + 1 < argc)
+            args.irSr = std::stoi(argv[++i]);
         else if (a == "--param" && i + 1 < argc)
         {
             const std::string kv = argv[++i];
@@ -1904,6 +2701,20 @@ int main(int argc, char** argv)
         return runDump();
     if (args.mode == "strings-render")
         return runStringsRender(args);
+    if (args.mode == "aether-ir")
+        return runAetherIr(args);
+    if (args.mode == "aether-wet")
+        return runAetherWet(args);
+    if (args.mode == "aether-smart-damper")
+        return runAetherSmartDamper(args);
+    if (args.mode == "aether-cfwr-core")
+        return runAetherCfwrCore(args);
+    if (args.mode == "aether-stress")
+        return runAetherStress(args);
+    if (args.mode == "dead-control-4b")
+        return runDeadControl4B(args);
+    if (args.mode == "dead-control-all")
+        return runDeadControlAll(args);
     if (args.mode == "process")
         return runProcess(args);
     if (args.mode == "triode-core")

@@ -424,14 +424,18 @@ private:
         blockSumSq_ += x * x;
 
         // 48 complex single-pole VQT resonators (double precision for parity).
+        // Split complex update and magnitude pass so SSE2 can vectorize the MACs.
         for (int k = 0; k < kNumBins; ++k)
         {
             const double re = vqtRe_[k];
             const double im = vqtIm_[k];
-            const double nr = vqtARe_[k] * re - vqtAIm_[k] * im + vqtInputGain_[k] * x;
-            const double ni = vqtARe_[k] * im + vqtAIm_[k] * re;
-            vqtRe_[k] = nr;
-            vqtIm_[k] = ni;
+            vqtRe_[k] = vqtARe_[k] * re - vqtAIm_[k] * im + vqtInputGain_[k] * x;
+            vqtIm_[k] = vqtARe_[k] * im + vqtAIm_[k] * re;
+        }
+        for (int k = 0; k < kNumBins; ++k)
+        {
+            const double nr = vqtRe_[k];
+            const double ni = vqtIm_[k];
             magNow_[k] = static_cast<float>(std::sqrt(nr * nr + ni * ni));
         }
         ++hopCount_;
@@ -630,7 +634,7 @@ private:
         }
     }
 
-    bool monophonicGate() noexcept
+    bool monophonicGate(float relax = 0.0f) noexcept
     {
         const int win = std::min(decCount_, std::min(kRingDec - 1,
             static_cast<int>(std::lround(0.14 * fsDec_))));
@@ -697,10 +701,13 @@ private:
             }
         }
         // Single-note melody has high periodicity (high ACF / low YIN).
-        return (bestAcf > 0.37) || (bestYin < 0.40);
+        // Above ADV_ML_CHORD_SENS=60% the monophony guard smoothly tightens,
+        // letting dense chord changes through without changing default 60% behavior.
+        const double r = static_cast<double>(std::clamp(relax, 0.0f, 1.0f));
+        return (bestAcf > (0.37 + 0.45 * r)) || (bestYin < (0.40 - 0.25 * r));
     }
 
-    bool harmonicShiftOk(const float* cHat) noexcept
+    bool harmonicShiftOk(const float* cHat, float relax = 0.0f) noexcept
     {
         int nValid = 0;
         double before[12];
@@ -748,7 +755,9 @@ private:
         }
         const double cos = dot / (std::sqrt(na * nb) + 1.0e-9);
         const double actFrac = static_cast<double>(active) / 12.0;
-        return (l1 >= 0.60) && (cos <= 0.98) && (actFrac >= 0.68);
+        const double r = static_cast<double>(std::clamp(relax, 0.0f, 1.0f));
+        return (l1 >= (0.60 - 0.28 * r)) && (cos <= (0.98 + 0.019 * r)) &&
+               (actFrac >= (0.68 - 0.28 * r));
     }
 
     void updateTrackerAndDamper(const float* cHat, float pChg, float voicing,
@@ -951,11 +960,14 @@ private:
         }
 
         // Chord-change detector with harmonic-shift and monophony guards.
+        // Default sens=60% keeps the 3B behavior exactly (relax=0); above 60%
+        // both guards smoothly relax so dense chord changes can trigger.
+        const float sensRelax = std::clamp((chordSens - 60.0f) / 40.0f, 0.0f, 1.0f);
         bool trigger = false;
         if (pChg > thetaChg && voicing > 0.35f &&
             (frameIndex_ - lastTrigFrame_) >= refrFrames)
         {
-            if (harmonicShiftOk(cHat) && !monophonicGate())
+            if (harmonicShiftOk(cHat, sensRelax) && !monophonicGate(sensRelax))
                 trigger = true;
         }
         if (trigger)

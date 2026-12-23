@@ -7,6 +7,7 @@
 #include "chamber_stage.h"
 #include "ml_harmony_brain.h"
 #include "strings_stage.h"
+#include "aether_stage.h"
 
 #include <atomic>
 #include <cstdint>
@@ -133,8 +134,11 @@ private:
     ChamberStage chamber_;
     HarmonyBrain brain_;
     StringsStage strings_;
+    AetherStage aether_;
     std::vector<float> dryL_, dryR_, workL_, workR_;
     std::vector<float> strDirL_, strDirR_, strSendL_, strSendR_;
+    std::vector<float> aetherInL_, aetherInR_, aetherWetL_, aetherWetR_;
+    bool aetherBypassPrev_ = false;
     double trimGain_[2] = {1.0, 1.0};
     double trimCoeff_ = 0.002;
     double wetGain_ = 0.0;

@@ -72,9 +72,9 @@ public:
     }
 
     // Returns direct and chamber-send stereo outputs in caller-provided buffers.
-    void process(const float* inL, const float* inR,
-                 float* directL, float* directR,
-                 float* sendL, float* sendR,
+    void process(const float* __restrict__ inL, const float* __restrict__ inR,
+                 float* __restrict__ directL, float* __restrict__ directR,
+                 float* __restrict__ sendL, float* __restrict__ sendR,
                  int n, const ParameterSnapshot& s,
                  const float* gStr12, float damperGate) noexcept
     {

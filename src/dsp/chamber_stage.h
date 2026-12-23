@@ -44,6 +44,11 @@ public:
         fbLp_.setLowpass(sr_, 1400.0, 0.7071067812);
         lastAnchor_ = -1.0;
         lastVoicing_ = -1;
+        lastModeVoicing_ = -1;
+        lastSizeK_ = -1.0f;
+        lastDamping_ = -1.0f;
+        lastFhole_ = -1.0f;
+        lastLowGain_ = -1.0f;
         reset();
     }
 
@@ -68,6 +73,7 @@ public:
         fbPrevF_ = 0.0f;
         fbRms_ = 0.0;
         fbLim_ = 1.0;
+        fbLimTarget_ = 1.0;
         std::memset(apBuf_, 0, sizeof(apBuf_));
         std::memset(apWr_, 0, sizeof(apWr_));
         std::memset(fbBuf_, 0, sizeof(fbBuf_));
@@ -78,7 +84,7 @@ public:
 
     // Process stereo L/R in-place. When CORE_CHAMBER=0 (r_c=0) the stage is a
     // strict no-op (including all chamber-only controls), preserving stereo.
-    void process(float* L, float* R, int n, const ParameterSnapshot& s) noexcept
+    void process(float* __restrict__ L, float* __restrict__ R, int n, const ParameterSnapshot& s) noexcept
     {
         if (L == nullptr || R == nullptr || n <= 0)
             return;
@@ -113,49 +119,53 @@ public:
             lastVoicing_ = voicing;
         }
 
-        // Recompute low-mode SVF coefficients once per block (SSE2 packed).
-        float g[2][4] = {{0.0f}};
-        float r[2][4] = {{0.0f}};
-        float b1[2][4] = {{0.0f}};
-        float b2[2][4] = {{0.0f}};
-        float b3[2][4] = {{0.0f}};
-        float cw[2][4] = {{0.0f}};
-        for (int k = 0; k < 8; ++k)
+        // Cache low-mode SVF coefficients across blocks; recompute only on change.
+        if (voicing != lastModeVoicing_ || std::fabs(sizeK - lastSizeK_) > 1.0e-6f ||
+            std::fabs(damping - lastDamping_) > 1.0e-6f || std::fabs(fhole - lastFhole_) > 1.0e-6f ||
+            std::fabs(lowGain - lastLowGain_) > 1.0e-7f)
         {
-            const int grp = k / 4;
-            const int lane = k % 4;
-            float f = kLowFreq_[voicing][k];
-            float q = kLowQ_[voicing][k] * (1.35f - 0.70f * damping);
-            q = std::clamp(q, 1.8f, 3.5f);
-            float amp = kLowAmp_[voicing][k];
-            if (k == 0)
+            for (int k = 0; k < 8; ++k)
             {
-                f *= 1.0f + 0.25f * (fhole - 0.5f);
-                amp *= (0.35f + 1.30f * fhole);
+                const int grp = k / 4;
+                const int lane = k % 4;
+                float f = kLowFreq_[voicing][k];
+                float q = kLowQ_[voicing][k] * (1.35f - 0.70f * damping);
+                q = std::clamp(q, 1.8f, 3.5f);
+                float amp = kLowAmp_[voicing][k];
+                if (k == 0)
+                {
+                    f *= 1.0f + 0.25f * (fhole - 0.5f);
+                    amp *= (0.35f + 1.30f * fhole);
+                }
+                f = f / sizeK;
+                f = std::clamp(f, 25.0f, 0.42f * static_cast<float>(sr_));
+                const double w0 = 6.2831853071795864769 * static_cast<double>(f) / sr_;
+                const float gg = static_cast<float>(std::tan(w0 * 0.5));
+                const float rr = 1.0f / q;
+                const float bb1 = 1.0f / (1.0f + gg * (gg + rr));
+                const float bb2 = gg * bb1;
+                const float bb3 = gg * bb2;
+                modeB1_[grp][lane] = bb1;
+                modeB2_[grp][lane] = bb2;
+                modeB3_[grp][lane] = bb3;
+                modeCw_[grp][lane] = amp * lowGain;
             }
-            f = f / sizeK;
-            f = std::clamp(f, 25.0f, 0.42f * static_cast<float>(sr_));
-            const double w0 = 6.2831853071795864769 * static_cast<double>(f) / sr_;
-            const float gg = static_cast<float>(std::tan(w0 * 0.5));
-            const float rr = 1.0f / q;
-            const float bb1 = 1.0f / (1.0f + gg * (gg + rr));
-            const float bb2 = gg * bb1;
-            const float bb3 = gg * bb2;
-            g[grp][lane] = gg;
-            r[grp][lane] = rr;
-            b1[grp][lane] = bb1;
-            b2[grp][lane] = bb2;
-            b3[grp][lane] = bb3;
-            cw[grp][lane] = amp * lowGain;
+            lastModeVoicing_ = voicing;
+            lastSizeK_ = sizeK;
+            lastDamping_ = damping;
+            lastFhole_ = fhole;
+            lastLowGain_ = lowGain;
         }
         __m128 vb1[2], vb2[2], vb3[2], vcw[2];
         for (int k = 0; k < 2; ++k)
         {
-            vb1[k] = _mm_loadu_ps(b1[k]);
-            vb2[k] = _mm_loadu_ps(b2[k]);
-            vb3[k] = _mm_loadu_ps(b3[k]);
-            vcw[k] = _mm_loadu_ps(cw[k]);
+            vb1[k] = _mm_loadu_ps(modeB1_[k]);
+            vb2[k] = _mm_loadu_ps(modeB2_[k]);
+            vb3[k] = _mm_loadu_ps(modeB3_[k]);
+            vcw[k] = _mm_loadu_ps(modeCw_[k]);
         }
+        __m128 ms1a = modeS1_[0], ms2a = modeS2_[0];
+        __m128 ms1b = modeS1_[1], ms2b = modeS2_[1];
 
         for (int i = 0; i < n; ++i)
         {
@@ -170,24 +180,29 @@ public:
             hp55Low_ += kHp55_ * (midIn - hp55Low_);
             const float exc = midIn - hp55Low_;
 
-            // 8 low modes: 2x __m128 TPT/ZDF SVF (4 lanes each).
-            float lowM = 0.0f;
-            for (int grp = 0; grp < 2; ++grp)
+            // 8 low modes: 2x __m128 TPT/ZDF SVF (4 lanes each, state kept in registers).
+            const __m128 xv = _mm_set1_ps(exc);
+            __m128 accA, accB;
             {
-                const __m128 xv = _mm_set1_ps(exc);
-                const __m128 vv = _mm_sub_ps(xv, modeS2_[grp]);
-                const __m128 ybp = _mm_add_ps(_mm_mul_ps(vb1[grp], modeS1_[grp]),
-                                              _mm_mul_ps(vb2[grp], vv));
-                const __m128 ylp = _mm_add_ps(modeS2_[grp],
-                                              _mm_add_ps(_mm_mul_ps(vb2[grp], modeS1_[grp]),
-                                                         _mm_mul_ps(vb3[grp], vv)));
-                modeS1_[grp] = _mm_sub_ps(_mm_add_ps(ybp, ybp), modeS1_[grp]);
-                modeS2_[grp] = _mm_sub_ps(_mm_add_ps(ylp, ylp), modeS2_[grp]);
-                const __m128 acc = _mm_mul_ps(vcw[grp], ybp);
-                float tmp[4];
-                _mm_storeu_ps(tmp, acc);
-                lowM += tmp[0] + tmp[1] + tmp[2] + tmp[3];
+                const __m128 vv = _mm_sub_ps(xv, ms2a);
+                const __m128 ybp = _mm_add_ps(_mm_mul_ps(vb1[0], ms1a), _mm_mul_ps(vb2[0], vv));
+                const __m128 ylp = _mm_add_ps(ms2a, _mm_add_ps(_mm_mul_ps(vb2[0], ms1a), _mm_mul_ps(vb3[0], vv)));
+                ms1a = _mm_sub_ps(_mm_add_ps(ybp, ybp), ms1a);
+                ms2a = _mm_sub_ps(_mm_add_ps(ylp, ylp), ms2a);
+                accA = _mm_mul_ps(vcw[0], ybp);
             }
+            {
+                const __m128 vv = _mm_sub_ps(xv, ms2b);
+                const __m128 ybp = _mm_add_ps(_mm_mul_ps(vb1[1], ms1b), _mm_mul_ps(vb2[1], vv));
+                const __m128 ylp = _mm_add_ps(ms2b, _mm_add_ps(_mm_mul_ps(vb2[1], ms1b), _mm_mul_ps(vb3[1], vv)));
+                ms1b = _mm_sub_ps(_mm_add_ps(ybp, ybp), ms1b);
+                ms2b = _mm_sub_ps(_mm_add_ps(ylp, ylp), ms2b);
+                accB = _mm_mul_ps(vcw[1], ybp);
+            }
+            const __m128 acc = _mm_add_ps(accA, accB);
+            alignas(16) float tmp[4];
+            _mm_store_ps(tmp, acc);
+            const float lowM = (tmp[0] + tmp[1]) + (tmp[2] + tmp[3]);
 
             float midOut = directGain * direct + lowM;
 
@@ -206,15 +221,19 @@ public:
                     fbRms_ += kFbAttack_ * (sh2 - fbRms_);
                 else
                     fbRms_ += kFbRelease_ * (sh2 - fbRms_);
-                const double rms = std::sqrt(std::max(fbRms_, 0.0));
-                const double thr = 0.1995262315; // -14 dBFS
-                double targetLim = 1.0;
-                if (rms > thr && fbGain > 1.0e-6f)
-                    targetLim = std::min(1.0, (0.92 * thr) / (fbGain * rms));
-                if (targetLim < fbLim_)
-                    fbLim_ += kFbAttack_ * (targetLim - fbLim_);
+                if ((i & 15) == 0)
+                {
+                    const double rms = std::sqrt(std::max(fbRms_, 0.0));
+                    const double thr = 0.1995262315; // -14 dBFS
+                    double targetLim = 1.0;
+                    if (rms > thr && fbGain > 1.0e-6f)
+                        targetLim = std::min(1.0, (0.92 * thr) / (fbGain * rms));
+                    fbLimTarget_ = targetLim;
+                }
+                if (fbLimTarget_ < fbLim_)
+                    fbLim_ += kFbAttack_ * (fbLimTarget_ - fbLim_);
                 else
-                    fbLim_ += kFbRelease_ * (targetLim - fbLim_);
+                    fbLim_ += kFbRelease_ * (fbLimTarget_ - fbLim_);
                 fbLim_ = std::clamp(fbLim_, 0.0, 1.0);
                 fbBuf_[fbWr_] = shaped;
                 fbWr_ = (fbWr_ + 1) & 4095;
@@ -244,6 +263,8 @@ public:
             L[i] = midOut + side;
             R[i] = midOut - side;
         }
+        modeS1_[0] = ms1a; modeS2_[0] = ms2a;
+        modeS1_[1] = ms1b; modeS2_[1] = ms2b;
     }
 
 private:
@@ -306,7 +327,12 @@ private:
         const float dx = xn - fbPrevX_;
         float y;
         if (std::fabs(dx) > 1.0e-5f)
-            y = (f - fbPrevF_) / dx;
+        {
+            const __m128 vd = _mm_set_ss(dx);
+            __m128 r = _mm_rcp_ss(vd);
+            r = _mm_mul_ss(r, _mm_sub_ss(_mm_set_ss(2.0f), _mm_mul_ss(vd, r)));
+            y = (f - fbPrevF_) * _mm_cvtss_f32(r);
+        }
         else
             y = std::tanh(0.5f * (xn + fbPrevX_));
         fbPrevX_ = xn;
@@ -371,6 +397,12 @@ private:
 
     __m128 modeS1_[2];
     __m128 modeS2_[2];
+    float modeB1_[2][4] = {};
+    float modeB2_[2][4] = {};
+    float modeB3_[2][4] = {};
+    float modeCw_[2][4] = {};
+    int lastModeVoicing_ = -1;
+    float lastSizeK_ = -1.0f, lastDamping_ = -1.0f, lastFhole_ = -1.0f, lastLowGain_ = -1.0f;
     Biquad tilt_[6];
     int tiltCount_ = 3;
     Biquad sideHp_[3];
@@ -379,7 +411,7 @@ private:
     float hp55Low_ = 0.0f;
 
     float fbPrevX_ = 0.0f, fbPrevF_ = 0.0f;
-    double fbRms_ = 0.0, fbLim_ = 1.0;
+    double fbRms_ = 0.0, fbLim_ = 1.0, fbLimTarget_ = 1.0;
     float fbBuf_[4096];
     int fbWr_ = 0;
 

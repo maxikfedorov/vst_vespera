@@ -55,7 +55,7 @@ void VesperaAudioProcessorEditor::paint(juce::Graphics& g)
                juce::Justification::centredLeft, false);
 
     const juce::String status =
-        juce::String::fromUTF8("v0.3.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo SSE2");
+        juce::String::fromUTF8("v0.4.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo SSE2");
     g.setFont(VesperaLookAndFeel::boldFont(11.5f));
     g.setColour(VesperaLookAndFeel::ivory.withAlpha(0.88f));
     g.drawText(status, juce::Rectangle<float>(w - 360.0f, 10.0f, 336.0f, 28.0f),

@@ -92,7 +92,7 @@ public:
 
     // Stage 1: Hammer Felt + 2x HIIR ADAA1 triode + 20% band even bloom + DC block.
     // Stereo arrays L/R are in-place; r_w fade guarantees exact unity at 0%.
-    void processStage1(float* L, float* R, int n, const ParameterSnapshot& s) noexcept
+    void processStage1(float* __restrict__ L, float* __restrict__ R, int n, const ParameterSnapshot& s) noexcept
     {
         if (L == nullptr || R == nullptr || n <= 0)
             return;
@@ -152,54 +152,57 @@ public:
         const __m128 vPkR = _mm_set1_ps(kPkR_);
         const __m128 vGcompK = _mm_set1_ps(0.60f * ha);
         const __m128 vOne = _mm_set1_ps(1.0f);
+        const __m128 vZero = _mm_setzero_ps();
+        const __m128 vSignMask = _mm_set1_ps(-0.0f);
+        __m128 envV = _mm_loadu_ps(env_);
+        __m128 curV = _mm_loadu_ps(feltACur_);
+        __m128 stepV = _mm_loadu_ps(feltAStep_);
+        __m128 feltS = _mm_loadu_ps(feltS_);
+        __m128 pk = _mm_loadu_ps(envPk_);
         for (int i = 0; i < n; ++i)
         {
             float in[2] = {L[i], R[i]};
             float out[2] = {0.0f, 0.0f};
             __m128 xv = _mm_set_ps(0.0f, 0.0f, in[1], in[0]);
-            __m128 axv = _mm_andnot_ps(_mm_set1_ps(-0.0f), xv);
+            __m128 axv = _mm_andnot_ps(vSignMask, xv);
 
-            __m128 envV = _mm_loadu_ps(env_);
             const __m128 gtEnv = _mm_cmpgt_ps(axv, envV);
             const __m128 kEnv = _mm_or_ps(_mm_and_ps(gtEnv, vEnvA),
                                           _mm_andnot_ps(gtEnv, vEnvR));
             envV = _mm_add_ps(envV, _mm_mul_ps(kEnv, _mm_sub_ps(axv, envV)));
-            _mm_storeu_ps(env_, envV);
 
             if ((i & 7) == 0)
             {
+                alignas(16) float envTmp[4], curTmp[4], stepTmp[4] = {0.0f, 0.0f, 0.0f, 0.0f};
+                _mm_store_ps(envTmp, envV);
+                _mm_store_ps(curTmp, curV);
                 for (int ch = 0; ch < 2; ++ch)
                 {
-                    const float envClipped = std::min(std::max(env_[ch], 0.0f), 1.0f);
+                    const float envClipped = std::min(std::max(envTmp[ch], 0.0f), 1.0f);
                     const float fc = fMinEff + (fcTop - fMinEff) * std::sqrt(envClipped);
                     const float aTarget = 1.0f - fastmath::expNeg(twoPiOverSr * fc);
-                    feltAStep_[ch] = (aTarget - feltACur_[ch]) * 0.125f;
+                    stepTmp[ch] = (aTarget - curTmp[ch]) * 0.125f;
                 }
-                feltAStep_[2] = feltAStep_[3] = 0.0f;
+                stepV = _mm_load_ps(stepTmp);
             }
 
-            __m128 curV = _mm_add_ps(_mm_loadu_ps(feltACur_), _mm_loadu_ps(feltAStep_));
-            _mm_storeu_ps(feltACur_, curV);
-            __m128 feltS = _mm_loadu_ps(feltS_);
+            curV = _mm_add_ps(curV, stepV);
             feltS = _mm_add_ps(feltS, _mm_mul_ps(curV, _mm_sub_ps(xv, feltS)));
-            _mm_storeu_ps(feltS_, feltS);
 
-            __m128 pk = _mm_loadu_ps(envPk_);
             const __m128 gtPk = _mm_cmpgt_ps(axv, pk);
             const __m128 kPk = _mm_or_ps(_mm_and_ps(gtPk, vPkA),
                                          _mm_andnot_ps(gtPk, vPkR));
             pk = _mm_add_ps(pk, _mm_mul_ps(kPk, _mm_sub_ps(axv, pk)));
-            _mm_storeu_ps(envPk_, pk);
 
             const __m128 gcompV = fastRecipVec(_mm_add_ps(vOne, _mm_mul_ps(vGcompK, pk)));
             const __m128 feltV = _mm_mul_ps(feltS, gcompV);
-            alignas(16) float feltTmp[4];
-            _mm_store_ps(feltTmp, feltV);
+            const float felt0 = _mm_cvtss_f32(feltV);
+            const float felt1 = _mm_cvtss_f32(_mm_shuffle_ps(feltV, feltV, 1));
 
             for (int ch = 0; ch < 2; ++ch)
             {
                 const float x = in[ch];
-                const float felt = feltTmp[ch];
+                const float felt = (ch == 0) ? felt0 : felt1;
 
                 // 2x HIIR<8> + ADAA1 biased Class-A triode.
                 float up0 = 0.0f, up1 = 0.0f;
@@ -232,6 +235,11 @@ public:
             L[i] = out[0];
             R[i] = out[1];
         }
+        _mm_storeu_ps(env_, envV);
+        _mm_storeu_ps(feltACur_, curV);
+        _mm_storeu_ps(feltAStep_, stepV);
+        _mm_storeu_ps(feltS_, feltS);
+        _mm_storeu_ps(envPk_, pk);
     }
 
     // Diagnostic: isolated 2x HIIR + ADAA1 Class-A triode core (Hammer Felt
@@ -275,7 +283,7 @@ public:
 
     // Stage 2: stereo-linked T4B style opto-sustain. Invoked either before or
     // after CHAMBER according to ADV_OPTO_POSITION.
-    void processOpto(float* L, float* R, int n, const ParameterSnapshot& s) noexcept
+    void processOpto(float* __restrict__ L, float* __restrict__ R, int n, const ParameterSnapshot& s) noexcept
     {
         if (L == nullptr || R == nullptr || n <= 0)
             return;
