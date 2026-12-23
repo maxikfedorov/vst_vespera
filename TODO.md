@@ -1,14 +1,14 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 3B (`v0.3.0`: боевой C++20/SSE2 `ML Harmony Brain` +
-`STRINGS` 24 волновода, доработки 2B: `WarmthStage` CPU, pre-drive, Hibernation, 37/37 гейтов).
-Следующий этап — `4A`: Python-прототип `AETHER` (ревербератор Полюса B) и RFC 4B.
+Открытые задачи после завершения Итерации 4A (Фаза A: Python-прототип `AETHER`, 15/15 гейтов,
+15 audition WAV, RFC 4B; боевой C++ `v0.3.0` пока без изменений).
+Следующий этап — `4B`: боевая C++20/SSE2 реализация `AETHER` и полный 4-модульный движок.
 
-## Итерация 4A / 4B — Полюс B: `AETHER`
+## Итерация 4B — Полюс B: боевой `AETHER` (C++20 / SSE2)
 
-- [ ] **4A:** Python-прототип `AETHER`: 0-ms 2-band Transient Suppressor, 22 ms damper-aligned pre-delay, 4-stage energy-preserving normalized lattice allpass, 16-ch FWHT FDN с пассивностью `|H| <= 0.9997` и `||U^T U - I||_F < 1e-5`, инвертированный `T60(f)` (125 Hz 0.4–1.1 s, 4 kHz 7.2–8.8 s, 16 kHz <1.5 s), band-limited CFWR-ADAA1 shimmer (`450 Hz–4.2 kHz`, 1.85 Acum ceiling), Smart Piano Damper.
-- [ ] **4A:** аудио-гейты: импульс 0 dBFS + 10 s white noise при max FEEDBACK/STRETCH/HARMONY LOCK (0 NaN/Inf, `<= +6 dBFS` до лимитера, DC `< -70 dBFS`), ADAA1 SNAR (>65 dB), Tail SFM <0.06, ISO 3382 EDT/C80/BR/IACC; RFC 4B.
-- [ ] **4B:** боевая реализация `AETHER` C++20 SSE2, полный тракт `WARMTH -> STRINGS/CHAMBER -> AETHER -> SafetyLimiter(-0.1 dBFS)`, CPU `RTF < 0.015 @48k`, Hibernation `>= 3x`, Windows VST3 деплой.
+- [ ] **4B:** перенести утверждённый прототип `src/scripts/proto_aether_4a.py` и RFC `docs/iterations/iter_4a/iter_4a_rfc_4b.md` в `src/dsp/aether_stage.h`: 0-ms 2-band Transient Suppressor, pre-delay, 4-stage normalized lattice dispersion, N=16 FWHT FDN (`4× __m128`) с пассивным инвертированным `T60(f)` (`max|H|<=0.9997`, `||U^T U-I||_F<1e-5`), CFWR-ADAA1 + `HIIR<8>` 2×, hidden 8-line modulation, orthogonal 2+2 output basis + Mid-anchor, output air tilt, Smart Piano Damper от ML `damper_gate`, Freeze, 3 режима `ADV_ROUTING_MODE`.
+- [ ] **4B:** интегрировать полный тракт `WARMTH -> STRINGS/CHAMBER -> AETHER -> SYS_MIX -> SYS_OUTPUT -> SafetyLimiter`; `ScopedNoDenormals`, `0` аллокаций/мьютексов/syscalls, Hibernation `>= 3×`, `0%` bypass `== 0.0`, dead-control 14/14; CPU-план RFC: `Warmth <=0.0028`, `STRINGS <=0.0033`, `ML <=0.0017`, `Chamber+overhead <=0.0035`, `AETHER <=0.0024 @48k`; полный движок строго `< 0.015 @48k`, `< 0.030 @96k` (оптимизации `ChamberStage/Engine/STRINGS` при необходимости).
+- [ ] **4B:** валидатор `validate_iter_4b.py` (все гейты 4A на боевом C++ + регресс 3B + CPU + Windows x64 VST3/Standalone с системным деплоем), `docs/SPEC.md` As-Is `v0.4.0` (7 разделов, `<=250` строк), `CHANGELOG.md`, отчёт 4B (5 секций).
 
 ## Итерация 5A / 5B — Боевой UI JUCE 7
 

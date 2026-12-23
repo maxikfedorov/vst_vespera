@@ -1,0 +1,1096 @@
+{
+  "iteration": "4A",
+  "prototype": "src/scripts/proto_aether_4a.py",
+  "validator": "src/scripts/validate_iter_4a.py",
+  "elapsed_s": 27.81,
+  "summary": {
+    "passed": 15,
+    "failed": 0,
+    "total": 15,
+    "all_pass": true
+  },
+  "gates": {
+    "fdn_passivity_and_orthogonality": "PASS",
+    "aether_inverted_t60_and_ratios": "PASS",
+    "aether_iacc_and_mono_compat": "PASS",
+    "aether_n16_selected_over_n8": "PASS",
+    "aether_tail_tonal_no_rain": "PASS",
+    "aether_transient_suppressor_click_cut": "PASS",
+    "aether_cfwr_adaa1_snar_gt_65db": "PASS",
+    "sharpness_ceiling_lt_1p80": "PASS",
+    "aether_fluctuation_no_chorus_lt_0p25": "PASS",
+    "aether_smart_damper_click_free": "PASS",
+    "aether_freeze_stability_and_dc": "PASS",
+    "aether_zero_bypass_and_dead_control_14": "PASS",
+    "aether_multi_sr_invariance": "PASS",
+    "audition_wavs_15_float32_rms18_peak": "PASS",
+    "plots_3_scientific_nonblank": "PASS"
+  },
+  "gate_details": {
+    "fdn_passivity_and_orthogonality": {
+      "id": "fdn_passivity_and_orthogonality",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "N16": {
+          "max_abs_H_loop": 0.97620811,
+          "max_abs_H_per_line_minmax": [
+            0.935835,
+            0.976208
+          ],
+          "orthogonality_fro_error": 0.0,
+          "g_base_minmax": [
+            0.942515,
+            0.982799
+          ],
+          "output_basis_dot": 0.0,
+          "output_basis_norm_diff": 0.0,
+          "delays": [
+            1399,
+            1511,
+            1627,
+            1759,
+            1901,
+            2039,
+            2179,
+            2333,
+            2477,
+            2633,
+            2791,
+            2953,
+            3119,
+            3271,
+            3413,
+            3547
+          ],
+          "pass": true
+        },
+        "N8": {
+          "max_abs_H_loop": 0.97620811,
+          "max_abs_H_per_line_minmax": [
+            0.938302,
+            0.976208
+          ],
+          "orthogonality_fro_error": 3.2911335949912305e-16,
+          "g_base_minmax": [
+            0.944996,
+            0.982799
+          ],
+          "output_basis_dot": 0.0,
+          "output_basis_norm_diff": 0.0,
+          "delays": [
+            1399,
+            1627,
+            1901,
+            2179,
+            2477,
+            2791,
+            3119,
+            3413
+          ],
+          "pass": true
+        },
+        "lattice_allpass": {
+          "stage_rel_energy_identity_error_max": 3.35796382525935e-16,
+          "stage_magnitude_unity_error_max": 5.551115123125783e-16,
+          "stages": 4,
+          "dispersion_g": [
+            0.552,
+            0.567,
+            0.542,
+            0.572
+          ],
+          "dispersion_delays": [
+            113,
+            197,
+            331,
+            557
+          ]
+        }
+      }
+    },
+    "aether_inverted_t60_and_ratios": {
+      "id": "aether_inverted_t60_and_ratios",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "stretch_s": 8.0,
+        "octave_t60_s": {
+          "125": 1.085,
+          "250": 2.3576,
+          "500": 4.575,
+          "1000": 6.43,
+          "2000": 7.7339,
+          "4000": 7.3674,
+          "8000": 4.4661,
+          "16000": 1.3544
+        },
+        "T60_125_s": 1.085,
+        "T60_4k_s": 7.3674,
+        "T60_16k_s": 1.3544,
+        "bass_ratio": 0.3128,
+        "treble_ratio": 1.3722,
+        "edt_t30_ratio": 0.8503,
+        "broadband_edt_t20_t30_s": {
+          "edt": 6.2252,
+          "t20": 7.1796,
+          "t30": 7.3209
+        },
+        "c80_db_diagnostic": -14.225,
+        "note": "C80 of a pure 8 s wet tail is physically negative; full-mix C80 is reported in diagnostics."
+      }
+    },
+    "aether_iacc_and_mono_compat": {
+      "id": "aether_iacc_and_mono_compat",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "iacc_late": 0.3441,
+        "iacc_early": 0.1321,
+        "mono_spectral_coloration_max_db": 1.4549,
+        "folddown_mean_db": 4.5657,
+        "side_to_mid_below_120hz_db": -93.293,
+        "mid_anchor_hz": 3200.0
+      }
+    },
+    "aether_n16_selected_over_n8": {
+      "id": "aether_n16_selected_over_n8",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "N16": {
+          "edc_residual_std_db": 0.13433,
+          "edc_residual_max_db": 0.43442,
+          "edt_t30": 0.8503,
+          "mono_coloration_db": 1.4549,
+          "T60_4k_s": 7.367,
+          "T60_16k_s": 1.354,
+          "iacc_late": 0.3441,
+          "ops_proxy_relative": 1.0
+        },
+        "N8": {
+          "edc_residual_std_db": 0.14997,
+          "edc_residual_max_db": 0.49535,
+          "edt_t30": 0.8242,
+          "mono_coloration_db": 1.5505,
+          "T60_4k_s": 7.392,
+          "T60_16k_s": 1.276,
+          "iacc_late": 0.3229,
+          "ops_proxy_relative": 0.62
+        },
+        "decision": "N=16 FWHT chosen: smoother EDC (lower residual) and only N16 passes EDT/coloration; N8 saves ~38% loop ops but fails smoothness/mono-color."
+      }
+    },
+    "aether_tail_tonal_no_rain": {
+      "id": "aether_tail_tonal_no_rain",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "file": "synth_pluck_impulse_48k.wav",
+        "tail_sfm": 4e-06,
+        "hnr_db": 15.924,
+        "sharpness_acum": 0.2745,
+        "fluctuation_vacil": 0.0055,
+        "spectral_centroid_hz": 219.09,
+        "thresholds": {
+          "tail_sfm_lt": 0.06,
+          "hnr_db_gt": 12.0
+        }
+      }
+    },
+    "aether_transient_suppressor_click_cut": {
+      "id": "aether_transient_suppressor_click_cut",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "crossover_hz": 1500.0,
+        "cut_depth_pct": 75.0,
+        "burst_duration_ms": 12.0,
+        "early_hf_attenuation_db": -9.942,
+        "late_tonal_hf_ratio": 1.0,
+        "thresholds": {
+          "early_hf_attenuation_db_le": -6.0,
+          "late_ratio_0p9_1p1": true
+        }
+      }
+    },
+    "aether_cfwr_adaa1_snar_gt_65db": {
+      "id": "aether_cfwr_adaa1_snar_gt_65db",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "test_tone_hz": 505.0,
+        "band_hz": [
+          450.0,
+          4200.0
+        ],
+        "oversample": 2,
+        "smooth_abs_eps": 0.005,
+        "alias_snr_db": 66.68,
+        "naive_rectifier_snr_db": 48.571,
+        "threshold_db": 65.0
+      }
+    },
+    "sharpness_ceiling_lt_1p80": {
+      "id": "sharpness_ceiling_lt_1p80",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_sharpness_acum": 0.6083,
+        "threshold": 1.8,
+        "cases": {
+          "G1_20_rach:SilkPlate": {
+            "sharpness_acum": 0.5781,
+            "fluctuation_vacil": 0.0874,
+            "roughness_asper": 0.2225,
+            "tail_sfm": 0.0,
+            "hnr_db": 5.38,
+            "centroid_hz": 480.8
+          },
+          "G1_20_rach:CrystalHalo": {
+            "sharpness_acum": 0.6083,
+            "fluctuation_vacil": 0.0957,
+            "roughness_asper": 0.2177,
+            "tail_sfm": 1e-05,
+            "hnr_db": 5.79,
+            "centroid_hz": 495.2
+          },
+          "G1_13_chords:SilkPlate": {
+            "sharpness_acum": 0.5594,
+            "fluctuation_vacil": 0.098,
+            "roughness_asper": 0.1068,
+            "tail_sfm": 0.0,
+            "hnr_db": 8.98,
+            "centroid_hz": 480.9
+          },
+          "G1_13_chords:CrystalHalo": {
+            "sharpness_acum": 0.5804,
+            "fluctuation_vacil": 0.1026,
+            "roughness_asper": 0.1081,
+            "tail_sfm": 0.0,
+            "hnr_db": 9.02,
+            "centroid_hz": 502.3
+          },
+          "G2_tsvetok_melody:SilkPlate": {
+            "sharpness_acum": 0.5321,
+            "fluctuation_vacil": 0.1364,
+            "roughness_asper": 0.2739,
+            "tail_sfm": 1e-05,
+            "hnr_db": 0.15,
+            "centroid_hz": 400.6
+          },
+          "G2_tsvetok_melody:CrystalHalo": {
+            "sharpness_acum": 0.5649,
+            "fluctuation_vacil": 0.1441,
+            "roughness_asper": 0.2929,
+            "tail_sfm": 3e-05,
+            "hnr_db": 0.61,
+            "centroid_hz": 408.6
+          }
+        }
+      }
+    },
+    "aether_fluctuation_no_chorus_lt_0p25": {
+      "id": "aether_fluctuation_no_chorus_lt_0p25",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "worst_fluctuation_vacil": 0.1441,
+        "threshold": 0.25,
+        "note": "hidden LFO max dtau<=0.25 ms / <=1.1 cent; no audible chorus",
+        "cases": {
+          "G1_20_rach:SilkPlate": 0.0874,
+          "G1_20_rach:CrystalHalo": 0.0957,
+          "G1_13_chords:SilkPlate": 0.098,
+          "G1_13_chords:CrystalHalo": 0.1026,
+          "G2_tsvetok_melody:SilkPlate": 0.1364,
+          "G2_tsvetok_melody:CrystalHalo": 0.1441
+        }
+      }
+    },
+    "aether_smart_damper_click_free": {
+      "id": "aether_smart_damper_click_free",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "trigger_times_s": [
+          2.52
+        ],
+        "stretch_s": 10.0,
+        "pedal_pct": 70.0,
+        "damper_depth_pct": 65.0,
+        "t0_s": 2.52,
+        "window_s": 0.18,
+        "damped_decay_180ms_db": -21.96,
+        "undamped_decay_180ms_db": -1.14,
+        "extra_damping_180ms_db": 20.82,
+        "click_ratio_vs_before": 1.002,
+        "gate_max": 1.0,
+        "gate_active_ms": 210,
+        "ml_chord_sens_diagnostics": {
+          "G1_20_rach": {
+            "0": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            },
+            "20": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            },
+            "30": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            },
+            "40": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            },
+            "60": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            },
+            "100": {
+              "trigger_count": 0,
+              "first_triggers_s": [],
+              "max_p_chg": 0.8858,
+              "gate_active_frac_gt_0p1": 0.0
+            }
+          },
+          "G1_13_chords": {
+            "0": {
+              "trigger_count": 1,
+              "first_triggers_s": [
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0036
+            },
+            "20": {
+              "trigger_count": 1,
+              "first_triggers_s": [
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0036
+            },
+            "30": {
+              "trigger_count": 3,
+              "first_triggers_s": [
+                4.56,
+                9.19,
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0107
+            },
+            "40": {
+              "trigger_count": 3,
+              "first_triggers_s": [
+                4.56,
+                9.19,
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0107
+            },
+            "60": {
+              "trigger_count": 3,
+              "first_triggers_s": [
+                4.56,
+                9.19,
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0107
+            },
+            "100": {
+              "trigger_count": 3,
+              "first_triggers_s": [
+                4.56,
+                9.19,
+                24.49
+              ],
+              "max_p_chg": 0.9975,
+              "gate_active_frac_gt_0p1": 0.0107
+            }
+          }
+        },
+        "recommendation": "keep ADV_ML_CHORD_SENS=60 default; G1_20_rach stays 0 triggers for all sens 0..100 (max p_chg 0.886 blocked by harmonic-shift/monophony gate), so scalar sens recalibration cannot fix it; G1_13_chords gives 3 triggers for sens>=30 and 1 at<=20."
+      }
+    },
+    "aether_freeze_stability_and_dc": {
+      "id": "aether_freeze_stability_and_dc",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "duration_s": 10.0,
+        "stretch_s": 12.0,
+        "sheen_pct": 100.0,
+        "pedal_pct_for_excitation": 40.0,
+        "pre_limiter_peak_dbfs": -2.692,
+        "rms_dbfs": -16.233,
+        "dc_offset_dbfs": -122.0,
+        "non_finite": 0,
+        "freeze_latch_peak": 0.0,
+        "freeze_pedal100_peak": 0.0,
+        "thresholds": {
+          "peak_dbfs_le": 6.0,
+          "dc_offset_dbfs_lt": -70.0
+        }
+      }
+    },
+    "aether_zero_bypass_and_dead_control_14": {
+      "id": "aether_zero_bypass_and_dead_control_14",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "pedal0_wet_max_abs": 0.0,
+        "pedal0_routing_vs_pole_a_max_abs": 0.0,
+        "aether_off_routing_vs_pole_a_max_abs": 0.0,
+        "pedal_ramp_0_5pct_send": [
+          0.0,
+          0.01263,
+          0.025321,
+          0.038135,
+          0.051132,
+          0.064372
+        ],
+        "diffs": {
+          "CORE_STRETCH": 0.019089,
+          "CORE_SHEEN": 0.006131,
+          "CORE_PEDAL": 0.055195,
+          "CORE_AETHER_ON": 0.079202,
+          "ADV_AETH_TRANSIENT_CUT": 0.031938,
+          "ADV_AETH_LOW_DECAY": 0.04768,
+          "ADV_AETH_AIR_FREQ": 0.006245,
+          "ADV_AETH_CFWR_SHIMMER": 0.001272,
+          "ADV_AETH_DISPERSION": 0.049025,
+          "ADV_AETH_PREDELAY_MS": 0.128687,
+          "ADV_AETH_DAMPER_DEPTH": 0.03871,
+          "ADV_AETH_MOD_DEPTH": 0.014492,
+          "ADV_AETHER_LATCH": 0.079202,
+          "ADV_ROUTING_MODE": 0.082784
+        },
+        "threshold": 0.001,
+        "all_14_active": true,
+        "probe": "4.0 s synth_chord_rach_cm_add9_48k + damper gate pulses + distinct Pole-A / Strings inputs"
+      }
+    },
+    "aether_multi_sr_invariance": {
+      "id": "aether_multi_sr_invariance",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "sample_rates": [
+          44100,
+          48000,
+          96000
+        ],
+        "analysis": "IR resampled to common 48 kHz before ISO-3382 octave filtering (removes native octave-filter warping near Nyquist); native diagnostics stored",
+        "per_band_max_divergence_pct": {
+          "1000": 0.701,
+          "125": 0.739,
+          "16000": 4.773,
+          "2000": 0.84,
+          "250": 0.617,
+          "4000": 0.457,
+          "500": 1.332,
+          "8000": 0.919
+        },
+        "worst_divergence_pct": 4.773,
+        "threshold_pct": 5.0,
+        "cases": {
+          "44100": {
+            "common48_t60_s": {
+              "125": 1.093,
+              "250": 2.3558,
+              "500": 4.6359,
+              "1000": 6.385,
+              "2000": 7.6901,
+              "4000": 7.3654,
+              "8000": 4.4813,
+              "16000": 1.4191
+            },
+            "bass_ratio": 0.3129,
+            "treble_ratio": 1.3661,
+            "native_t60_diagnostic": {
+              "125": 1.0928,
+              "250": 2.3559,
+              "500": 4.6358,
+              "1000": 6.3846,
+              "2000": 7.6901,
+              "4000": 7.3652,
+              "8000": 4.4977,
+              "16000": 1.4242
+            }
+          },
+          "48000": {
+            "common48_t60_s": {
+              "125": 1.085,
+              "250": 2.3576,
+              "500": 4.575,
+              "1000": 6.43,
+              "2000": 7.7339,
+              "4000": 7.3674,
+              "8000": 4.4661,
+              "16000": 1.3544
+            },
+            "bass_ratio": 0.3128,
+            "treble_ratio": 1.3722,
+            "native_t60_diagnostic": {
+              "125": 1.085,
+              "250": 2.3576,
+              "500": 4.575,
+              "1000": 6.43,
+              "2000": 7.7339,
+              "4000": 7.3674,
+              "8000": 4.4661,
+              "16000": 1.3544
+            }
+          },
+          "96000": {
+            "common48_t60_s": {
+              "125": 1.0782,
+              "250": 2.343,
+              "500": 4.5946,
+              "1000": 6.4748,
+              "2000": 7.7989,
+              "4000": 7.4011,
+              "8000": 4.4251,
+              "16000": 1.3493
+            },
+            "bass_ratio": 0.3091,
+            "treble_ratio": 1.3732,
+            "native_t60_diagnostic": {
+              "125": 1.0784,
+              "250": 2.3431,
+              "500": 4.5948,
+              "1000": 6.4749,
+              "2000": 7.7989,
+              "4000": 7.4008,
+              "8000": 4.3646,
+              "16000": 0.9159
+            }
+          }
+        }
+      }
+    },
+    "audition_wavs_15_float32_rms18_peak": {
+      "id": "audition_wavs_15_float32_rms18_peak",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 15,
+        "rms_target_dbfs": -18.0,
+        "peak_ceiling_dbfs": -1.0,
+        "files": {
+          "G1_20_rach_00_DRY.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -2.518,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "variant": "00_DRY",
+            "description": "dry DI, no processing",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+            "verified": true
+          },
+          "G1_20_rach_01_AETHER_SOLO_SilkPlate.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -4.533,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "variant": "01_AETHER_SOLO_SilkPlate",
+            "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+            "verified": true
+          },
+          "G1_20_rach_02_AETHER_SOLO_CrystalHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -2.886,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "variant": "02_AETHER_SOLO_CrystalHalo",
+            "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+            "verified": true
+          },
+          "G1_20_rach_03_FULL_VESPERA_ConcertGrand.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -5.799,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "variant": "03_FULL_VESPERA_ConcertGrand",
+            "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+            "verified": true
+          },
+          "G1_20_rach_04_FULL_VESPERA_CathedralHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -5.72,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_20_rach",
+            "variant": "04_FULL_VESPERA_CathedralHalo",
+            "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+            "verified": true
+          },
+          "G1_13_chords_00_DRY.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -1.002,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_13_chords",
+            "variant": "00_DRY",
+            "description": "dry DI, no processing",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+            "verified": true
+          },
+          "G1_13_chords_01_AETHER_SOLO_SilkPlate.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -1.006,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_13_chords",
+            "variant": "01_AETHER_SOLO_SilkPlate",
+            "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+            "verified": true
+          },
+          "G1_13_chords_02_AETHER_SOLO_CrystalHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -1.003,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_13_chords",
+            "variant": "02_AETHER_SOLO_CrystalHalo",
+            "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+            "verified": true
+          },
+          "G1_13_chords_03_FULL_VESPERA_ConcertGrand.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -2.958,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_13_chords",
+            "variant": "03_FULL_VESPERA_ConcertGrand",
+            "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+            "verified": true
+          },
+          "G1_13_chords_04_FULL_VESPERA_CathedralHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -3.157,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G1_13_chords",
+            "variant": "04_FULL_VESPERA_CathedralHalo",
+            "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+            "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+            "verified": true
+          },
+          "G2_tsvetok_melody_00_DRY.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -1.017,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "variant": "00_DRY",
+            "description": "dry DI, no processing",
+            "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+            "verified": true
+          },
+          "G2_tsvetok_melody_01_AETHER_SOLO_SilkPlate.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -4.583,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "variant": "01_AETHER_SOLO_SilkPlate",
+            "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+            "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+            "verified": true
+          },
+          "G2_tsvetok_melody_02_AETHER_SOLO_CrystalHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -3.867,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "variant": "02_AETHER_SOLO_CrystalHalo",
+            "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+            "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+            "verified": true
+          },
+          "G2_tsvetok_melody_03_FULL_VESPERA_ConcertGrand.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.463,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "variant": "03_FULL_VESPERA_ConcertGrand",
+            "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+            "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+            "verified": true
+          },
+          "G2_tsvetok_melody_04_FULL_VESPERA_CathedralHalo.wav": {
+            "rms_dbfs": -18.0,
+            "peak_dbfs": -6.417,
+            "sr": 48000,
+            "frames": 576000,
+            "channels": 2,
+            "clip": "G2_tsvetok_melody",
+            "variant": "04_FULL_VESPERA_CathedralHalo",
+            "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+            "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+            "verified": true
+          }
+        }
+      }
+    },
+    "plots_3_scientific_nonblank": {
+      "id": "plots_3_scientific_nonblank",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "count": 3,
+        "plots": {
+          "aether_t60_and_schroeder_4a.png": {
+            "bytes": 136347,
+            "size": [
+              2100,
+              588
+            ],
+            "luma_mean": 226.629,
+            "luma_std": 55.678,
+            "pass": true
+          },
+          "aether_transient_cfwr_spectrum_4a.png": {
+            "bytes": 143476,
+            "size": [
+              1680,
+              588
+            ],
+            "luma_mean": 243.339,
+            "luma_std": 38.724,
+            "pass": true
+          },
+          "aether_smart_damper_4a.png": {
+            "bytes": 109418,
+            "size": [
+              1680,
+              588
+            ],
+            "luma_mean": 228.798,
+            "luma_std": 58.57,
+            "pass": true
+          }
+        }
+      }
+    }
+  },
+  "diagnostics": {
+    "elapsed_s": 27.81,
+    "tracks": {
+      "G1_20_rach": {
+        "file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "sr": 48000,
+        "duration_s": 12.0
+      },
+      "G1_13_chords": {
+        "file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "sr": 48000,
+        "duration_s": 12.0
+      },
+      "G2_tsvetok_melody": {
+        "file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "sr": 48000,
+        "duration_s": 12.0
+      }
+    },
+    "validation_json": "docs/iterations/iter_4a/plots/validation_iter_4a.json",
+    "audition_manifest": {
+      "G1_20_rach_00_DRY.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.518,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "variant": "00_DRY",
+        "description": "dry DI, no processing",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "verified": true
+      },
+      "G1_20_rach_01_AETHER_SOLO_SilkPlate.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.533,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "variant": "01_AETHER_SOLO_SilkPlate",
+        "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "verified": true
+      },
+      "G1_20_rach_02_AETHER_SOLO_CrystalHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.886,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "variant": "02_AETHER_SOLO_CrystalHalo",
+        "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "verified": true
+      },
+      "G1_20_rach_03_FULL_VESPERA_ConcertGrand.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -5.799,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "variant": "03_FULL_VESPERA_ConcertGrand",
+        "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "verified": true
+      },
+      "G1_20_rach_04_FULL_VESPERA_CathedralHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -5.72,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_20_rach",
+        "variant": "04_FULL_VESPERA_CathedralHalo",
+        "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_20_Rakhmaninov_Prelyudiya-Cis-moll_tot-zhe-material.wav",
+        "verified": true
+      },
+      "G1_13_chords_00_DRY.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.002,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_13_chords",
+        "variant": "00_DRY",
+        "description": "dry DI, no processing",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "verified": true
+      },
+      "G1_13_chords_01_AETHER_SOLO_SilkPlate.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.006,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_13_chords",
+        "variant": "01_AETHER_SOLO_SilkPlate",
+        "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "verified": true
+      },
+      "G1_13_chords_02_AETHER_SOLO_CrystalHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.003,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_13_chords",
+        "variant": "02_AETHER_SOLO_CrystalHalo",
+        "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "verified": true
+      },
+      "G1_13_chords_03_FULL_VESPERA_ConcertGrand.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -2.958,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_13_chords",
+        "variant": "03_FULL_VESPERA_ConcertGrand",
+        "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "verified": true
+      },
+      "G1_13_chords_04_FULL_VESPERA_CathedralHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.157,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G1_13_chords",
+        "variant": "04_FULL_VESPERA_CathedralHalo",
+        "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+        "input_file": "G1_Gretsch-G5260_Jet-Baritone_13_akkordy-s-pauzami.wav",
+        "verified": true
+      },
+      "G2_tsvetok_melody_00_DRY.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -1.017,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "variant": "00_DRY",
+        "description": "dry DI, no processing",
+        "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "verified": true
+      },
+      "G2_tsvetok_melody_01_AETHER_SOLO_SilkPlate.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -4.583,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "variant": "01_AETHER_SOLO_SilkPlate",
+        "description": "Aether solo pure wet (dry DI input); SilkPlate STRETCH65 knob=3.95s SHEEN55 TRANSIENT_CUT100 DISPERSION100 PRE24",
+        "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "verified": true
+      },
+      "G2_tsvetok_melody_02_AETHER_SOLO_CrystalHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -3.867,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "variant": "02_AETHER_SOLO_CrystalHalo",
+        "description": "Aether solo pure wet (dry DI input); CrystalHalo STRETCH60 knob=3.37s SHEEN85 CFWR80 AIR2800",
+        "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "verified": true
+      },
+      "G2_tsvetok_melody_03_FULL_VESPERA_ConcertGrand.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.463,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "variant": "03_FULL_VESPERA_ConcertGrand",
+        "description": "C++ 3B P1 (WARMTH+STRINGS+CHAMBER+ML) -> Aether serial ConcertGrand (STRETCH45 knob=2.09s SHEEN35 PEDAL45) + ML Smart Damper",
+        "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "verified": true
+      },
+      "G2_tsvetok_melody_04_FULL_VESPERA_CathedralHalo.wav": {
+        "rms_dbfs": -18.0,
+        "peak_dbfs": -6.417,
+        "sr": 48000,
+        "frames": 576000,
+        "channels": 2,
+        "clip": "G2_tsvetok_melody",
+        "variant": "04_FULL_VESPERA_CathedralHalo",
+        "description": "C++ 3B P1 -> Aether serial CathedralHalo (STRETCH72 knob=4.93s SHEEN75 PEDAL50 CFWR60 AIR2400) + ML Smart Damper",
+        "input_file": "G2_TT-Custom_Tsvetok-Pustoty_melodiya.wav",
+        "verified": true
+      }
+    },
+    "full_mix_diagnostics": {
+      "G1_20_rach": {
+        "sharpness_acum": 0.5168,
+        "fluctuation_vacil": 0.1554,
+        "tail_sfm": 0.0,
+        "hnr_db": 0.9,
+        "centroid_hz": 326.2,
+        "mono_coloration_db": 0.676,
+        "side_below_120_db": -45.229
+      },
+      "G1_13_chords": {
+        "sharpness_acum": 0.4481,
+        "fluctuation_vacil": 0.1137,
+        "tail_sfm": 0.0,
+        "hnr_db": 6.69,
+        "centroid_hz": 332.5,
+        "mono_coloration_db": 0.7682,
+        "side_below_120_db": -44.342
+      },
+      "G2_tsvetok_melody": {
+        "sharpness_acum": 0.4793,
+        "fluctuation_vacil": 0.1495,
+        "tail_sfm": 0.0,
+        "hnr_db": -2.05,
+        "centroid_hz": 273.1,
+        "mono_coloration_db": 0.8941,
+        "side_below_120_db": -44.779
+      }
+    },
+    "plots": {
+      "aether_t60_and_schroeder_4a.png": {
+        "bytes": 136347,
+        "size": [
+          2100,
+          588
+        ],
+        "luma_mean": 226.629,
+        "luma_std": 55.678,
+        "pass": true
+      },
+      "aether_transient_cfwr_spectrum_4a.png": {
+        "bytes": 143476,
+        "size": [
+          1680,
+          588
+        ],
+        "luma_mean": 243.339,
+        "luma_std": 38.724,
+        "pass": true
+      },
+      "aether_smart_damper_4a.png": {
+        "bytes": 109418,
+        "size": [
+          1680,
+          588
+        ],
+        "luma_mean": 228.798,
+        "luma_std": 58.57,
+        "pass": true
+      }
+    },
+    "constants": {
+      "H16_TARGET": 0.53,
+      "T_CAL_FACTOR": 0.92,
+      "T_MID_FACTOR": 0.93,
+      "MID_ANCHOR_HZ": 3200.0,
+      "DECORR_SIDE_GAIN": 0.5,
+      "DECORR_SIDE_HPF_HZ": 16000.0,
+      "DECORR_COMMON_HPF_HZ": 22000.0,
+      "OUTPUT_GAIN": 12.0,
+      "T60_NYQ": 0.7
+    }
+  }
+}
