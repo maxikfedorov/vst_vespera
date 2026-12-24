@@ -237,6 +237,7 @@ public:
     float lastSlideTopPxForTest() const noexcept { return lastSlideTopPx_; }
     juce::Rectangle<float> collapseHitRectForTest() const noexcept;
     juce::Rectangle<float> chevronBoundsForTest() const noexcept;
+    juce::Rectangle<float> chevronGlowDirtyRectForTest() const noexcept;
     bool isCollapseHoverForTest() const noexcept { return collapseHover_; }
 
     std::function<void(float, const juce::StringArray&, bool)> onSlideState;

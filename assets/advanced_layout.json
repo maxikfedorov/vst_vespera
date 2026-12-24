@@ -1500,33 +1500,33 @@
   "right_panel": {
     "rect": [
       598.0,
-      420.0,
+      432.0,
       336.0,
-      264.0
+      252.0
     ],
     "chroma_astrolabe": {
       "tab": "tab4",
       "title_rect": [
-        646.0,
-        410.0,
-        240.0,
-        18.0
+        598.0,
+        408.0,
+        336.0,
+        16.0
       ],
       "glass_rect": [
-        616.0,
-        434.0,
-        300.0,
-        192.0
+        614.0,
+        442.0,
+        304.0,
+        186.0
       ],
       "compass_center": [
         766.0,
-        530.0
+        535.0
       ],
-      "compass_radius": 80.0,
-      "compass_inner_radius": 63.0,
-      "note_ring_radius": 71.4,
+      "compass_radius": 78.0,
+      "compass_inner_radius": 61.0,
+      "note_ring_radius": 69.5,
       "note_medallion_radius": 8.5,
-      "hub_radius": 28.5,
+      "hub_radius": 28.0,
       "notes": [
         "C",
         "C#",
@@ -1572,20 +1572,20 @@
     "midi_cc_learn_map": {
       "tab": "tab5",
       "title_rect": [
-        650.0,
-        410.0,
-        232.0,
-        18.0
+        598.0,
+        408.0,
+        336.0,
+        16.0
       ],
       "table_rect": [
         610.0,
-        446.0,
+        444.0,
         314.0,
         168.0
       ],
       "header_rect": [
         610.0,
-        446.0,
+        444.0,
         314.0,
         16.0
       ],
@@ -1609,13 +1609,13 @@
       ],
       "clear_selected_rect": [
         610.0,
-        644.0,
+        640.0,
         150.0,
         26.0
       ],
       "clear_all_rect": [
         774.0,
-        644.0,
+        640.0,
         150.0,
         26.0
       ],
@@ -1740,12 +1740,12 @@
       80.0,
       28.0
     ],
-    "current_version": "0.6.3",
+    "current_version": "0.6.4",
     "target_version": "1.0.0",
     "title": "VESPERA",
     "subtitle": "by FEDOROV",
     "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
-    "footer": "v0.6.3  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "footer": "v0.6.4  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
     "close_label": "Close"
   },
   "param_display_names": {

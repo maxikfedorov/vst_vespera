@@ -139,7 +139,7 @@ def main() -> int:
             issues.append(f"scale check {sc}")
         if not snap_data.get("sprite_cache_ready") or int(snap_data.get("sprite_decoded_count", 0)) < 20:
             issues.append("sprite cache not ready")
-        if "VESPERA v0.6.3" not in str(snap_data.get("status_utf8", "")):
+        if "VESPERA v0.6.4" not in str(snap_data.get("status_utf8", "")):
             issues.append(f"status version {snap_data.get('status_utf8')}")
         st = suite.get("self_test", {})
         if not (st.get("ok") is True and int(st.get("factory_count", 0)) == 15):
@@ -589,7 +589,7 @@ def main() -> int:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.3" in cmake
+        version_ok = "project(Vespera VERSION 0.6.4" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -633,7 +633,7 @@ def main() -> int:
     result = {
         "out": str(OUT_JSON.relative_to(ROOT)),
         "iteration": "5b1.5",
-        "version": "0.6.3",
+        "version": "0.6.4",
         "elapsed_sec": round(time.time() - t_start, 2),
         "summary": {"passed": passed, "failed": failed, "total": len(gates),
                     "all_pass": failed == 0},

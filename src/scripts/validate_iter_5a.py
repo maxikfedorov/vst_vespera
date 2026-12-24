@@ -391,7 +391,7 @@ def main() -> int:
             if c["tab_index"] >= 3 and cx >= 560:
                 issues.append(f"tab IV/V control overlaps right panel: {c['id']} x={cx}")
         ab = adv.get("about_overlay", {})
-        if ab.get("current_version") != "0.6.3" or ab.get("target_version") != "1.0.0":
+        if ab.get("current_version") != "0.6.4" or ab.get("target_version") != "1.0.0":
             issues.append("about versions")
         if ab.get("title") != "VESPERA" or ab.get("subtitle") != "by FEDOROV":
             issues.append("about title/subtitle")

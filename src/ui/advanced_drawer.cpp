@@ -123,6 +123,11 @@ constexpr float kChevronCenterX = 480.0f;
 constexpr float kChevronCenterY = 702.0f;
 constexpr float kChevronHalfW = 7.0f;
 constexpr float kChevronHalfH = 3.0f;
+constexpr float kChevronWingHalfLen = 125.0f;
+constexpr float kChevronGlowDirtyX = 320.0f;
+constexpr float kChevronGlowDirtyY = 678.0f;
+constexpr float kChevronGlowDirtyW = 320.0f;
+constexpr float kChevronGlowDirtyH = 42.0f;
 
 std::array<juce::Point<float>, 3> arrowTriangle(float ax, float ay, bool left) noexcept
 {
@@ -166,9 +171,9 @@ void drawRecessedPanel(juce::Graphics& g, const juce::Rectangle<float>& pr)
 void drawPanelTitle(juce::Graphics& g, const juce::Rectangle<float>& pr,
                     const juce::String& title, const juce::Rectangle<float>& titleRect)
 {
-    g.setColour(juce::Colour(0xFF17130F));
-    g.fillRect(juce::Rectangle<float>(titleRect.getX() - 5.0f, pr.getY() - 2.5f,
-                                       titleRect.getWidth() + 10.0f, 5.0f));
+    juce::ignoreUnused(pr);
+    // Titles sit strictly above the intact panel frame on clean drawer background;
+    // no dark patch and no break in the continuous top brass hairline.
     drawTrackedText(g, title, titleRect, VesperaLookAndFeel::boldFont(12.5f),
                     kTitleBrass, 0.10f, 0.78f);
 }
@@ -700,7 +705,10 @@ juce::Rectangle<float> ChromaAstrolabe::cacheCanvasRect() const noexcept
 {
     const auto pr = layout_.advanced.rightPanelRect.toFloat();
     const auto tr = layout_.advanced.astroTitleRect.toFloat();
-    return pr.getUnion(tr.expanded(4.0f));
+    const auto withTitle = pr.getUnion(tr.expanded(4.0f));
+    const juce::Rectangle<float> fullZone(withTitle.getX(), 404.0f,
+                                          withTitle.getWidth(), 686.0f - 404.0f);
+    return withTitle.getUnion(fullZone);
 }
 
 juce::Rectangle<float> ChromaAstrolabe::cacheCanvasRectForTest() const noexcept
@@ -1108,8 +1116,10 @@ bool MidiCcMapPanel::hitTest(int x, int y)
 
 void MidiCcMapPanel::repaintPanel()
 {
-    const auto pr = layout_.advanced.rightPanelRect.toFloat()
-                        .getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
+    const auto prBase = layout_.advanced.rightPanelRect.toFloat()
+                            .getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
+    const auto pr = prBase.getUnion(juce::Rectangle<float>(
+        prBase.getX(), 404.0f, prBase.getWidth(), 686.0f - 404.0f));
     const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
     const auto px = juce::Rectangle<float>(pr.getX() * sx, pr.getY() * sy,
                                            pr.getWidth() * sx, pr.getHeight() * sy)
@@ -1148,7 +1158,9 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
 {
     const auto clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const auto pr = layout_.advanced.rightPanelRect.toFloat();
-    const auto bounds = pr.getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
+    const auto boundsBase = pr.getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
+    const auto bounds = boundsBase.getUnion(juce::Rectangle<float>(
+        boundsBase.getX(), 404.0f, boundsBase.getWidth(), 686.0f - 404.0f));
     if (! bounds.expanded(4.0f).intersects(clipCanvas))
         return;
     const auto& ca = layout_.advanced;
@@ -1170,14 +1182,14 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
         g.drawText(headers[i], juce::Rectangle<float>(x, header.getY(), w, header.getHeight()).toNearestInt(),
                    juce::Justification::centredLeft, false);
     }
-    const float headerLineY = header.getBottom() + 1.0f;
+    const float headerLineY = header.getBottom() + 2.0f;
     g.setColour(layout_.brassDark.withAlpha(0.62f));
     g.drawLine(table.getX(), headerLineY, table.getRight(), headerLineY, 0.9f);
 
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
     const float rowH = ca.midiRowHeight;
-    const float rowsTop = header.getBottom() + 3.0f;
+    const float rowsTop = header.getBottom() + 4.0f;
     const int learnTarget = processor_.midiRouter().learnTarget();
     for (int r = 0; r < nRows; ++r)
     {
@@ -1289,7 +1301,7 @@ void MidiCcMapPanel::mouseDown(const juce::MouseEvent& e)
     }
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
-    const float rowsTop = ca.midiHeaderRect.y + ca.midiHeaderRect.h + 3.0f;
+    const float rowsTop = ca.midiHeaderRect.y + ca.midiHeaderRect.h + 4.0f;
     if (p.y >= rowsTop && p.x >= ca.midiTableRect.x - 2.0f
         && p.x <= ca.midiTableRect.x + ca.midiTableRect.w + 2.0f)
     {
@@ -1830,18 +1842,53 @@ void AdvancedDrawer::drawCollapseButton(juce::Graphics& g)
     const float cy = kChevronCenterY;
     if (collapseHover_)
     {
-        const float rx = 30.0f;
-        const float ry = 14.0f;
-        juce::ColourGradient glow(juce::Colour(0xFFF2C46D).withAlpha(0.30f), cx, cy,
-                                  juce::Colour(0xFFF2C46D).withAlpha(0.0f), cx + rx, cy, true);
-        glow.addColour(0.55, juce::Colour(0xFFF2C46D).withAlpha(0.10f));
-        g.setGradientFill(glow);
-        g.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
+        // 1) Ultra-soft horizontal light trail along the wings (rx=115, ry=8).
+        {
+            const juce::Graphics::ScopedSaveState save(g);
+            g.addTransform(juce::AffineTransform::translation(cx, cy));
+            g.addTransform(juce::AffineTransform::scale(115.0f, 8.0f));
+            juce::ColourGradient trail(juce::Colour(0xFFF6D594).withAlpha(0.24f), 0.0f, 0.0f,
+                                       juce::Colour(0xFFF6D594).withAlpha(0.0f), 1.0f, 0.0f, true);
+            trail.addColour(0.42, juce::Colour(0xFFF6D594).withAlpha(0.11f));
+            trail.addColour(0.75, juce::Colour(0xFFF6D594).withAlpha(0.03f));
+            g.setGradientFill(trail);
+            g.fillEllipse(-1.0f, -1.0f, 2.0f, 2.0f);
+        }
+        // 2) Delicate central vertically-elongated halo under the chevron (rx=26, ry=13).
+        {
+            const juce::Graphics::ScopedSaveState save(g);
+            g.addTransform(juce::AffineTransform::translation(cx, cy));
+            g.addTransform(juce::AffineTransform::scale(26.0f, 13.0f));
+            juce::ColourGradient halo(juce::Colour(0xFFF6D594).withAlpha(0.20f), 0.0f, 0.0f,
+                                      juce::Colour(0xFFF6D594).withAlpha(0.0f), 1.0f, 0.0f, true);
+            halo.addColour(0.35, juce::Colour(0xFFF6D594).withAlpha(0.07f));
+            halo.addColour(0.72, juce::Colour(0xFFF6D594).withAlpha(0.015f));
+            g.setGradientFill(halo);
+            g.fillEllipse(-1.0f, -1.0f, 2.0f, 2.0f);
+        }
     }
 
-    // Two thin horizontal brass hairlines fading away from the chevron.
+    // Horizontal brass hairlines: idle stays restrained antique brass; hover glows
+    // champagne-gold from the centre and fades smoothly to alpha 0 at +/-125 px.
     const float lineY = cy - 0.5f;
-    const float lineH = 1.1f;
+    const float lineH = collapseHover_ ? 1.25f : 1.1f;
+    if (collapseHover_)
+    {
+        const juce::Colour champagne(0xFFF6D594);
+        const float xL0 = cx - kChevronWingHalfLen;
+        const float xL1 = cx - 18.0f;
+        const float xR0 = cx + 18.0f;
+        const float xR1 = cx + kChevronWingHalfLen;
+        juce::ColourGradient left(champagne.withAlpha(0.0f), xL0, 0.0f,
+                                  champagne.withAlpha(0.78f), xL1, 0.0f, false);
+        g.setGradientFill(left);
+        g.fillRect(xL0, lineY, xL1 - xL0, lineH);
+        juce::ColourGradient right(champagne.withAlpha(0.78f), xR0, 0.0f,
+                                   champagne.withAlpha(0.0f), xR1, 0.0f, false);
+        g.setGradientFill(right);
+        g.fillRect(xR0, lineY, xR1 - xR0, lineH);
+    }
+    else
     {
         juce::ColourGradient left(layout_.brass.withAlpha(0.0f), 420.0f, 0.0f,
                                   layout_.brass.withAlpha(0.62f), 462.0f, 0.0f, false);
@@ -1857,9 +1904,22 @@ void AdvancedDrawer::drawCollapseButton(juce::Graphics& g)
     chevron.startNewSubPath(cx - kChevronHalfW, cy - kChevronHalfH);
     chevron.lineTo(cx, cy + kChevronHalfH);
     chevron.lineTo(cx + kChevronHalfW, cy - kChevronHalfH);
-    g.setColour(collapseHover_ ? juce::Colour(0xFFF2C46D) : layout_.brass);
-    g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved,
-                                               juce::PathStrokeType::rounded));
+    if (collapseHover_)
+    {
+        // 3) Optical bloom under a crisp champagne chevron.
+        g.setColour(juce::Colour(0xFFF6CE7E).withAlpha(0.20f));
+        g.strokePath(chevron, juce::PathStrokeType(3.4f, juce::PathStrokeType::curved,
+                                                   juce::PathStrokeType::rounded));
+        g.setColour(juce::Colour(0xFFFAE6BA));
+        g.strokePath(chevron, juce::PathStrokeType(1.65f, juce::PathStrokeType::curved,
+                                                   juce::PathStrokeType::rounded));
+    }
+    else
+    {
+        g.setColour(layout_.brass);
+        g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved,
+                                                   juce::PathStrokeType::rounded));
+    }
 }
 
 juce::Rectangle<float> AdvancedDrawer::collapseHitRectForTest() const noexcept
@@ -1872,6 +1932,12 @@ juce::Rectangle<float> AdvancedDrawer::chevronBoundsForTest() const noexcept
     return { kChevronCenterX - kChevronHalfW - 2.0f,
              kChevronCenterY - kChevronHalfH - 2.0f,
              kChevronHalfW * 2.0f + 4.0f, kChevronHalfH * 2.0f + 4.0f };
+}
+
+juce::Rectangle<float> AdvancedDrawer::chevronGlowDirtyRectForTest() const noexcept
+{
+    return { kChevronGlowDirtyX, kChevronGlowDirtyY,
+             kChevronGlowDirtyW, kChevronGlowDirtyH };
 }
 
 void AdvancedDrawer::paint(juce::Graphics& g)
@@ -1939,7 +2005,7 @@ void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
     if (hover != collapseHover_)
     {
         collapseHover_ = hover;
-        const auto px = canvasToPx(collapseHitRectForTest().expanded(8.0f));
+        const auto px = canvasToPx(chevronGlowDirtyRectForTest());
         if (! px.isEmpty())
             repaint(px);
     }
@@ -1950,7 +2016,7 @@ void AdvancedDrawer::mouseExit(const juce::MouseEvent&)
     if (collapseHover_)
     {
         collapseHover_ = false;
-        const auto px = canvasToPx(collapseHitRectForTest().expanded(8.0f));
+        const auto px = canvasToPx(chevronGlowDirtyRectForTest());
         if (! px.isEmpty())
             repaint(px);
     }

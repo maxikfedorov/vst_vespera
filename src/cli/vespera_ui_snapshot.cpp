@@ -927,28 +927,51 @@ juce::var runPanelGeometrySelfTest(vespera::VesperaAudioProcessorEditor& editor)
     const auto rp = adv.rightPanelRect;
     const auto at = adv.astroTitleRect;
     const auto mt = adv.midiTitleRect;
+    const auto gl = adv.astroGlassRect;
     const auto cache = editor.astrolabeForTest().cacheCanvasRectForTest();
-    const float titleOverhangTop = rp.y - at.y;
-    const float titleOverhangBottom = (at.y + at.h) - rp.y;
     const float titleToCompass = (adv.astroCenter.y - adv.astroCompassRadius) - (at.y + at.h);
+    const float ringTopToGlass = (adv.astroCenter.y - adv.astroCompassRadius) - gl.y;
+    const float ringBottomToGlass = (gl.y + gl.h) - (adv.astroCenter.y + adv.astroCompassRadius);
     const float titleToHeader = adv.midiHeaderRect.y - (mt.y + mt.h);
-    const bool ok = std::abs(rp.y - 420.0f) < 0.01f && std::abs(rp.h - 264.0f) < 0.01f
-                    && std::abs(at.y - 410.0f) < 0.01f && std::abs(at.h - 18.0f) < 0.01f
-                    && std::abs(mt.y - at.y) < 0.01f && std::abs(mt.h - at.h) < 0.01f
-                    && std::abs(cache.getY() - 406.0f) <= 0.01f
-                    && cache.getY() <= at.y - 4.0f && cache.getRight() >= at.x + at.w + 4.0f
-                    && titleOverhangTop > 0.0f && titleOverhangBottom > 0.0f
-                    && titleToCompass >= 14.0f && titleToHeader >= 14.0f;
+    const float headerTopMargin = adv.midiHeaderRect.y - rp.y;
+    const float buttonsBottomMargin = (rp.y + rp.h)
+        - (adv.midiClearSelectedRect.y + adv.midiClearSelectedRect.h);
+    const float titleCenters = at.x + at.w * 0.5f;
+    const bool ok = std::abs(rp.x - 598.0f) < 0.01f && std::abs(rp.y - 432.0f) < 0.01f
+                    && std::abs(rp.w - 336.0f) < 0.01f && std::abs(rp.h - 252.0f) < 0.01f
+                    && std::abs(at.x - 598.0f) < 0.01f && std::abs(at.y - 408.0f) < 0.01f
+                    && std::abs(at.w - 336.0f) < 0.01f && std::abs(at.h - 16.0f) < 0.01f
+                    && std::abs(mt.x - at.x) < 0.01f && std::abs(mt.y - at.y) < 0.01f
+                    && std::abs(mt.w - at.w) < 0.01f && std::abs(mt.h - at.h) < 0.01f
+                    && std::abs(titleCenters - (rp.x + rp.w * 0.5f)) < 0.01f
+                    && cache.getY() <= 404.0f && cache.getBottom() >= 686.0f
+                    && std::abs(gl.x - 614.0f) < 0.01f && std::abs(gl.y - 442.0f) < 0.01f
+                    && std::abs(gl.w - 304.0f) < 0.01f && std::abs(gl.h - 186.0f) < 0.01f
+                    && ringTopToGlass >= 14.0f && ringBottomToGlass >= 14.0f
+                    && titleToCompass >= 10.0f && titleToHeader >= 8.0f
+                    && std::abs(headerTopMargin - 12.0f) < 0.01f
+                    && std::abs(buttonsBottomMargin - 18.0f) < 0.01f;
     res->setProperty("ok", ok);
     res->setProperty("right_panel_rect", juce::Array<juce::var>{ rp.x, rp.y, rp.w, rp.h });
     res->setProperty("astro_title_rect", juce::Array<juce::var>{ at.x, at.y, at.w, at.h });
     res->setProperty("midi_title_rect", juce::Array<juce::var>{ mt.x, mt.y, mt.w, mt.h });
     res->setProperty("astro_cache_rect", juce::Array<juce::var>{
         cache.getX(), cache.getY(), cache.getWidth(), cache.getHeight() });
-    res->setProperty("title_overhang_above_panel_top_px", titleOverhangTop);
-    res->setProperty("title_overhang_below_panel_top_px", titleOverhangBottom);
+    res->setProperty("astro_glass_rect", juce::Array<juce::var>{ gl.x, gl.y, gl.w, gl.h });
     res->setProperty("title_to_compass_ring_gap_px", titleToCompass);
+    res->setProperty("ring_top_to_glass_gap_px", ringTopToGlass);
+    res->setProperty("ring_bottom_to_glass_gap_px", ringBottomToGlass);
     res->setProperty("title_to_midi_header_gap_px", titleToHeader);
+    res->setProperty("midi_header_top_margin_px", headerTopMargin);
+    res->setProperty("midi_buttons_bottom_margin_px", buttonsBottomMargin);
+    res->setProperty("midi_header_rect", juce::Array<juce::var>{
+        adv.midiHeaderRect.x, adv.midiHeaderRect.y, adv.midiHeaderRect.w, adv.midiHeaderRect.h });
+    res->setProperty("midi_clear_selected_rect", juce::Array<juce::var>{
+        adv.midiClearSelectedRect.x, adv.midiClearSelectedRect.y,
+        adv.midiClearSelectedRect.w, adv.midiClearSelectedRect.h });
+    res->setProperty("midi_clear_all_rect", juce::Array<juce::var>{
+        adv.midiClearAllRect.x, adv.midiClearAllRect.y,
+        adv.midiClearAllRect.w, adv.midiClearAllRect.h });
     return juce::var(res);
 }
 
@@ -965,10 +988,15 @@ juce::var runCollapseChevronSelfTest(vespera::VesperaAudioProcessorEditor& edito
     auto& drawer = editor.advancedDrawerForTest();
     const auto hit = drawer.collapseHitRectForTest();
     const auto chev = drawer.chevronBoundsForTest();
+    const auto glow = drawer.chevronGlowDirtyRectForTest();
     const bool rectOk = std::abs(hit.getX() - 380.0f) < 0.01f
                         && std::abs(hit.getY() - 684.0f) < 0.01f
                         && std::abs(hit.getWidth() - 200.0f) < 0.01f
                         && std::abs(hit.getHeight() - 36.0f) < 0.01f;
+    const bool glowRectOk = std::abs(glow.getX() - 320.0f) < 0.01f
+                            && std::abs(glow.getY() - 678.0f) < 0.01f
+                            && std::abs(glow.getWidth() - 320.0f) < 0.01f
+                            && std::abs(glow.getHeight() - 42.0f) < 0.01f;
     const juce::Point<float> center(480.0f, 702.0f);
     const auto now = juce::Time::getCurrentTime();
     drawer.mouseMove(makeMouseEvent(&drawer, center, center, now, false));
@@ -988,11 +1016,13 @@ juce::var runCollapseChevronSelfTest(vespera::VesperaAudioProcessorEditor& edito
     drawer.closeInstantForTest();
     editor.perfFlushAsyncForTest();
 
-    const bool ok = rectOk && hover && tip == "Close Advanced Panel"
+    const bool ok = rectOk && glowRectOk && hover && tip == "Close Advanced Panel"
                     && closedByChevron && closedByEdge;
     res->setProperty("ok", ok);
     res->setProperty("collapse_hit_rect", juce::Array<juce::var>{
         hit.getX(), hit.getY(), hit.getWidth(), hit.getHeight() });
+    res->setProperty("chevron_glow_dirty_rect", juce::Array<juce::var>{
+        glow.getX(), glow.getY(), glow.getWidth(), glow.getHeight() });
     res->setProperty("chevron_bounds", juce::Array<juce::var>{
         chev.getX(), chev.getY(), chev.getWidth(), chev.getHeight() });
     res->setProperty("hover_detected", hover);
@@ -1767,7 +1797,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.3 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.4 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);
@@ -1947,6 +1977,52 @@ int main(int argc, char** argv)
             suite->setProperty("mid_close_0p5_png", juce::String(prefix + "_mid_close_0p5.png"));
             suite->setProperty("mid_close_0p5_progress", drawer.slideProgress());
             drawer.closeInstantForTest();
+            editor->perfFlushAsyncForTest();
+        }
+
+        // Tab IV chevron hover state: feathered diamond glow around the collapse handle.
+        {
+            editor->presetManager().loadPreset(0);
+            processor.setMixLocked(false);
+            editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            editor->openDrawerForTest(3);
+            vespera::HarmonyTelemetry simTel {};
+            for (int i = 0; i < 12; ++i)
+            {
+                simTel.chroma[i] = 0.06f;
+                simTel.g_str[i] = 0.05f;
+            }
+            simTel.chroma[1] = 0.94f; simTel.g_str[1] = 0.90f;
+            simTel.chroma[4] = 0.66f; simTel.g_str[4] = 0.62f;
+            simTel.chroma[8] = 0.72f; simTel.g_str[8] = 0.68f;
+            simTel.chroma[6] = 0.44f; simTel.g_str[6] = 0.40f;
+            simTel.chroma[3] = 0.38f; simTel.g_str[3] = 0.35f;
+            simTel.key_index = 13; // C# minor
+            simTel.entropy = 0.24f;
+            simTel.w_key = 0.82f;
+            simTel.damper_gate = 0.65f;
+            simTel.harmony_mode = 2;
+            simTel.scale_bias = 0;
+            simTel.flags = 3;
+            editor->astrolabeForTest().setTelemetryOverrideForTest(simTel, true);
+            editor->perfFlushAsyncForTest();
+            auto& drawer = editor->advancedDrawerForTest();
+            const juce::Point<float> hoverPos(480.0f, 702.0f);
+            const auto now = juce::Time::getCurrentTime();
+            drawer.mouseMove(makeMouseEvent(&drawer, hoverPos, hoverPos, now, false));
+            juce::Image hoverImg = renderEditor(*editor);
+            writeSuite(hoverImg, prefix + "_tab4_chevron_hover_960x720.png");
+            suite->setProperty("chevron_hover_png",
+                               juce::String(prefix + "_tab4_chevron_hover_960x720.png"));
+            suite->setProperty("chevron_hover_tooltip", drawer.getTooltip());
+            suite->setProperty("chevron_hover_active", drawer.isCollapseHoverForTest());
+            const auto glow = drawer.chevronGlowDirtyRectForTest();
+            suite->setProperty("chevron_glow_dirty_rect",
+                               juce::Array<juce::var>{ glow.getX(), glow.getY(),
+                                                       glow.getWidth(), glow.getHeight() });
+            drawer.mouseExit(makeMouseEvent(&drawer, hoverPos, hoverPos, now, false));
+            drawer.closeInstantForTest();
+            editor->astrolabeForTest().resetTelemetryForTest();
             editor->perfFlushAsyncForTest();
         }
 
