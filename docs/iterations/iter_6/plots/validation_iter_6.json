@@ -1,0 +1,932 @@
+{
+  "tool": "validate_iter_6.py",
+  "iteration": "6",
+  "version": "1.0.0",
+  "out": "docs/iterations/iter_6/plots/validation_iter_6.json",
+  "summary": {
+    "passed": 28,
+    "failed": 0,
+    "total": 28,
+    "all_pass": true
+  },
+  "elapsed_s": 9.79,
+  "gate_results": {
+    "apvts_48_frozen": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_silence_sweep_lt_minus120": "PASS",
+    "dsp_limiter_ceiling_le_minus0p09": "PASS",
+    "dsp_multi_sr_25_25_rtf_lt_0p015_0p030": "PASS",
+    "dsp_hibernation_ge_3x_lock_freeze": "PASS",
+    "dsp_feedback_stress_and_knob_sweep": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "assets_le_6mib": "PASS",
+    "no_low_resampling_zero_layers": "PASS",
+    "vespera_ico_7layer_dib": "PASS",
+    "ui_snapshots_v100_suite": "PASS",
+    "gui_idle_zero_cpu": "PASS",
+    "readme_screenshots_valid": "PASS",
+    "media_brand_assets_optimized": "PASS",
+    "license_gplv3": "PASS",
+    "readme_links_and_content_valid": "PASS",
+    "deploy_doc_complete": "PASS",
+    "windows_v100_binaries_resources": "PASS",
+    "windows_system_deploy_v100": "PASS",
+    "installer_setup_exe_valid": "PASS",
+    "portable_zip_structure_valid": "PASS",
+    "sha256sums_verify_ok": "PASS",
+    "demo_audio_loudness_matched": "PASS"
+  },
+  "gate_details": {
+    "apvts_48_frozen": {
+      "id": "apvts_48_frozen",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "count": 48,
+        "unique": 48,
+        "required_ids_present": true,
+        "ids": [
+          "CORE_WARMTH",
+          "CORE_CHAMBER",
+          "CORE_STRINGS",
+          "CORE_STRETCH",
+          "CORE_SHEEN",
+          "CORE_PEDAL",
+          "CORE_HARMONY",
+          "CORE_VOICING",
+          "CORE_CHAMBER_ON",
+          "CORE_AETHER_ON",
+          "SYS_MIX",
+          "SYS_OUTPUT",
+          "SYS_MIDI_CHANNEL",
+          "ADV_INPUT_TRIM",
+          "ADV_HAMMER_ATTACK",
+          "ADV_TRIODE_BIAS",
+          "ADV_OPTO_SUSTAIN",
+          "ADV_BODY_SIZE",
+          "ADV_BODY_DAMPING",
+          "ADV_FHOLE_AIR",
+          "ADV_FEEDBACK_BLOOM",
+          "ADV_STR_MODE",
+          "ADV_STR_DECAY",
+          "ADV_STR_BRIGHTNESS",
+          "ADV_STR_INHARMONICITY",
+          "ADV_STR_DETUNE",
+          "ADV_STR_CHAMBER_SEND",
+          "ADV_STR_SWELL_MS",
+          "ADV_STR_OCTAVE_SPAN",
+          "ADV_AETH_TRANSIENT_CUT",
+          "ADV_AETH_LOW_DECAY",
+          "ADV_AETH_AIR_FREQ",
+          "ADV_AETH_CFWR_SHIMMER",
+          "ADV_AETH_DISPERSION",
+          "ADV_AETH_PREDELAY_MS",
+          "ADV_AETH_DAMPER_DEPTH",
+          "ADV_AETH_MOD_DEPTH",
+          "ADV_ML_ADAPT_SPEED",
+          "ADV_ML_ADAPT_DEPTH",
+          "ADV_ML_ENTROPY_GUARD",
+          "ADV_ML_CHORD_SENS",
+          "ADV_ML_DAMPER_HOLD_MS",
+          "ADV_ML_SCALE_BIAS",
+          "ADV_SOUNDBOARD_WIDTH",
+          "ADV_SUB_ANCHOR_HZ",
+          "ADV_OPTO_POSITION",
+          "ADV_AETHER_LATCH",
+          "ADV_ROUTING_MODE"
+        ]
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 576000,
+        "channels": 1,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_silence_sweep_lt_minus120": {
+      "id": "dsp_silence_sweep_lt_minus120",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "silence-test",
+        "worst_peak_db": -1000,
+        "max_abs_dc": 0,
+        "dc_offset": 0,
+        "peak_db": -1000,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_limiter_ceiling_le_minus0p09": {
+      "id": "dsp_limiter_ceiling_le_minus0p09",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "limiter-test",
+        "input_peak_dbfs": 12,
+        "output_peak_dbfs": -0.0999998934,
+        "output_peak_db": -0.0999998934,
+        "peak_db": -0.0999998934,
+        "ceiling_dbfs": -0.1,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_rtf_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_rtf_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0130550089,
+        "rtf_96k": 0.024986546,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.002523675,
+        "strings_stage_rtf_48k": 0.0031298205,
+        "ml_brain_rtf_48k": 0.0016132875,
+        "chamber_stage_rtf_48k": 0.002128683,
+        "aether_stage_rtf_48k": 0.0027985375,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "dsp_hibernation_ge_3x_lock_freeze": {
+      "id": "dsp_hibernation_ge_3x_lock_freeze",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "hibernation": {
+          "mode": "hibernation-test",
+          "sleeping": true,
+          "sleep_transitions": 1,
+          "wake_transitions": 1,
+          "waited_blocks_to_sleep": 595,
+          "waited_seconds_to_sleep": 6.34666667,
+          "active_seconds": 0.024755409,
+          "sleep_seconds_per_run": 0.000133957545,
+          "speedup": 184.800408,
+          "woke": true,
+          "zero_sample_wake": true,
+          "denormal_tail_cpu_ratio": 0.971648232,
+          "denormal_tail_ok": true,
+          "locked_sleeping": false,
+          "locked_sleep_transitions": 0,
+          "locked_ok": true,
+          "non_finite": 0,
+          "pass": true
+        },
+        "freeze_latch": {
+          "mode": "aether-stress",
+          "frames": 480000,
+          "stretch_s": 12,
+          "pedal_pct": 40,
+          "pre_limiter_peak_dbfs": -2.3676115,
+          "peak_dbfs": -2.3676115,
+          "rms_dbfs": -17.1533446,
+          "dc_offset_dbfs": -111.347824,
+          "non_finite": 0,
+          "freeze_latch_peak": 0,
+          "freeze_latch_non_finite": 0,
+          "pass": true
+        },
+        "attempts": 6
+      }
+    },
+    "dsp_feedback_stress_and_knob_sweep": {
+      "id": "dsp_feedback_stress_and_knob_sweep",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "feedback_stress": {
+          "mode": "feedback-stress-test",
+          "frames": 480000,
+          "pre_limiter_peak_dbfs": -13.4316397,
+          "post_limiter_peak_dbfs": -0.124381033,
+          "dc_offset_dbfs": -100.567984,
+          "non_finite": 0,
+          "pass": true
+        },
+        "knob_sweep": {
+          "mode": "knob-sweep-bench",
+          "sample_rate": 48000,
+          "block_size": 512,
+          "blocks": 562,
+          "sweep_seconds": 5.99466667,
+          "sweep_rtf_48k": 0.0142565555,
+          "max_block_us": 290.125,
+          "p95_block_us": 189.842,
+          "non_finite": 0,
+          "allocations": 0,
+          "pass": true
+        }
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": [],
+        "files": 10
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "cmake_required": true
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 3380381,
+        "budget_bytes": 6291456,
+        "total_mib": 3.2238,
+        "file_count": 28,
+        "ico_bytes": 372526
+      }
+    },
+    "no_low_resampling_zero_layers": {
+      "id": "no_low_resampling_zero_layers",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "low": 0,
+        "medium": 0,
+        "layers": 0,
+        "high": 9
+      }
+    },
+    "vespera_ico_7layer_dib": {
+      "id": "vespera_ico_7layer_dib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bytes": 372526,
+        "sizes": [
+          16,
+          24,
+          32,
+          48,
+          64,
+          128,
+          256
+        ],
+        "layers": [
+          {
+            "w": 16,
+            "h": 16,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 1128,
+            "offset": 118,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 16,
+            "dib_height": 32,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 24,
+            "h": 24,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 2440,
+            "offset": 1246,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 24,
+            "dib_height": 48,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 32,
+            "h": 32,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 4264,
+            "offset": 3686,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 32,
+            "dib_height": 64,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 48,
+            "h": 48,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 9640,
+            "offset": 7950,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 48,
+            "dib_height": 96,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 64,
+            "h": 64,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 16936,
+            "offset": 17590,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 64,
+            "dib_height": 128,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 128,
+            "h": 128,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 67624,
+            "offset": 34526,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 128,
+            "dib_height": 256,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          },
+          {
+            "w": 256,
+            "h": 256,
+            "colors": 0,
+            "planes": 1,
+            "bpp": 32,
+            "bytes": 270376,
+            "offset": 102150,
+            "in_bounds": true,
+            "dib_header_size": 40,
+            "dib_width": 256,
+            "dib_height": 512,
+            "dib_planes": 1,
+            "dib_bpp": 32,
+            "is_dib": true,
+            "opaque_fraction": 1.0,
+            "alpha_nonzero": true
+          }
+        ]
+      }
+    },
+    "ui_snapshots_v100_suite": {
+      "id": "ui_snapshots_v100_suite",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "status_utf8": "VESPERA v1.0.0 · 48 APVTS · Stereo",
+        "sprite_decoded_count": 20,
+        "tab_stats": {
+          "tab1": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 472729,
+            "mean": 32.375,
+            "std": 25.518
+          },
+          "tab2": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 471416,
+            "mean": 32.235,
+            "std": 25.543
+          },
+          "tab3": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 475569,
+            "mean": 32.793,
+            "std": 25.768
+          },
+          "tab4": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 512499,
+            "mean": 34.081,
+            "std": 27.959
+          },
+          "tab5": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 466537,
+            "mean": 32.719,
+            "std": 25.532
+          }
+        },
+        "self_test_ok": true,
+        "selftests": {
+          "advanced_controls_selftest": true,
+          "choice_geometry_selftest": true,
+          "midi_arrows_selftest": true,
+          "tooltip_selftest": true,
+          "click_outside_selftest": true,
+          "collapse_chevron_selftest": true,
+          "panel_geometry_selftest": true,
+          "slide_close_ghosting_selftest": true,
+          "midi_cc_router_selftest": true
+        }
+      }
+    },
+    "gui_idle_zero_cpu": {
+      "id": "gui_idle_zero_cpu",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "drawer": {
+          "idle_timer_stops": true,
+          "idle_repaint_count": 0,
+          "timer_running": false
+        },
+        "main": {
+          "idle_timer_stops": true,
+          "idle_repaint_count": 0,
+          "timer_running": false
+        }
+      }
+    },
+    "readme_screenshots_valid": {
+      "id": "readme_screenshots_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "screenshots": {
+          "ui_main_console.png": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 829097,
+            "std": 33.215,
+            "md5": "d3b8dc504eb263cceb65d13848f15fd8",
+            "sha256": "8187f61ff74a9be5654edc1c7dc9dd9e2c5a8894bfc4bdd6e1d577c49e54954a"
+          },
+          "ui_advanced_astrolabe.png": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 512499,
+            "std": 27.959,
+            "md5": "dd638234b1bef23202ae9f68cf46019b",
+            "sha256": "9a6ea7e24b056e01bc3aea80ccc3c176400668a1c9d60a00f8fce4e96455e59a"
+          },
+          "ui_advanced_midi.png": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 466537,
+            "std": 25.532,
+            "md5": "7c1c6dda4a2edc71aa50d09cc029be02",
+            "sha256": "fe13d69428a5d92b0e8a3a03157eb06d9011aacd4a202d83a9445948463f5fd7"
+          }
+        }
+      }
+    },
+    "media_brand_assets_optimized": {
+      "id": "media_brand_assets_optimized",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "files": {
+          "vespera_hero.jpg": {
+            "format": "JPEG",
+            "size": [
+              1600,
+              900
+            ],
+            "bytes": 194018,
+            "exif": 0,
+            "icc": false
+          },
+          "vespera_piano_editorial.jpg": {
+            "format": "JPEG",
+            "size": [
+              1600,
+              900
+            ],
+            "bytes": 241523,
+            "exif": 0,
+            "icc": false
+          },
+          "vespera_macro_fholes.jpg": {
+            "format": "JPEG",
+            "size": [
+              1600,
+              900
+            ],
+            "bytes": 265339,
+            "exif": 0,
+            "icc": false
+          },
+          "vespera_harmony_art.jpg": {
+            "format": "JPEG",
+            "size": [
+              1600,
+              900
+            ],
+            "bytes": 209150,
+            "exif": 0,
+            "icc": false
+          },
+          "vespera_avatar_512.png": {
+            "format": "PNG",
+            "size": [
+              512,
+              512
+            ],
+            "bytes": 279251
+          }
+        },
+        "total_bytes": 2997414,
+        "total_mib": 2.8586
+      }
+    },
+    "license_gplv3": {
+      "id": "license_gplv3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "lines": 674,
+        "bytes": 35147,
+        "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      }
+    },
+    "readme_links_and_content_valid": {
+      "id": "readme_links_and_content_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "local_refs": 20,
+        "broken": [],
+        "readme_bytes": 15714
+      }
+    },
+    "deploy_doc_complete": {
+      "id": "deploy_doc_complete",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bytes": 9830,
+        "lines": 187
+      }
+    },
+    "windows_v100_binaries_resources": {
+      "id": "windows_v100_binaries_resources",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "vst3": {
+          "bytes": 10312682,
+          "md5": "2c9059c14f64faf832e9ffd5c96d4fac",
+          "sha256": "d4a9c4db9d18882220d33c10fe32122db82c5710cd4d98173b1f24f7a563793f",
+          "dll_count": 17,
+          "bad_dlls": [],
+          "exports": [
+            "ExitDll",
+            "GetPluginFactory",
+            "InitDll"
+          ],
+          "debug_sections": [],
+          "sections": [
+            ".text",
+            ".data",
+            ".rdata",
+            ".pdata",
+            ".xdata",
+            ".bss",
+            ".edata",
+            ".idata",
+            ".CRT",
+            ".tls",
+            ".rsrc",
+            ".reloc"
+          ],
+          "resources": {
+            "3": 7,
+            "14": 1,
+            "16": 1
+          },
+          "version_strings": {
+            "fed_vespera": true,
+            "version_1_0_0_0": true,
+            "product_name": true,
+            "company": true,
+            "no_stale_0_1_0": true
+          }
+        },
+        "standalone": {
+          "bytes": 11516504,
+          "md5": "9c6cea0ced3a689b7603b528a6ef3caf",
+          "sha256": "2b5d934686ab491053dce0cb12bf9b69943599b2b3b8fe886295f4e095c8af58",
+          "dll_count": 17,
+          "bad_dlls": [],
+          "exports": null,
+          "debug_sections": [],
+          "sections": [
+            ".text",
+            ".data",
+            ".rdata",
+            ".pdata",
+            ".xdata",
+            ".bss",
+            ".idata",
+            ".CRT",
+            ".tls",
+            ".rsrc",
+            ".reloc"
+          ],
+          "resources": {
+            "3": 7,
+            "14": 1,
+            "16": 1
+          },
+          "version_strings": {
+            "fed_vespera": true,
+            "version_1_0_0_0": true,
+            "product_name": true,
+            "company": true,
+            "no_stale_0_1_0": true
+          }
+        },
+        "windows_modal_loops_hits": 0
+      }
+    },
+    "windows_system_deploy_v100": {
+      "id": "windows_system_deploy_v100",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "source_md5": "2c9059c14f64faf832e9ffd5c96d4fac",
+        "dest_md5": "2c9059c14f64faf832e9ffd5c96d4fac",
+        "md5_match": true,
+        "dest_bytes": 10312682,
+        "source_bytes": 10312682,
+        "dest_strings_v1": true,
+        "per_user_duplicate_present": false
+      }
+    },
+    "installer_setup_exe_valid": {
+      "id": "installer_setup_exe_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bytes": 11232859,
+        "sha256": "7886c4c1b0d054ecd98f1633f8cc60090441b2b2fb6132ad55a495920394e571",
+        "pe_ok": true,
+        "nsis_marker": true,
+        "resources": {
+          "2": 1,
+          "3": 7,
+          "5": 6,
+          "14": 1,
+          "16": 1,
+          "24": 1
+        },
+        "version_strings": {
+          "installer": true,
+          "version_1_0_0_0": true,
+          "company": true
+        },
+        "nsis_script_bytes": 6290
+      }
+    },
+    "portable_zip_structure_valid": {
+      "id": "portable_zip_structure_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bytes": 12316372,
+        "sha256": "5637756fec51c675255bcc0b4dc9226ffe3b5b753166177aa59471609bf75e60",
+        "entries": [
+          "LICENSE",
+          "README_PORTABLE.txt",
+          "Vespera.exe",
+          "Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
+        ],
+        "testzip": null,
+        "vst3_matches_build": true,
+        "exe_matches_build": true,
+        "license_matches_root": true,
+        "readme_has_gplv3": true
+      }
+    },
+    "sha256sums_verify_ok": {
+      "id": "sha256sums_verify_ok",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "returncode": 0,
+        "stdout": [
+          "dist/VESPERA_v1.0.0_Win64_Setup.exe: OK",
+          "dist/VESPERA_v1.0.0_Win64_Portable.zip: OK",
+          "dist/Vespera.vst3: OK",
+          "dist/Vespera.exe: OK"
+        ],
+        "entries": {
+          "dist/VESPERA_v1.0.0_Win64_Setup.exe": "7886c4c1b0d054ecd98f1633f8cc60090441b2b2fb6132ad55a495920394e571",
+          "dist/VESPERA_v1.0.0_Win64_Portable.zip": "5637756fec51c675255bcc0b4dc9226ffe3b5b753166177aa59471609bf75e60",
+          "dist/Vespera.vst3": "d4a9c4db9d18882220d33c10fe32122db82c5710cd4d98173b1f24f7a563793f",
+          "dist/Vespera.exe": "2b5d934686ab491053dce0cb12bf9b69943599b2b3b8fe886295f4e095c8af58"
+        }
+      }
+    },
+    "demo_audio_loudness_matched": {
+      "id": "demo_audio_loudness_matched",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "source": "user/gtr_audio/my_di/G2_TT-Custom_Rakhmaninov_Prelyudiya-Cis-moll_pervye-4-takta-agitato_korotkaya-fraza-4-trioli.wav",
+        "target_lufs": -20.0,
+        "max_lufs_spread_db": 0.0,
+        "files": [
+          {
+            "file": "01_dry.wav",
+            "label": "Dry DI",
+            "sr": 48000,
+            "channels": 2,
+            "subtype": "PCM_24",
+            "frames": 441560,
+            "duration_s": 9.199,
+            "lufs": -20.0,
+            "peak_dbfs": -5.126,
+            "bytes": 2649404
+          },
+          {
+            "file": "02_rachmaninoff_concert_grand.wav",
+            "label": "Rachmaninoff Concert Grand",
+            "sr": 48000,
+            "channels": 2,
+            "subtype": "PCM_24",
+            "frames": 441560,
+            "duration_s": 9.199,
+            "lufs": -20.0,
+            "peak_dbfs": -10.444,
+            "bytes": 2649404
+          },
+          {
+            "file": "03_solo_cello_cantilena.wav",
+            "label": "Solo Cello Cantilena",
+            "sr": 48000,
+            "channels": 2,
+            "subtype": "PCM_24",
+            "frames": 441560,
+            "duration_s": 9.199,
+            "lufs": -20.0,
+            "peak_dbfs": -10.524,
+            "bytes": 2649404
+          },
+          {
+            "file": "04_cathedral_principal.wav",
+            "label": "Cathedral Principal 8'+4'",
+            "sr": 48000,
+            "channels": 2,
+            "subtype": "PCM_24",
+            "frames": 441560,
+            "duration_s": 9.199,
+            "lufs": -20.0,
+            "peak_dbfs": -10.121,
+            "bytes": 2649404
+          },
+          {
+            "file": "05_crystal_halo.wav",
+            "label": "Crystal Halo (No Shimmer)",
+            "sr": 48000,
+            "channels": 2,
+            "subtype": "PCM_24",
+            "frames": 441560,
+            "duration_s": 9.199,
+            "lufs": -20.0,
+            "peak_dbfs": -9.879,
+            "bytes": 2649404
+          }
+        ]
+      }
+    }
+  }
+}

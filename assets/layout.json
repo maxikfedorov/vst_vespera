@@ -4034,7 +4034,7 @@
       125,
       33
     ],
-    "current_version": "0.6.4",
+    "current_version": "1.0.0",
     "target_version": "1.0.0",
     "title": "VESPERA",
     "subtitle": "by FEDOROV",
@@ -4043,7 +4043,7 @@
       "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
       "48 Parameters · 15 Factory Presets · True Stereo"
     ],
-    "footer": "v0.6.4  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "footer": "v1.0.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
     "lines": [
       "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
       "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",

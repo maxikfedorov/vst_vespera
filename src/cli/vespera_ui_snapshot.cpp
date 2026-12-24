@@ -1797,7 +1797,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.4 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v1.0.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);

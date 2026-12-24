@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VESPERA Iteration 5B2.8 validator (numeric-only, no vision).
 
-Validates the final 2-point live polish of the Advanced drawer (v0.6.4):
+Validates the final 2-point live polish of the Advanced drawer (v1.0.0):
 1) CHROMA ASTROLABE / MIDI CC LEARN MAP titles lifted strictly above intact
    continuous right-panel frames (no dark patch, no broken top line),
 2) filigree diamond-feathered hover glow of the bottom chevron collapse handle,
@@ -209,7 +209,7 @@ def main() -> int:
         snap_data = json.loads(p.stdout.strip().splitlines()[-1])
         suite = snap_data.get("suite", {})
         issues = []
-        if "VESPERA v0.6.4" not in str(snap_data.get("status_utf8", "")):
+        if "VESPERA v1.0.0" not in str(snap_data.get("status_utf8", "")):
             issues.append(f"status {snap_data.get('status_utf8')}")
         if not snap_data.get("sprite_cache_ready") or int(snap_data.get("sprite_decoded_count", 0)) < 20:
             issues.append("sprite cache not ready")
@@ -253,8 +253,8 @@ def main() -> int:
             if not hp.exists() or Image.open(hp).size != (1440, 1080):
                 issues.append(f"hidpi tab{t} invalid")
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        if "project(Vespera VERSION 0.6.4" not in cmake:
-            issues.append("CMake version != 0.6.4")
+        if "project(Vespera VERSION 1.0.0" not in cmake:
+            issues.append("CMake version != 1.0.0")
         for key in ("choice_geometry_selftest", "midi_arrows_selftest",
                     "tooltip_selftest", "click_outside_selftest",
                     "collapse_chevron_selftest", "panel_geometry_selftest",
@@ -1053,7 +1053,7 @@ def main() -> int:
         gate("midi_cc_router_rt_safe_and_persist", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 13. AboutOverlay clean v0.6.4
+    # 13. AboutOverlay clean v1.0.0
     # ------------------------------------------------------------------
     try:
         ab = adv.get("about_overlay", {})
@@ -1063,7 +1063,7 @@ def main() -> int:
             "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
             "specs": ["4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                       "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo"],
-            "footer": "v0.6.4  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v1.0.0  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "close_label": "Close"}
         for k, v in expected.items():
             if ab.get(k) != v:
@@ -1345,13 +1345,13 @@ def main() -> int:
         gate("dsp_knob_sweep_no_spike", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 26. Windows x64 v0.6.4 VST3 build + system deploy
+    # 26. Windows x64 v1.0.0 VST3 build + system deploy
     # ------------------------------------------------------------------
     try:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.4" in cmake
+        version_ok = "project(Vespera VERSION 1.0.0" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -1392,7 +1392,7 @@ def main() -> int:
     passed = sum(1 for g in gates.values() if g["pass"])
     failed = len(gates) - passed
     result = {
-        "out": str(OUT_JSON.relative_to(ROOT)), "iteration": "5b2.8", "version": "0.6.4",
+        "out": str(OUT_JSON.relative_to(ROOT)), "iteration": "5b2.8", "version": "1.0.0",
         "elapsed_sec": round(time.time() - t_start, 2),
         "summary": {"passed": passed, "failed": failed, "total": len(gates),
                     "all_pass": failed == 0},

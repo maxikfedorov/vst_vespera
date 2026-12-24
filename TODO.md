@@ -1,13 +1,16 @@
 # TODO — Дорожная карта VESPERA
 
-Открытые задачи после завершения Итерации 5B2.8 (финальный полиш: заголовки `CHROMA ASTROLABE` /
-`MIDI CC LEARN MAP` вынесены строго над цельными рамками правых панелей без чёрной заплатки;
-филигранное ромбовидное рассеянное свечение шеврона `── ∨ ──` при hover; `v0.6.4`, 29/29 гейтов 5B2.8).
-Следующий и последний этап — `6`: медиа-витрина, `README.md`, `LICENSE` GPLv3, `.ico`,
-NSIS `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt` и релиз `v1.0.0`.
+## Релиз `v1.0.0` — выполнен
 
-## Итерация 6 — Медиа-витрина и релиз v1.0.0
+Все задачи Итераций `0..6` закрыты: DSP-тракт `WARMTH + CHAMBER + STRINGS + ML Harmony Brain + AETHER`,
+UI главной консоли и шторки `ADVANCED`, медиа-витрина, `README.md`, `DEPLOY.md`, `LICENSE` GNU GPLv3,
+7-слойная иконка `assets/vespera.ico`, Windows x64 `VST3`/`Standalone`, NSIS `Setup.exe`,
+`Portable.zip`, `SHA256SUMS.txt` и сквозной QA `validate_iter_6.py` (**28 PASS / 0 FAIL**).
 
-- [ ] Медиа-витрина (демо-аудио, коллажи, README-скриншоты без vision-нарушений), полный `README.md`, `LICENSE` GNU GPLv3, 7-слойный DIB `.ico`.
-- [ ] NSIS `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, `dist/` (gitignored), финальные прогоны всех 11 DSP-инвариантов и UI-аудитов на релизных бинарниках.
-- [ ] Релизный CHANGELOG `1.0.0`, финальный `SPEC.md`, коммит и (только по прямой команде Заказчика) `git tag` / `gh release create`.
+- [x] Медиа-витрина (`docs/media/`), `README.md`, `DEPLOY.md`, `LICENSE` GNU GPLv3, `assets/vespera.ico`.
+- [x] Windows x64 `v1.0.0` сборка, системный деплой, NSIS `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, `dist/demo_audio/`.
+- [x] Финальный `validate_iter_6.py`, релизный `CHANGELOG.md`, As-Is `docs/SPEC.md`, локальный коммит на `main`.
+
+## Открытые задачи
+
+- [ ] Ручная публикация тега `v1.0.0` и GitHub Release (`git tag` / `gh release create`) — только по прямой команде Заказчика.

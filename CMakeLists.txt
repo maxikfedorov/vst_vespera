@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Vespera VERSION 0.6.4 LANGUAGES C CXX)
+project(Vespera VERSION 1.0.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -146,6 +146,19 @@ target_compile_definitions(Vespera PUBLIC
 target_compile_options(Vespera PRIVATE ${VESPERA_ARCH_FLAGS})
 
 if(CMAKE_CROSSCOMPILING)
+    # Windows resource: replace JUCE's stale generated VERSIONINFO with
+    # installer/vespera.rc (7-layer DIB icon + VERSIONINFO 1.0.0.0 FEDOROV VESPERA).
+    foreach(_vespera_target Vespera_VST3 Vespera_Standalone)
+        if(TARGET ${_vespera_target})
+            get_target_property(_vespera_libs ${_vespera_target} LINK_LIBRARIES)
+            if(_vespera_libs)
+                list(REMOVE_ITEM _vespera_libs Vespera_rc_lib)
+                set_target_properties(${_vespera_target} PROPERTIES LINK_LIBRARIES "${_vespera_libs}")
+            endif()
+            target_sources(${_vespera_target} PRIVATE installer/vespera.rc)
+            target_include_directories(${_vespera_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/installer")
+        endif()
+    endforeach()
     set(VESPERA_STRIP x86_64-w64-mingw32-strip)
     foreach(target Vespera_VST3 Vespera_Standalone)
         if(TARGET ${target})
