@@ -4,6 +4,8 @@
 
 #include <BinaryData.h>
 
+#include <cmath>
+
 namespace vespera
 {
 namespace
@@ -126,22 +128,64 @@ SpriteMipCache::SpriteMipCache()
              && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid();
 }
 
-void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int viewH)
+void SpriteMipCache::setViewportCacheDisabledForTest(bool disabled)
+{
+    disableViewportCache_ = disabled;
+    if (disabled)
+    {
+        consolePlateScaled_ = {};
+        for (auto& comp : pedalComposites_)
+            comp = {};
+        pedalScaledRect_ = {};
+        knobPedalMip_ = {};
+        knobBrassMip_ = {};
+        cachedDpiScale_ = 0.0f;
+        cachedViewW_ = 0;
+        cachedViewH_ = 0;
+    }
+}
+
+void SpriteMipCache::ensureViewport(const UiLayout& layout, int viewW, int viewH,
+                                    float dpiScale)
+{
+    if (disableViewportCache_)
+        return;
+    dpiScale = juce::jlimit(1.0f, 3.0f, dpiScale);
+    if (! consolePlateScaled_.isValid() || cachedViewW_ != viewW || cachedViewH_ != viewH
+        || std::abs(cachedDpiScale_ - dpiScale) > 0.005f)
+        prepareViewport(layout, viewW, viewH, dpiScale);
+}
+
+void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int viewH,
+                                     float dpiScale)
 {
     if (viewW <= 0 || viewH <= 0 || layout.canvasW <= 0.0f || layout.canvasH <= 0.0f)
         return;
+    dpiScale = juce::jlimit(1.0f, 3.0f, dpiScale);
+    cachedDpiScale_ = dpiScale;
+    cachedViewW_ = viewW;
+    cachedViewH_ = viewH;
+    const int physW = juce::jmax(1, juce::roundToInt(static_cast<float>(viewW) * dpiScale));
+    const int physH = juce::jmax(1, juce::roundToInt(static_cast<float>(viewH) * dpiScale));
+
     const float sx = static_cast<float>(viewW) / layout.canvasW;
     const float sy = static_cast<float>(viewH) / layout.canvasH;
-    consolePlateScaled_ = scaleImageHighQuality(consolePlate_, viewW, viewH);
+    consolePlateScaled_ = scaleImageHighQuality(consolePlate_, physW, physH);
 
+    // Logical destination rect (dirty-rect bookkeeping stays in logical pixels).
     const float destX = layout.pedalRect.x * sx;
     const float destY = layout.pedalRect.y * sy;
     const float destW = layout.pedalRect.w * sx;
     const float destH = layout.pedalRect.h * sy;
-    const int cx0 = static_cast<int>(std::floor(destX));
-    const int cy0 = static_cast<int>(std::floor(destY));
-    const int cx1 = static_cast<int>(std::ceil(destX + destW));
-    const int cy1 = static_cast<int>(std::ceil(destY + destH));
+    // Physical composite rect with the fractional offset baked into the grid.
+    const float px = destX * dpiScale;
+    const float py = destY * dpiScale;
+    const float pwF = destW * dpiScale;
+    const float phF = destH * dpiScale;
+    const int cx0 = static_cast<int>(std::floor(px));
+    const int cy0 = static_cast<int>(std::floor(py));
+    const int cx1 = static_cast<int>(std::ceil(px + pwF));
+    const int cy1 = static_cast<int>(std::ceil(py + phF));
     const int pw = juce::jmax(1, cx1 - cx0);
     const int ph = juce::jmax(1, cy1 - cy0);
     pedalScaledRect_ = { cx0, cy0, pw, ph };
@@ -159,7 +203,6 @@ void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int view
         juce::Image comp(juce::Image::RGB, pw, ph, false);
         {
             juce::Graphics g(comp);
-            g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
             g.setColour(juce::Colours::white);
             g.setOpacity(1.0f);
             // Console background crop under the pedal (opaque base).
@@ -167,10 +210,10 @@ void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int view
             const float energy = static_cast<float>(i) / 4.0f;
             if (energy > 0.01f)
             {
-                const float cx = destX + destW * 0.5f - static_cast<float>(cx0);
-                const float cy = destY + destH * 0.5f - static_cast<float>(cy0);
-                const float rx = destW * 0.46f;
-                const float ry = destH * 0.44f;
+                const float cx = px + pwF * 0.5f - static_cast<float>(cx0);
+                const float cy = py + phF * 0.5f - static_cast<float>(cy0);
+                const float rx = pwF * 0.46f;
+                const float ry = phF * 0.44f;
                 juce::ColourGradient glow(layout.honey.withAlpha(0.10f * energy),
                                           cx, cy, layout.honey.withAlpha(0.0f),
                                           cx + rx, cy, true);
@@ -178,13 +221,13 @@ void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int view
                 g.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
             }
             // Plate is drawn directly at its exact fractional physical rect so
-            // the pixel grid matches the 5B1 software renderer (no half-pixel shift).
+            // the pixel grid matches the direct HiDPI renderer (no half-pixel shift).
             g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
             g.setColour(juce::Colours::white);
             g.setOpacity(1.0f);
-            const juce::Rectangle<float> localDest(destX - static_cast<float>(cx0),
-                                                   destY - static_cast<float>(cy0),
-                                                   destW, destH);
+            const juce::Rectangle<float> localDest(px - static_cast<float>(cx0),
+                                                   py - static_cast<float>(cy0),
+                                                   pwF, phF);
             g.drawImage(pedalPlates_[static_cast<std::size_t>(i)], localDest,
                         juce::RectanglePlacement::stretchToFit, false);
         }
@@ -192,11 +235,19 @@ void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int view
     }
 
     const float maxKnobD = layout.mainKnobs[0].diameter;
-    const int pedalMip = juce::jlimit(64, 256, juce::roundToInt(maxKnobD * sx * 2.0f));
-    const int brassMip = juce::jlimit(64, 256,
-        juce::roundToInt(layout.jackKnobDiameter * sx * 2.0f));
-    knobPedalMip_ = scaleImageHighQuality(knobPedal_, pedalMip, pedalMip);
-    knobBrassMip_ = scaleImageHighQuality(knobBrass_, brassMip, brassMip);
+    const float physicalDpiScale = dpiScale;
+    const int pedalTarget = juce::roundToInt(maxKnobD * sx * physicalDpiScale * 2.0f);
+    const int brassTarget = juce::roundToInt(layout.jackKnobDiameter * sx * physicalDpiScale * 2.0f);
+    // If the 2x physical mip already reaches the native 256x256 source, use the
+    // original directly with no extra resample step.
+    knobPedalMip_ = pedalTarget >= 256
+                        ? juce::Image()
+                        : scaleImageHighQuality(knobPedal_, juce::jlimit(64, 255, pedalTarget),
+                                                juce::jlimit(64, 255, pedalTarget));
+    knobBrassMip_ = brassTarget >= 256
+                        ? juce::Image()
+                        : scaleImageHighQuality(knobBrass_, juce::jlimit(64, 255, brassTarget),
+                                                juce::jlimit(64, 255, brassTarget));
 }
 
 const juce::Image& SpriteMipCache::icon(const juce::String& id) const noexcept
@@ -256,7 +307,7 @@ void drawSpriteRotatedFast(juce::Graphics& g, const juce::Image& image,
     const juce::Graphics::ScopedSaveState save(g);
     g.setColour(juce::Colours::white);
     g.setOpacity(1.0f);
-    g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     const auto centre = dest.getCentre();
     g.addTransform(juce::AffineTransform::rotation(angleRadians, centre.x, centre.y));
     g.drawImage(image, dest, juce::RectanglePlacement::stretchToFit, false);

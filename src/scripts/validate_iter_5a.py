@@ -158,13 +158,14 @@ def main() -> int:
     try:
         ped = layout["pedal"]
         plates = ped["plates"]
+        plate_size = ped.get("plate_size", [1210, 1210])
         plate_checks = []
         ok_plates = len(plates) == 5
         for st in plates:
             p = ROOT / st["asset"]
             im = Image.open(p)
             fmt = im.format
-            ok = (fmt == "JPEG" and list(im.size) == [1210, 1210] and im.mode == "RGB")
+            ok = (fmt == "JPEG" and list(im.size) == list(plate_size) and im.mode == "RGB")
             ok_plates = ok_plates and ok
             plate_checks.append({"stage": st["stage"], "format": fmt, "size": list(im.size),
                                  "mode": im.mode, "bytes": p.stat().st_size, "ok": ok})
@@ -172,15 +173,15 @@ def main() -> int:
         aim = Image.open(alpha_path)
         aa = np.asarray(aim, dtype=np.uint8)
         noise_after = int(((aa > 0) & (aa < 8)).sum())
-        ok_alpha = (aim.format == "PNG" and list(aim.size) == [1210, 1210]
+        ok_alpha = (aim.format == "PNG" and list(aim.size) == list(plate_size)
                     and aim.mode == "L" and noise_after == 0)
-        # Independent LED lens check on the produced 1210x1210 plates.
-        sx = 1210.0 / 2048.0
+        # Independent LED lens check on the produced plates.
+        sx = float(plate_size[0]) / 2048.0
         led_indep = {}
         for name, (cx, cy, d) in {"CHAMBER": (703.0, 1289.0, 66.0),
                                   "AETHER": (1344.5, 1289.0, 67.0)}.items():
             pcx, pcy, pr = cx * sx, cy * sx, (d / 2.0 - 4.0) * sx
-            yy, xx = np.ogrid[0:1210, 0:1210]
+            yy, xx = np.ogrid[0:plate_size[1], 0:plate_size[0]]
             mask = (xx - pcx) ** 2 + (yy - pcy) ** 2 <= pr ** 2
             means = []
             for st in plates:
@@ -375,7 +376,7 @@ def main() -> int:
         if len(adv.get("paintings", [])) != 5:
             issues.append("5 paintings")
         ab = adv.get("about_overlay", {})
-        if ab.get("current_version") != "0.5.1" or ab.get("target_version") != "1.0.0":
+        if ab.get("current_version") != "0.5.2" or ab.get("target_version") != "1.0.0":
             issues.append("about versions")
         wcag = adv.get("palette_contrast", [])
         if not wcag or not all(p["wcag_aa_normal"] for p in wcag):

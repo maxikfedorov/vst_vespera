@@ -1,0 +1,395 @@
+{
+  "out": "docs/iterations/iter_5b1_6/plots/validation_iter_5b1_6.json",
+  "iteration": "5b1.6",
+  "version": "0.5.2",
+  "elapsed_sec": 19.3,
+  "summary": {
+    "passed": 16,
+    "failed": 0,
+    "total": 16,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_5b1_6_suite": "PASS",
+    "gui_idle_timer_stops_audit": "PASS",
+    "hidpi_parity_125_and_150": "PASS",
+    "hidpi_zoom_sheet_built": "PASS",
+    "hidpi_perf_150_smooth": "PASS",
+    "no_low_resampling_in_ui_audit": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": "PASS",
+    "dsp_knob_sweep_no_spike": "PASS",
+    "windows_vst3_v052_build_deploy": "PASS"
+  },
+  "gate_details": {
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 3007264,
+        "budget_bytes": 6291456,
+        "total_mib": 2.868,
+        "file_count": 27,
+        "console_plate_size": [
+          2304,
+          1728
+        ],
+        "pedal_plate_size": [
+          1536,
+          1536
+        ],
+        "hidpi_native_assets_ok": true,
+        "windows_150_ui_x_150_dpi_physical": [
+          2160,
+          1620
+        ]
+      }
+    },
+    "ui_snapshots_5b1_6_suite": {
+      "id": "ui_snapshots_5b1_6_suite",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "status_utf8": "VESPERA v0.5.2 · 48 APVTS · Stereo",
+        "sprite_decoded_count": 20,
+        "scale_check": {
+          "w85": 816,
+          "h85": 612,
+          "w150": 1440,
+          "h150": 1080,
+          "resizable": false,
+          "back_to_100_w": 960,
+          "back_to_100_h": 720
+        },
+        "self_test_ok": true,
+        "idle_timer_stops": true,
+        "idle_repaint_count": 0,
+        "timer_running_after_audit": false
+      }
+    },
+    "gui_idle_timer_stops_audit": {
+      "id": "gui_idle_timer_stops_audit",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "idle_timer_stops": true,
+        "idle_repaint_count": 0,
+        "timer_running_after_audit": false
+      }
+    },
+    "hidpi_parity_125_and_150": {
+      "id": "hidpi_parity_125_and_150",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "metrics": {
+          "125_idle": {
+            "size": [
+              1200,
+              900
+            ],
+            "mean_abs_diff": 0.0527,
+            "max_abs_diff": 64.0,
+            "pct_pixels_gt8": 0.12,
+            "psnr_db": 50.69,
+            "ssim": 0.999191
+          },
+          "125_active": {
+            "size": [
+              1200,
+              900
+            ],
+            "mean_abs_diff": 0.0529,
+            "max_abs_diff": 64.0,
+            "pct_pixels_gt8": 0.12,
+            "psnr_db": 50.59,
+            "ssim": 0.999157
+          },
+          "150_idle": {
+            "size": [
+              1440,
+              1080
+            ],
+            "mean_abs_diff": 0.0413,
+            "max_abs_diff": 56.0,
+            "pct_pixels_gt8": 0.083,
+            "psnr_db": 53.38,
+            "ssim": 0.999421
+          },
+          "150_active": {
+            "size": [
+              1440,
+              1080
+            ],
+            "mean_abs_diff": 0.0412,
+            "max_abs_diff": 56.0,
+            "pct_pixels_gt8": 0.085,
+            "psnr_db": 53.4,
+            "ssim": 0.999413
+          }
+        },
+        "dirty_seam": {
+          "125": {
+            "dirty_area_ratio": 0.009927662037037037,
+            "mean_abs_diff": 0.0,
+            "max_abs_diff": 0.0,
+            "psnr_db": 99.0,
+            "mismatch_pixels_gt2": 0,
+            "max_abs_diff_zero_ok": true
+          },
+          "150": {
+            "dirty_area_ratio": 0.009927662037037037,
+            "mean_abs_diff": 0.0,
+            "max_abs_diff": 0.0,
+            "psnr_db": 99.0,
+            "mismatch_pixels_gt2": 0,
+            "max_abs_diff_zero_ok": true
+          }
+        },
+        "reference": "direct uncached highResamplingQuality from original BinaryData"
+      }
+    },
+    "hidpi_zoom_sheet_built": {
+      "id": "hidpi_zoom_sheet_built",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "path": "docs/iterations/iter_5b1_6/plots/hidpi_125_150_check_5b1_6.png",
+        "size": [
+          1920,
+          2560
+        ],
+        "bytes": 1835967,
+        "std": 23.319,
+        "crops": {
+          "125": {
+            "dpi": 1.25,
+            "top_crop_std": 27.87,
+            "top_crop_mean": 53.19
+          },
+          "150": {
+            "dpi": 1.5,
+            "top_crop_std": 27.935,
+            "top_crop_mean": 53.239
+          }
+        }
+      }
+    },
+    "hidpi_perf_150_smooth": {
+      "id": "hidpi_perf_150_smooth",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "dpi_scale": 1.5,
+        "logical_window": [
+          960,
+          720
+        ],
+        "physical_window": [
+          1440,
+          1080
+        ],
+        "knob_drag_WARMTH": {
+          "mean_ms": 0.2192942,
+          "p95_ms": 0.2398,
+          "dirty_area_ratio": 0.009927662037037035
+        },
+        "knob_drag_MIX": {
+          "mean_ms": 0.1864561833333333,
+          "p95_ms": 0.211292,
+          "dirty_area_ratio": 0.008433159722222234
+        },
+        "meter_tick_ms": {
+          "mean_ms": 0.9106624666666668,
+          "p95_ms": 0.984408,
+          "dirty_area_ratio": 0.03069726562499998
+        },
+        "glow_crossfade_tick_ms": {
+          "mean_ms": 0.6020498666666666,
+          "p95_ms": 0.79915,
+          "dirty_area_ratio": 0.7747395833333337
+        },
+        "full_frame_idle_ms": {
+          "mean_ms": 5.690591766666667,
+          "p95_ms": 5.918366
+        },
+        "full_frame_active_ms": {
+          "mean_ms": 6.094840283333332,
+          "p95_ms": 6.345625
+        },
+        "thresholds": {
+          "drag_ms": 2.0,
+          "meter_ms": 2.5,
+          "glow_ms": 4.5,
+          "drag_dirty_ratio": 0.08
+        }
+      }
+    },
+    "no_low_resampling_in_ui_audit": {
+      "id": "no_low_resampling_in_ui_audit",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "lowResamplingQuality_ui": 0,
+        "lowResamplingQuality_cache": 0,
+        "mediumResamplingQuality_ui": 0,
+        "beginTransparencyLayer_ui": 0,
+        "beginTransparencyLayer_cache": 0,
+        "physical_dpi_probe": "g.getInternalContext().getPhysicalPixelScaleFactor()",
+        "high_quality_rotated_knobs": "drawSpriteRotatedFast -> highResamplingQuality",
+        "cache_rebuild": "ensureViewport(layout, viewW, viewH, dpiScale) on change > 0.005"
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 288000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_cpu_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0130551011,
+        "rtf_96k": 0.0243839295,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.002515608,
+        "strings_stage_rtf_48k": 0.003239775,
+        "ml_brain_rtf_48k": 0.0016302915,
+        "chamber_stage_rtf_48k": 0.0021275835,
+        "aether_stage_rtf_48k": 0.002813021,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "dsp_knob_sweep_no_spike": {
+      "id": "dsp_knob_sweep_no_spike",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "knob-sweep-bench",
+        "sample_rate": 48000,
+        "block_size": 512,
+        "blocks": 562,
+        "sweep_seconds": 5.99466667,
+        "sweep_rtf_48k": 0.0138679105,
+        "max_block_us": 303.6,
+        "p95_block_us": 179.758,
+        "non_finite": 0,
+        "allocations": 0,
+        "pass": true
+      }
+    },
+    "windows_vst3_v052_build_deploy": {
+      "id": "windows_vst3_v052_build_deploy",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "version_0p5_2": true,
+        "vst3_bytes": 9817578,
+        "vst3_md5": "d7b5ee6216a1effb465f42fa5e906ae0",
+        "standalone_bytes": 11021400,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": [],
+        "splash_off": true,
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "dest_md5": "d7b5ee6216a1effb465f42fa5e906ae0",
+        "md5_match": true,
+        "per_user_duplicate_exists": false
+      }
+    }
+  }
+}

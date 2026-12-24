@@ -45,13 +45,18 @@ bool writePng(juce::Image& image, const std::string& path)
     return true;
 }
 
-juce::Image renderEditor(vespera::VesperaAudioProcessorEditor& editor)
+juce::Image renderEditor(vespera::VesperaAudioProcessorEditor& editor,
+                         float dpiScale = 1.0f)
 {
     const int W = editor.getWidth();
     const int H = editor.getHeight();
-    juce::Image image(juce::Image::RGB, W, H, true);
+    const int PW = juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale));
+    const int PH = juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale));
+    juce::Image image(juce::Image::RGB, PW, PH, true);
     {
         juce::Graphics g(image);
+        if (dpiScale != 1.0f)
+            g.addTransform(juce::AffineTransform::scale(dpiScale));
         editor.paintEntireComponent(g, true);
     }
     return image;
@@ -125,6 +130,56 @@ double meanAbsDiff(const juce::Image& a, const juce::Image& b)
             sum += std::abs(ca.getBlue() - cb.getBlue()) / 255.0;
         }
     return sum / n;
+}
+
+struct RawCompareMetrics
+{
+    double mean_abs_diff = 999.0;
+    double max_abs_diff = 255.0;
+    double psnr_db = 0.0;
+    int mismatch_gt2 = 0;
+};
+
+RawCompareMetrics rawCompare(const juce::Image& a, const juce::Image& b)
+{
+    RawCompareMetrics m;
+    if (a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight())
+        return m;
+    double sum = 0.0;
+    double sumSq = 0.0;
+    double worst = 0.0;
+    int bad = 0;
+    const double n = static_cast<double>(a.getWidth()) * static_cast<double>(a.getHeight()) * 3.0;
+    for (int y = 0; y < a.getHeight(); ++y)
+    {
+        for (int x = 0; x < a.getWidth(); ++x)
+        {
+            const auto ca = a.getPixelAt(x, y);
+            const auto cb = b.getPixelAt(x, y);
+            const int dr = std::abs(static_cast<int>(ca.getRed()) - static_cast<int>(cb.getRed()));
+            const int dg = std::abs(static_cast<int>(ca.getGreen()) - static_cast<int>(cb.getGreen()));
+            const int db = std::abs(static_cast<int>(ca.getBlue()) - static_cast<int>(cb.getBlue()));
+            sum += dr + dg + db;
+            sumSq += static_cast<double>(dr * dr + dg * dg + db * db);
+            worst = std::max(worst, static_cast<double>(std::max({ dr, dg, db })));
+            if (std::max({ dr, dg, db }) > 2)
+                ++bad;
+        }
+    }
+    m.mean_abs_diff = sum / n;
+    m.max_abs_diff = worst;
+    const double mse = sumSq / n;
+    m.psnr_db = mse <= 1e-12 ? 99.0 : 10.0 * std::log10((255.0 * 255.0) / mse);
+    m.mismatch_gt2 = bad;
+    return m;
+}
+
+void addCompareMetrics(juce::DynamicObject& obj, const RawCompareMetrics& m)
+{
+    obj.setProperty("mean_abs_diff", m.mean_abs_diff);
+    obj.setProperty("max_abs_diff", m.max_abs_diff);
+    obj.setProperty("psnr_db", m.psnr_db);
+    obj.setProperty("mismatch_pixels_gt2", m.mismatch_gt2);
 }
 
 void addImageStats(juce::DynamicObject& obj, const ImageStats& s)
@@ -305,7 +360,7 @@ double dirtyRatio(const vespera::UiDirtyAudit& audit, int W, int H)
 }
 
 void paintClipped(juce::Image& img, vespera::VesperaAudioProcessorEditor& editor,
-                  const vespera::UiDirtyAudit& audit, int W, int H)
+                  const vespera::UiDirtyAudit& audit, int W, int H, float dpiScale = 1.0f)
 {
     juce::RectangleList<int> clip;
     const juce::Rectangle<int> full(0, 0, W, H);
@@ -318,6 +373,8 @@ void paintClipped(juce::Image& img, vespera::VesperaAudioProcessorEditor& editor
     if (clip.isEmpty())
         clip.addWithoutMerging(full);
     juce::Graphics g(img);
+    if (dpiScale != 1.0f)
+        g.addTransform(juce::AffineTransform::scale(dpiScale));
     g.reduceClipRegion(clip);
     editor.paintEntireComponent(g, true);
 }
@@ -332,7 +389,7 @@ juce::MouseEvent makeMouseEvent(juce::Component* comp, juce::Point<float> pos,
 
 juce::var benchKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
                         vespera::VesperaAudioProcessor& processor,
-                        int W, int H, bool mix)
+                        int W, int H, bool mix, float dpiScale = 1.0f)
 {
     const auto& L = editor.uiLayout();
     const float sx = static_cast<float>(W) / L.canvasW;
@@ -349,7 +406,9 @@ juce::var benchKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
     const auto downTime = juce::Time::getCurrentTime();
     comp->mouseDown(makeMouseEvent(comp, downPos, downPos, downTime, false));
 
-    juce::Image img(juce::Image::RGB, W, H, true);
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
     std::vector<double> times;
     times.reserve(60);
     double ratioSum = 0.0;
@@ -363,7 +422,7 @@ juce::var benchKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
         const auto& audit = mix ? editor.bottomBarForTest().lastDirtyAuditForTest()
                                 : editor.pedalControlsForTest().lastDirtyAuditForTest();
         ratioSum += dirtyRatio(audit, W, H);
-        paintClipped(img, editor, audit, W, H);
+        paintClipped(img, editor, audit, W, H, dpiScale);
         const auto t1 = std::chrono::steady_clock::now();
         times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
     }
@@ -377,12 +436,15 @@ juce::var benchKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
     return juce::var(obj);
 }
 
-juce::var benchMeterTick(vespera::VesperaAudioProcessorEditor& editor, int W, int H)
+juce::var benchMeterTick(vespera::VesperaAudioProcessorEditor& editor, int W, int H,
+                         float dpiScale = 1.0f)
 {
     editor.setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
     auto& inM = editor.meterInForTest();
     auto& outM = editor.meterOutForTest();
-    juce::Image img(juce::Image::RGB, W, H, true);
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
     std::vector<double> times;
     times.reserve(60);
     double ratioSum = 0.0;
@@ -407,7 +469,7 @@ juce::var benchMeterTick(vespera::VesperaAudioProcessorEditor& editor, int W, in
             for (int i = 0; i < outM.lastDirtyAuditForTest().count; ++i)
                 audit.add(outM.lastDirtyAuditForTest().rects[static_cast<size_t>(i)]);
         ratioSum += dirtyRatio(audit, W, H);
-        paintClipped(img, editor, audit, W, H);
+        paintClipped(img, editor, audit, W, H, dpiScale);
         const auto t1 = std::chrono::steady_clock::now();
         times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
     }
@@ -419,11 +481,14 @@ juce::var benchMeterTick(vespera::VesperaAudioProcessorEditor& editor, int W, in
     return juce::var(obj);
 }
 
-juce::var benchGlowCrossfade(vespera::VesperaAudioProcessorEditor& editor, int W, int H)
+juce::var benchGlowCrossfade(vespera::VesperaAudioProcessorEditor& editor, int W, int H,
+                             float dpiScale = 1.0f)
 {
     editor.setSnapshotPreview(true, 0.0f, -12.0f, -9.0f, -6.0f, -3.0f);
     auto& pf = editor.pedalFaceplateForTest();
-    juce::Image img(juce::Image::RGB, W, H, true);
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
     std::vector<double> times;
     times.reserve(60);
     double ratioSum = 0.0;
@@ -447,6 +512,8 @@ juce::var benchGlowCrossfade(vespera::VesperaAudioProcessorEditor& editor, int W
             }
             if (clip.isEmpty()) clip.addWithoutMerging(full);
             juce::Graphics g(img);
+            if (dpiScale != 1.0f)
+                g.addTransform(juce::AffineTransform::scale(dpiScale));
             g.reduceClipRegion(clip);
             pf.paintEntireComponent(g, true);
         }
@@ -529,6 +596,192 @@ juce::var runPerfBench(vespera::VesperaAudioProcessorEditor& editor,
         scales->setProperty(juce::String(scalePct), juce::var(so));
     }
     editor.applyUiScale(100);
+
+    // Real Windows HiDPI profile: logical 960x720 window, physical 1.5x pixel buffer.
+    {
+        const float dpi = 1.5f;
+        const int W = editor.getWidth();
+        const int H = editor.getHeight();
+        juce::Image img(juce::Image::RGB,
+                        juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpi)),
+                        juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpi)), true);
+        auto benchFrame = [&](bool active) -> juce::var
+        {
+            if (active)
+            {
+                editor.presetManager().loadPresetByName("Rachmaninoff Concert Grand");
+                processor.setMixLocked(true);
+                editor.setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+            }
+            else
+            {
+                editor.presetManager().loadPreset(0);
+                processor.setMixLocked(false);
+                editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            }
+            for (int warm = 0; warm < 3; ++warm)
+            {
+                juce::Graphics g(img);
+                g.addTransform(juce::AffineTransform::scale(dpi));
+                editor.paintEntireComponent(g, true);
+            }
+            std::vector<double> times;
+            times.reserve(60);
+            for (int i = 0; i < 60; ++i)
+            {
+                const auto t0 = std::chrono::steady_clock::now();
+                juce::Graphics g(img);
+                g.addTransform(juce::AffineTransform::scale(dpi));
+                editor.paintEntireComponent(g, true);
+                const auto t1 = std::chrono::steady_clock::now();
+                times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+            }
+            const auto st = computeStats(times);
+            auto* o = new juce::DynamicObject();
+            o->setProperty("mean_ms", st.mean);
+            o->setProperty("p95_ms", st.p95);
+            return juce::var(o);
+        };
+        auto* hi = new juce::DynamicObject();
+        hi->setProperty("dpi_scale", dpi);
+        hi->setProperty("logical_window", juce::Array<juce::var>{ W, H });
+        hi->setProperty("physical_window", juce::Array<juce::var>{
+            juce::roundToInt(static_cast<float>(W) * dpi),
+            juce::roundToInt(static_cast<float>(H) * dpi) });
+        hi->setProperty("full_frame_idle_ms", benchFrame(false));
+        hi->setProperty("full_frame_active_ms", benchFrame(true));
+        editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        auto* drag = new juce::DynamicObject();
+        drag->setProperty("WARMTH", benchKnobDrag(editor, processor, W, H, false, dpi));
+        editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        drag->setProperty("MIX", benchKnobDrag(editor, processor, W, H, true, dpi));
+        hi->setProperty("knob_drag_step_ms", juce::var(drag));
+        hi->setProperty("meter_tick_ms", benchMeterTick(editor, W, H, dpi));
+        hi->setProperty("glow_crossfade_tick_ms", benchGlowCrossfade(editor, W, H, dpi));
+        root->setProperty("hidpi_150", juce::var(hi));
+    }
+
+    editor.applyUiScale(100);
+    root->setProperty("scales", juce::var(scales));
+    return juce::var(root);
+}
+
+juce::var runDirtySeamAudit(vespera::VesperaAudioProcessorEditor& editor,
+                            vespera::VesperaAudioProcessor& processor, float dpiScale)
+{
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    if (auto* p = processor.parameters().getParameter("CORE_WARMTH"))
+        p->setValueNotifyingHost(0.20f);
+    editor.perfFlushAsyncForTest();
+    const int W = editor.getWidth();
+    const int H = editor.getHeight();
+    const int PW = juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale));
+    const int PH = juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale));
+    juce::Image fullA = renderEditor(editor, dpiScale);
+
+    const auto& L = editor.uiLayout();
+    const float sx = static_cast<float>(W) / L.canvasW;
+    const float sy = static_cast<float>(H) / L.canvasH;
+    auto& comp = editor.pedalControlsForTest();
+    const auto centre = L.mainKnobs[0].center;
+    const juce::Point<float> downPos(centre.x * sx, centre.y * sy);
+    const auto downTime = juce::Time::getCurrentTime();
+    comp.mouseDown(makeMouseEvent(&comp, downPos, downPos, downTime, false));
+    const juce::Point<float> dragPos(downPos.x, downPos.y - 3.0f * sy);
+    comp.mouseDrag(makeMouseEvent(&comp, dragPos, downPos, downTime, true));
+    editor.perfFlushAsyncForTest();
+    const auto& audit = comp.lastDirtyAuditForTest();
+    const double ratio = dirtyRatio(audit, W, H);
+
+    juce::Image partial(juce::Image::RGB, PW, PH, true);
+    {
+        juce::Graphics g(partial);
+        g.setColour(juce::Colours::black);
+        g.fillAll();
+        g.drawImageAt(fullA, 0, 0);
+    }
+    paintClipped(partial, editor, audit, W, H, dpiScale);
+    juce::Image fullB = renderEditor(editor, dpiScale);
+    comp.mouseUp(makeMouseEvent(&comp, dragPos, downPos, downTime, true));
+
+    const auto m = rawCompare(partial, fullB);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("dirty_area_ratio", ratio);
+    addCompareMetrics(*obj, m);
+    obj->setProperty("max_abs_diff_zero_ok", m.max_abs_diff <= 0.0);
+    return juce::var(obj);
+}
+
+juce::var runHidpiParityTest(vespera::VesperaAudioProcessorEditor& editor,
+                             vespera::VesperaAudioProcessor& processor,
+                             const std::string& outDir)
+{
+    auto* root = new juce::DynamicObject();
+    root->setProperty("mode", "hidpi-parity-test");
+    auto* scales = new juce::DynamicObject();
+    const float dpis[2] = { 1.25f, 1.5f };
+    const char* tags[2] = { "125", "150" };
+    for (int di = 0; di < 2; ++di)
+    {
+        const float dpi = dpis[di];
+        const int W = 960;
+        const int H = 720;
+        auto* so = new juce::DynamicObject();
+        so->setProperty("dpi_scale", dpi);
+        so->setProperty("logical_window", juce::Array<juce::var>{ W, H });
+        so->setProperty("physical_window", juce::Array<juce::var>{
+            juce::roundToInt(static_cast<float>(W) * dpi),
+            juce::roundToInt(static_cast<float>(H) * dpi) });
+
+        auto renderPair = [&](bool active, const juce::String& stateName) -> juce::var
+        {
+            editor.applyUiScale(100);
+            if (active)
+            {
+                editor.presetManager().loadPresetByName("Rachmaninoff Concert Grand");
+                processor.setMixLocked(true);
+                editor.setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+            }
+            else
+            {
+                editor.presetManager().loadPreset(0);
+                processor.setMixLocked(false);
+                editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            }
+            // Cached production render (physical-pixel viewport cache).
+            editor.spriteCacheForTest().setViewportCacheDisabledForTest(false);
+            juce::Image cached = renderEditor(editor, dpi);
+            // Direct uncached high-resampling reference from original BinaryData.
+            editor.spriteCacheForTest().setViewportCacheDisabledForTest(true);
+            juce::Image reference = renderEditor(editor, dpi);
+            editor.spriteCacheForTest().setViewportCacheDisabledForTest(false);
+
+            if (! outDir.empty())
+            {
+                const std::string base = outDir + "/hidpi_" + tags[di] + "_"
+                                         + stateName.toStdString();
+                writePng(cached, base + "_cached.png");
+                writePng(reference, base + "_reference.png");
+            }
+            auto* o = new juce::DynamicObject();
+            addCompareMetrics(*o, rawCompare(cached, reference));
+            o->setProperty("cached_size", juce::Array<juce::var>{ cached.getWidth(), cached.getHeight() });
+            return juce::var(o);
+        };
+        auto* states = new juce::DynamicObject();
+        states->setProperty("idle", renderPair(false, "idle"));
+        states->setProperty("active", renderPair(true, "active"));
+        editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        so->setProperty("states", juce::var(states));
+        so->setProperty("dirty_seam", runDirtySeamAudit(editor, processor, dpi));
+        so->setProperty("cached_dpi_scale", editor.spriteCache().cachedDpiScale());
+        scales->setProperty(juce::String(tags[di]), juce::var(so));
+    }
+    editor.applyUiScale(100);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
     root->setProperty("scales", juce::var(scales));
     return juce::var(root);
 }
@@ -542,6 +795,8 @@ int main(int argc, char** argv)
     std::string suiteDir;
     std::string prefix = "ui_5b1";
     bool perfBench = false;
+    bool hidpiParityTest = false;
+    std::string hidpiDir;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -555,10 +810,15 @@ int main(int argc, char** argv)
             prefix = argv[++i];
         else if (a == "--perf-bench")
             perfBench = true;
+        else if (a == "--hidpi-parity-test")
+            hidpiParityTest = true;
+        else if (a == "--hidpi-dir" && i + 1 < argc)
+            hidpiDir = argv[++i];
         else if (a == "--help" || a == "-h")
         {
             std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
-                         "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench]" << std::endl;
+                         "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench] "
+                         "[--hidpi-parity-test] [--hidpi-dir dir]" << std::endl;
             return 0;
         }
     }
@@ -573,6 +833,20 @@ int main(int argc, char** argv)
     {
         std::cerr << "editor creation failed" << std::endl;
         return 2;
+    }
+
+    if (hidpiParityTest)
+    {
+        const juce::var resultVar = runHidpiParityTest(*editor, processor, hidpiDir);
+        const juce::String result = juce::JSON::toString(resultVar, true);
+        std::cout << result.replace("\n", " ").toStdString() << std::endl;
+        if (! jsonPath.empty())
+        {
+            juce::File jf(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(jsonPath)));
+            jf.getParentDirectory().createDirectory();
+            jf.replaceWithText(result);
+        }
+        return 0;
     }
 
     if (perfBench)
@@ -609,7 +883,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.1 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.2 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);

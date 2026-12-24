@@ -67,18 +67,18 @@ struct UiDirtyAudit
 class ConsoleBackground final : public juce::Component
 {
 public:
-    ConsoleBackground(const SpriteMipCache& cache, const UiLayout& layout);
+    ConsoleBackground(SpriteMipCache& cache, const UiLayout& layout);
     void paint(juce::Graphics& g) override;
 
 private:
-    const SpriteMipCache& cache_;
+    SpriteMipCache& cache_;
     const UiLayout& layout_;
 };
 
 class PedalFaceplate final : public juce::Component
 {
 public:
-    PedalFaceplate(const SpriteMipCache& cache, const UiLayout& layout);
+    PedalFaceplate(SpriteMipCache& cache, const UiLayout& layout);
     void paint(juce::Graphics& g) override;
 
     void setStagePosition(float stagePos) noexcept { stagePos_ = stagePos; }
@@ -88,7 +88,7 @@ public:
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
 
 private:
-    const SpriteMipCache& cache_;
+    SpriteMipCache& cache_;
     const UiLayout& layout_;
     UiDirtyAudit lastDirty_;
     juce::Image frameCache_;

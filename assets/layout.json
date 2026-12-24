@@ -43,11 +43,11 @@
   "background": {
     "asset": "assets/console_plate.jpg",
     "size": [
-      1440,
-      1080
+      2304,
+      1728
     ],
     "hall_blend": 0.0,
-    "bytes": 108819,
+    "bytes": 243880,
     "real_format": "JPEG",
     "clean_source": "user/pedal/console_plate_clean.jpeg",
     "hall_source": "user/pedal/background_v1.jpeg",
@@ -77,8 +77,8 @@
       480.59
     ],
     "plate_size": [
-      1210,
-      1210
+      1536,
+      1536
     ],
     "plates": [
       {
@@ -87,10 +87,10 @@
         "source": "user/pedal/vespera_frame_v1.png",
         "asset": "assets/pedal_plate_1_v1.jpg",
         "size": [
-          1210,
-          1210
+          1536,
+          1536
         ],
-        "bytes": 277395
+        "bytes": 412315
       },
       {
         "index": 2,
@@ -98,10 +98,10 @@
         "source": "user/pedal/vespera_frame_glow.png",
         "asset": "assets/pedal_plate_2_glow.jpg",
         "size": [
-          1210,
-          1210
+          1536,
+          1536
         ],
-        "bytes": 265727
+        "bytes": 394260
       },
       {
         "index": 3,
@@ -109,10 +109,10 @@
         "source": "user/pedal/vespera_frame_glow_v2.png",
         "asset": "assets/pedal_plate_3_glow_v2.jpg",
         "size": [
-          1210,
-          1210
+          1536,
+          1536
         ],
-        "bytes": 268099
+        "bytes": 397334
       },
       {
         "index": 4,
@@ -120,10 +120,10 @@
         "source": "user/pedal/vespera_frame_glow_v3.png",
         "asset": "assets/pedal_plate_4_glow_v3.jpg",
         "size": [
-          1210,
-          1210
+          1536,
+          1536
         ],
-        "bytes": 268602
+        "bytes": 398678
       },
       {
         "index": 5,
@@ -131,21 +131,21 @@
         "source": "user/pedal/vespera_frame_glow_v4.png",
         "asset": "assets/pedal_plate_5_glow_v4.jpg",
         "size": [
-          1210,
-          1210
+          1536,
+          1536
         ],
-        "bytes": 269501
+        "bytes": 400563
       }
     ],
     "alpha_mask": {
       "asset": "assets/pedal_alpha_mask.png",
       "size": [
-        1210,
-        1210
+        1536,
+        1536
       ],
       "noise_px_before": 43447,
       "noise_px_after": 0,
-      "bytes": 10025
+      "bytes": 14642
     },
     "led_unification": {
       "source": "vespera_frame_v1.png",
@@ -153,23 +153,23 @@
       "checks": {
         "CHAMBER": {
           "stage_means": [
-            60.84,
-            60.86,
-            60.82,
-            60.84,
-            60.87
+            60.51,
+            60.56,
+            60.58,
+            60.56,
+            60.58
           ],
-          "max_abs_diff_across_stages": 0.12
+          "max_abs_diff_across_stages": 0.198
         },
         "AETHER": {
           "stage_means": [
-            123.97,
-            124.01,
-            123.97,
-            124.01,
-            123.99
+            123.89,
+            123.92,
+            123.87,
+            123.95,
+            123.89
           ],
-          "max_abs_diff_across_stages": 0.085
+          "max_abs_diff_across_stages": 0.136
         }
       }
     },
@@ -4034,12 +4034,12 @@
       125,
       33
     ],
-    "current_version": "0.5.1",
+    "current_version": "0.5.2",
     "target_version": "1.0.0",
     "title": "VESPERA by FEDOROV",
     "subtitle": "Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
     "lines": [
-      "Iteration 5B1.5 - C++20 / JUCE 7.0.12 / SSE2",
+      "Iteration 5B1.6 - C++20 / JUCE 7.0.12 / SSE2",
       "48 APVTS parameters - 4 DSP modules - 15 factory presets",
       "GNU GPLv3"
     ]

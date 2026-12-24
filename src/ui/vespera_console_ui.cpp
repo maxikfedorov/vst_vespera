@@ -27,6 +27,24 @@ void beginScaled(juce::Graphics& g, const juce::Component& c, const UiLayout& L)
     g.addTransform(juce::AffineTransform::scale(scaleX(c, L), scaleY(c, L)));
 }
 
+float graphicsDpiScale(juce::Graphics& g)
+{
+    return juce::jlimit(1.0f, 3.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+}
+
+void blitPhysicalImage(juce::Graphics& g, const juce::Image& image, int physX, int physY,
+                       float dpiScale)
+{
+    if (! image.isValid())
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    g.addTransform(juce::AffineTransform::scale(1.0f / juce::jmax(1.0e-6f, dpiScale)));
+    g.setColour(juce::Colours::white);
+    g.setOpacity(1.0f);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    g.drawImageAt(image, physX, physY);
+}
+
 juce::Rectangle<float> clipCanvasFromGraphics(juce::Graphics& g, const juce::Component& c,
                                                const UiLayout& L)
 {
@@ -102,7 +120,7 @@ void drawFormattedValue(juce::Graphics& g, const ParamSpec& spec, float value,
 // ---------------------------------------------------------------------------
 // ConsoleBackground
 // ---------------------------------------------------------------------------
-ConsoleBackground::ConsoleBackground(const SpriteMipCache& cache, const UiLayout& layout)
+ConsoleBackground::ConsoleBackground(SpriteMipCache& cache, const UiLayout& layout)
     : cache_(cache), layout_(layout)
 {
     setInterceptsMouseClicks(false, false);
@@ -111,14 +129,12 @@ ConsoleBackground::ConsoleBackground(const SpriteMipCache& cache, const UiLayout
 
 void ConsoleBackground::paint(juce::Graphics& g)
 {
+    const float dpiScale = graphicsDpiScale(g);
+    cache_.ensureViewport(layout_, getWidth(), getHeight(), dpiScale);
     g.fillAll(layout_.obsidian);
     if (cache_.hasViewportCache() && cache_.consolePlateScaled().isValid())
     {
-        const juce::Graphics::ScopedSaveState save(g);
-        g.setColour(juce::Colours::white);
-        g.setOpacity(1.0f);
-        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
-        g.drawImageAt(cache_.consolePlateScaled(), 0, 0);
+        blitPhysicalImage(g, cache_.consolePlateScaled(), 0, 0, dpiScale);
         return;
     }
     const juce::Graphics::ScopedSaveState save(g);
@@ -130,7 +146,7 @@ void ConsoleBackground::paint(juce::Graphics& g)
 // ---------------------------------------------------------------------------
 // PedalFaceplate
 // ---------------------------------------------------------------------------
-PedalFaceplate::PedalFaceplate(const SpriteMipCache& cache, const UiLayout& layout)
+PedalFaceplate::PedalFaceplate(SpriteMipCache& cache, const UiLayout& layout)
     : cache_(cache), layout_(layout)
 {
     setInterceptsMouseClicks(false, false);
@@ -145,6 +161,8 @@ void PedalFaceplate::repaintTracked(juce::Rectangle<int> area)
 
 void PedalFaceplate::paint(juce::Graphics& g)
 {
+    const float dpiScale = graphicsDpiScale(g);
+    cache_.ensureViewport(layout_, getWidth(), getHeight(), dpiScale);
     const float pos = reactive_ ? juce::jlimit(0.0f, 4.0f, stagePos_) : 0.0f;
     const float energy = pos / 4.0f;
     const int lo = juce::jlimit(0, 4, static_cast<int>(std::floor(pos)));
@@ -163,18 +181,18 @@ void PedalFaceplate::paint(juce::Graphics& g)
             cachePos_ = -1.0f;
         }
         g.setColour(juce::Colours::white);
-        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+        g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
         g.setOpacity(1.0f);
         if (frac <= 0.001f || hi == lo)
         {
-            g.drawImageAt(compLo, dest.getX(), dest.getY());
+            blitPhysicalImage(g, compLo, dest.getX(), dest.getY(), dpiScale);
             cachePos_ = pos;
             return;
         }
         const auto& compHi = cache_.pedalComposite(hi);
         if (! compHi.isValid())
         {
-            g.drawImageAt(compLo, dest.getX(), dest.getY());
+            blitPhysicalImage(g, compLo, dest.getX(), dest.getY(), dpiScale);
             return;
         }
         if (std::abs(cachePos_ - pos) > 0.0005f)
@@ -214,7 +232,7 @@ void PedalFaceplate::paint(juce::Graphics& g)
             }
             cachePos_ = pos;
         }
-        g.drawImageAt(frameCache_, dest.getX(), dest.getY());
+        blitPhysicalImage(g, frameCache_, dest.getX(), dest.getY(), dpiScale);
         return;
     }
 

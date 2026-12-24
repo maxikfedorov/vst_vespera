@@ -18,8 +18,15 @@ class SpriteMipCache
 public:
     SpriteMipCache();
 
-    /** Rebuilds exact 1:1 physical-size plates and knob mips for the viewport. */
-    void prepareViewport(const UiLayout& layout, int viewW, int viewH);
+    /** Rebuilds exact 1:1 physical-pixel plates and knob mips for the viewport. */
+    void prepareViewport(const UiLayout& layout, int viewW, int viewH, float dpiScale);
+    /** Rebuilds the viewport cache lazily when size or physical DPI scale changed. */
+    void ensureViewport(const UiLayout& layout, int viewW, int viewH, float dpiScale);
+
+    float cachedDpiScale() const noexcept { return cachedDpiScale_; }
+    int cachedViewportWidth() const noexcept { return cachedViewW_; }
+    int cachedViewportHeight() const noexcept { return cachedViewH_; }
+    void setViewportCacheDisabledForTest(bool disabled);
 
     const juce::Image& consolePlate() const noexcept { return consolePlate_; }
     const juce::Image& pedalPlate(int stage) const noexcept
@@ -79,6 +86,10 @@ private:
     juce::Image iconLockOpen_;
     int decodedCount_ = 0;
     bool ready_ = false;
+    float cachedDpiScale_ = 0.0f;
+    int cachedViewW_ = 0;
+    int cachedViewH_ = 0;
+    bool disableViewportCache_ = false;
 };
 
 /** Draws an image with the VESPERA sprite hygiene contract:

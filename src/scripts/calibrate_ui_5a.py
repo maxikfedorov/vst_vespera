@@ -40,7 +40,8 @@ PLOTS = ROOT / "docs" / "iterations" / "iter_5a" / "plots"
 CLI = ROOT / "build_linux" / "vespera_cli"
 
 W, H = 960, 720
-PLATE_SIZE = 1210          # 1.5x of the ~806.4 px pedal square for 150% scale
+PLATE_SIZE = 1536          # native-sharp pedal plates for HiDPI (150% UI x 1.5 DPI)
+CONSOLE_W, CONSOLE_H = 2304, 1728  # native console plate resolution (1.5x of 1536x1152)
 ASSET_BUDGET = 6 * 1024 * 1024
 
 # Source-space constants (vespera_frame_v1.png, 2048x2048, from iter_0 audit).
@@ -836,15 +837,15 @@ def generate_pedal_assets(v1: np.ndarray, g4: np.ndarray) -> dict[str, Any]:
 def generate_console_plate(hall_blend: float = 0.0) -> dict[str, Any]:
     clean_path = PEDAL / "console_plate_clean.jpeg"
     bg_path = PEDAL / "background_v1.jpeg"
-    clean_img = Image.open(clean_path).convert("RGB").resize((1440, 1080), Image.LANCZOS)
+    clean_img = Image.open(clean_path).convert("RGB").resize((CONSOLE_W, CONSOLE_H), Image.LANCZOS)
     clean = np.asarray(clean_img, dtype=np.float32)
     if hall_blend > 0.0:
-        bg = np.asarray(Image.open(bg_path).convert("RGB").resize((1440, 1080), Image.LANCZOS),
+        bg = np.asarray(Image.open(bg_path).convert("RGB").resize((CONSOLE_W, CONSOLE_H), Image.LANCZOS),
                         dtype=np.float32)
         clean = blend_hall(clean, bg, hall_blend)
     out = Image.fromarray(np.clip(clean, 0, 255).astype(np.uint8), mode="RGB")
     out.save(ASSETS / "console_plate.jpg", format="JPEG", quality=88, optimize=True, subsampling=1)
-    return {"asset": "assets/console_plate.jpg", "size": [1440, 1080],
+    return {"asset": "assets/console_plate.jpg", "size": [CONSOLE_W, CONSOLE_H],
             "hall_blend": round(float(hall_blend), 3),
             "bytes": (ASSETS / "console_plate.jpg").stat().st_size,
             "real_format": pil_format(ASSETS / "console_plate.jpg")}
@@ -1422,12 +1423,12 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
         "about_overlay": {
             "trigger": "FEDOROV wordmark click zone",
             "trigger_bbox": top["about"]["bbox"],
-            "current_version": "0.5.1",
+            "current_version": "0.5.2",
             "target_version": "1.0.0",
             "title": "VESPERA by FEDOROV",
             "subtitle": "Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
             "lines": [
-                "Iteration 5B1.5 - C++20 / JUCE 7.0.12 / SSE2",
+                "Iteration 5B1.6 - C++20 / JUCE 7.0.12 / SSE2",
                 "48 APVTS parameters - 4 DSP modules - 15 factory presets",
                 "GNU GPLv3",
             ],
@@ -1511,12 +1512,12 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         "title_rect": [250.0, 170.0, 460.0, 40.0],
         "body_rect": [270.0, 220.0, 420.0, 260.0],
         "close_rect": [670.0, 520.0, 40.0, 28.0],
-        "current_version": "0.5.1",
+        "current_version": "0.5.2",
         "target_version": "1.0.0",
         "info": [
             "VESPERA by FEDOROV - Luthier Resonator",
             "ML Sympathetic Harp & Bright Stretch Reverb",
-            "Current build: v0.5.1 (Iteration 5B1.5)",
+            "Current build: v0.5.2 (Iteration 5B1.6)",
             "Target release: v1.0.0",
             "48 APVTS parameters - 4 DSP modules - 15 factory presets",
             "C++20 / JUCE 7.0.12 / strict SSE2 / GNU GPLv3",

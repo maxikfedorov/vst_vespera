@@ -141,7 +141,7 @@ VesperaAudioProcessorEditor::~VesperaAudioProcessorEditor()
 void VesperaAudioProcessorEditor::resized()
 {
     const auto b = getLocalBounds();
-    cache_.prepareViewport(layout_, getWidth(), getHeight());
+    cache_.prepareViewport(layout_, getWidth(), getHeight(), 1.0f);
     background_.setBounds(b);
     pedalFaceplate_.setBounds(b);
     meterIn_.setBounds(b);
@@ -155,6 +155,9 @@ void VesperaAudioProcessorEditor::resized()
 void VesperaAudioProcessorEditor::paint(juce::Graphics& g)
 {
     ++paintCount_;
+    const float dpiScale = juce::jlimit(
+        1.0f, 3.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+    cache_.ensureViewport(layout_, getWidth(), getHeight(), dpiScale);
     g.fillAll(layout_.obsidian);
 }
 

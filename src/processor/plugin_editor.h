@@ -30,6 +30,7 @@ public:
     PresetManager& presetManager() noexcept { return presetManager_; }
     const UiLayout& uiLayout() const noexcept { return layout_; }
     const SpriteMipCache& spriteCache() const noexcept { return cache_; }
+    SpriteMipCache& spriteCacheForTest() noexcept { return cache_; }
 
     // Numeric audit / snapshot hooks (no file or modal dependencies).
     void applyUiScale(int percent);
