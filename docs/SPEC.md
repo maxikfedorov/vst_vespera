@@ -213,5 +213,8 @@
   `demo_audio/`), `build_linux/`, `build_win/`, `external/`, `.venv/` — gitignored и в git не входят;
   релизные артефакты воспроизводятся `src/scripts/package_release.sh`.
 - `user/` — read-only материал Заказчика, исключён из git (`.gitignore`) и из релизных пакетов.
-- Git-тег `v1.0.0` и GitHub Release не созданы — публикация выполняется вручную только по прямой
-  команде Заказчика.
+- Git-тег `v1.0.0` (annotated, `336a65c`) и GitHub Release
+  `https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0` опубликованы (Latest,
+  11 ассетов: `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, `Vespera.vst3`, `Vespera.exe`,
+  5 демо-WAV, `demo_manifest.json`); репозиторий `maxikfedorov/vst_vespera` оформлен (описание,
+  homepage на `/releases/latest`, 13 тем, Issues включены), `main` синхронизирован с `origin`.

@@ -8,6 +8,13 @@
 NSIS-установщик `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, демо-аудио и системный деплой
 `Vespera.vst3 v1.0.0`. Сквозной `validate_iter_6.py`: **28 PASS / 0 FAIL** (`all_pass=true`).
 
+**Публикация релиза:** тег `v1.0.0` (annotated, коммит `336a65c`) и **GitHub Release**
+**https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0** опубликованы
+(`2026-12-24T23:06:34Z`, Latest, **11 ассетов**, богатое Markdown-описание с hero-баннером,
+3 скриншотами UI, таблицей SHA-256, инструкцией установки, составом модулей и QA 28/28).
+Репозиторий `maxikfedorov/vst_vespera` оформлен через `gh repo edit`: описание, homepage
+`.../releases/latest`, 13 тем, Issues включены; `main` синхронизирован с `origin`.
+
 **Ключевые артефакты:**
 
 | Артефакт | Размер | SHA-256 / MD5 |
@@ -161,6 +168,18 @@ dist/Vespera.exe: OK
   `max_lufs_spread_db=0.0`, пики `-5.126 .. -10.524 dBFS`.
 - **Документация:** `README.md` 15 714 B, 20 локальных ссылок (0 битых); `DEPLOY.md` 9 830 B /
   187 строк; `LICENSE` GPLv3 35 147 B / 674 строки; `docs/SPEC.md` 217 строк, 7 разделов.
+- **GitHub Release `v1.0.0`:** URL `https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0`,
+  `isDraft=false`, `isPrerelease=false`, `publishedAt=2026-12-24T23:06:34Z`, проверка
+  `gh api repos/maxikfedorov/vst_vespera/releases/latest` → `tag=v1.0.0`; загружены 11 ассетов
+  (все `state=uploaded`): `VESPERA_v1.0.0_Win64_Setup.exe` `11 232 859 B`,
+  `VESPERA_v1.0.0_Win64_Portable.zip` `12 316 372 B`, `SHA256SUMS.txt` `374 B`,
+  `Vespera.vst3` `10 312 682 B`, `Vespera.exe` `11 516 504 B`, 5 демо-WAV по `2 649 404 B`,
+  `demo_manifest.json` `2 077 B`. Тег на `origin`: annotated `v1.0.0` → `336a65c`, `main` = `336a65c`.
+- **Оформление репозитория:** описание *VESPERA by FEDOROV — Luthier Resonator, Embedded ML
+  Sympathetic Harp & Bright Stretch Reverb for Baritone & Guitar. Windows x64 VST3/Standalone, pure
+  C++20/SSE2, GNU GPLv3.*; homepage `https://github.com/maxikfedorov/vst_vespera/releases/latest`;
+  13 тем (`audio`, `audio-plugin`, `baritone`, `cpp20`, `dsp`, `gplv3`, `guitar`, `juce`,
+  `machine-learning`, `music-production`, `reverb`, `sse2`, `vst3`); `hasIssuesEnabled=true`.
 
 ## 4. Проблемы, аномалии и Edge Cases
 
@@ -197,18 +216,23 @@ dist/Vespera.exe: OK
   gitignored `dist/`.
 - **`CHANGELOG.md`:** секция `## [1.0.0] - 2026-12-24` оформлена из `[Unreleased]` с полной
   записью Итерации 6; история предыдущих итераций сохранена.
-- **`TODO.md`:** выполненные пункты удалены; оставлен статус релиза `v1.0.0` и единственная
-  открытая заметка о ручной публикации тега/GitHub Release Заказчиком.
-- **Границы:** `src/dsp/`, `src/processor/`, `src/ui/` (кроме автоматически обновлённых
+- **`TODO.md`:** все пункты Итерации 6 закрыты; после публикации обновлён — ручная публикация
+  тега `v1.0.0` и GitHub Release отмечена выполненной (открытых задач нет).
+- **`docs/SPEC.md` §7:** обновлена граница — тег `v1.0.0` и GitHub Release созданы и опубликованы,
+  `dist/`, `build_*`, `external/`, `.venv/` по-прежнему gitignored.
+- **Границы и публикация:** `src/dsp/`, `src/processor/`, `src/ui/` (кроме автоматически обновлённых
   `layout.json`/`advanced_layout.json` версий), 48 APVTS ID, `user/` не изменялись; vision и
-  субагенты не использовались; `git push`, `git tag`, `gh release create` не выполнялись.
-- **Вопросы к Архитектору:** подтвердить, что дата релиза в `CHANGELOG.md` (`2026-12-24`)
-  устраивает при текущей дате хоста (25.12.2026); подтвердить, что `OriginalFilename`
-  `Vespera.exe` в общем `VERSIONINFO` для VST3 DLL допустим (или сделать отдельный `.rc` для
-  VST3); подтвердить состав `dist/demo_audio/` (5 файлов: Dry + 4 пресета) и что `SHA256SUMS.txt`
-  должен ссылаться на `dist/...` путями относительно корня.
+  субагенты не использовались. По прямой команде Заказчика выполнены:
+  `git push origin main`, `git tag -a v1.0.0 -m "VESPERA v1.0.0"`,
+  `git push origin v1.0.0`, `gh release create v1.0.0 <11 ассетов> --title ... --notes-file ... --latest`
+  и `gh repo edit maxikfedorov/vst_vespera --description ... --homepage ... --add-topic ... --enable-issues`.
+  Последующее обновление отчёта/`SPEC.md`/`TODO.md` зафиксировано отдельным docs-коммитом после `336a65c`.
+- **Пост-релизные примечания:** дата `2026-12-24` в `CHANGELOG.md`/Release оставлена по решению
+  Заказчика; общий `VERSIONINFO` с `OriginalFilename=Vespera.exe` для VST3 принят как есть;
+  состав `dist/demo_audio/` (5 WAV: Dry + 4 пресета + `demo_manifest.json`) и `SHA256SUMS.txt`
+  с путями `dist/...` относительно корня опубликованы в релизе и подтверждены 4× `OK`.
 
-### `git diff --stat` (с пояснением по каждому файлу)
+### `git diff --stat` релизного коммита `336a65c` (с пояснением по каждому файлу)
 
 ```text
  CHANGELOG.md                                                         |   13 ++-  — релизная секция `## [1.0.0] - 2026-12-24` с полной записью Итерации 6 и историей
@@ -216,7 +240,7 @@ dist/Vespera.exe: OK
  DEPLOY.md                                                            |  187 +++++++++++++++++++++++++++++++++++++++++  — практическое руководство WSL2/Linux + MinGW-w64, сборка, деплой, NSIS/Portable, CLI и валидаторы
  LICENSE                                                              |  674 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++  — полный официальный текст GNU GPLv3 (674 строки, 35 147 B)
  README.md                                                            |  248 ++++++++++++++++++++++++++++++++++++++++++++++++++++++  — флагманский английский README: hero, бейджи, философия FEDOROV, 4 модуля, 3 скриншота, 15 пресетов, спецификации, установка, GPLv3
- TODO.md                                                              |   21 +++--  — статус релиза `v1.0.0`; открыта только ручная публикация тега/GitHub Release Заказчиком
+ TODO.md                                                              |   21 +++--  — статус релиза `v1.0.0` (после публикации обновлён отдельным docs-коммитом)
  assets/advanced_layout.json                                          |    4 +-  — clean-about `v1.0.0` (`current_version`, footer) в калиброванном layout
  assets/layout.json                                                   |    4 +-  — clean-about `v1.0.0` (`current_version`, footer) в калиброванном layout
  assets/vespera.ico                                                   |  Bin 0 -> 372526 bytes  — 7-слойная 32-bit DIB-иконка Windows `16/24/32/48/64/128/256 px` (`372 526 B`)
