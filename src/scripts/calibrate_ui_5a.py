@@ -1423,7 +1423,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
         "about_overlay": {
             "trigger": "FEDOROV wordmark click zone",
             "trigger_bbox": top["about"]["bbox"],
-            "current_version": "0.6.0",
+            "current_version": "0.6.1",
             "target_version": "1.0.0",
             "title": "VESPERA",
             "subtitle": "by FEDOROV",
@@ -1432,7 +1432,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                 "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
             ],
-            "footer": "v0.6.0  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v0.6.1  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "lines": [
                 "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
@@ -1467,23 +1467,23 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
           "ADV_AETHER_LATCH", "ADV_ROUTING_MODE", "SYS_MIDI_CHANNEL"],
          3, 2, ["CHAMBER", "PEDAL"], "midi_cc_learn_map"),
     ]
-    tab_centers = [110.0, 294.0, 480.0, 664.0, 850.0]
+    tab_centers = [96.0, 288.0, 480.0, 672.0, 864.0]
     drawer_top = 360.0
-    right_panel = [598.0, 410.0, 326.0, 280.0]
+    right_panel = [598.0, 410.0, 336.0, 270.0]
     # Full-width 4x2 grid for tabs I-III (no placeholder paintings on the right).
     cols4 = [132.0, 364.0, 596.0, 828.0]
     cols3 = [116.0, 297.0, 478.0]
-    rows = [478.0, 612.0]
+    rows = [486.0, 610.0]
     tabs_out = []
     controls_out = []
     for i, (tid, title, ids, ncols, nrows, spot, panel) in enumerate(tabs_spec):
         cx = tab_centers[i]
-        tab_rect = [round(cx - 86, 2), 368.0, 172.0, 26.0]
+        tab_rect = [round(cx - 96.0, 2), 360.0, 192.0, 38.0]
         cols = cols4 if ncols == 4 else cols3
         centers = [[cols[c], rows[r]] for r in range(nrows) for c in range(ncols)]
         tabs_out.append({
             "id": tid, "index": i, "title": title, "rect": tab_rect,
-            "label_rect": [round(cx - 80, 2), 373.0, 160.0, 16.0],
+            "label_rect": [round(cx - 88.0, 2), 368.0, 176.0, 22.0],
             "center_x": cx, "active_default": i == 3,
             "spotlight_controls": spot,
             "right_panel": panel,
@@ -1492,11 +1492,11 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             spec = reg[pid]
             ccx, ccy = centers[j]
             if ncols == 4:
-                label_rect = [round(ccx - 68, 2), round(ccy - 46, 2), 136, 14]
-                value_rect = [round(ccx - 60, 2), round(ccy + 36, 2), 120, 14]
+                label_rect = [round(ccx - 68, 2), round(ccy - 54, 2), 136, 14]
+                value_rect = [round(ccx - 60, 2), round(ccy + 42, 2), 120, 14]
             else:
-                label_rect = [round(ccx - 60, 2), round(ccy - 46, 2), 120, 14]
-                value_rect = [round(ccx - 52, 2), round(ccy + 36, 2), 104, 14]
+                label_rect = [round(ccx - 60, 2), round(ccy - 54, 2), 120, 14]
+                value_rect = [round(ccx - 52, 2), round(ccy + 42, 2), 104, 14]
             controls_out.append({
                 "id": pid, "display_name": spec["display_name"],
                 "type": spec["type"], "range": spec["range"], "default": spec["default"],
@@ -1504,7 +1504,7 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
                 "log": bool(spec["log"]), "skew": spec["skew"], "choices": spec["choices"],
                 "tab": tid, "tab_index": i,
                 "center": [ccx, ccy],
-                "knob_radius": 20.0,
+                "knob_radius": 25.0,
                 "knob_sprite": "assets/knob_console_brass.png",
                 "label_rect": label_rect,
                 "value_rect": value_rect,
@@ -1524,12 +1524,12 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         ],
         "footer_rect": [250.0, 462.0, 460.0, 20.0],
         "close_rect": [440.0, 510.0, 80.0, 28.0],
-        "current_version": "0.6.0",
+        "current_version": "0.6.1",
         "target_version": "1.0.0",
         "title": "VESPERA",
         "subtitle": "by FEDOROV",
         "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
-        "footer": "v0.6.0  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+        "footer": "v0.6.1  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
         "close_label": "Close",
     }
     # Contrast pairs
@@ -1568,34 +1568,38 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             },
         },
         "tabs": tabs_out,
-        "tab_row": {"y": 368.0, "height": 26.0, "separator_y": 399.0,
+        "tab_row": {"y": 360.0, "height": 38.0, "separator_y": 399.0,
                     "centers_x": tab_centers},
-        "content_rect": [24.0, 410.0, 912.0, 286.0],
+        "content_rect": [24.0, 410.0, 912.0, 270.0],
         "controls": controls_out,
         "grids": {
             "tabs_I_III": {"cols": 4, "rows": 2, "col_centers_x": cols4,
-                           "row_centers_y": rows, "knob_radius": 20.0,
+                           "row_centers_y": rows, "knob_radius": 25.0,
+                           "arc_inner_radius": 29.0, "arc_outer_radius": 33.0,
                            "full_width": True, "right_panel": "none"},
             "tabs_IV_V": {"cols": 3, "rows": 2, "col_centers_x": cols3,
-                          "row_centers_y": rows, "knob_radius": 20.0,
+                          "row_centers_y": rows, "knob_radius": 25.0,
+                          "arc_inner_radius": 29.0, "arc_outer_radius": 33.0,
                           "right_panel": ["chroma_astrolabe", "midi_cc_learn_map"]},
         },
         "right_panel": {
             "rect": right_panel,
             "chroma_astrolabe": {
                 "tab": "tab4",
-                "title_rect": [598.0, 414.0, 326.0, 20.0],
-                "compass_center": [761.0, 516.0],
+                "title_rect": [646.0, 400.0, 240.0, 20.0],
+                "glass_rect": [616.0, 426.0, 300.0, 204.0],
+                "compass_center": [766.0, 524.0],
                 "compass_radius": 84.0,
-                "note_ring_radius": 84.0,
-                "hub_radius": 32.0,
+                "compass_inner_radius": 66.0,
+                "note_ring_radius": 75.0,
+                "note_medallion_radius": 9.0,
+                "hub_radius": 30.0,
                 "notes": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
                 "note_angle_step_deg": 30.0,
                 "note_zero_deg_from_top_clockwise": 0.0,
-                "key_rect": [620.0, 606.0, 282.0, 18.0],
-                "entropy_rect": [620.0, 626.0, 282.0, 16.0],
-                "key_lock_rect": [610.0, 646.0, 142.0, 18.0],
-                "damper_rect": [770.0, 646.0, 142.0, 18.0],
+                "entropy_rect": [616.0, 638.0, 64.0, 36.0],
+                "key_lock_rect": [700.0, 638.0, 132.0, 36.0],
+                "damper_rect": [852.0, 638.0, 64.0, 36.0],
                 "telemetry_contract": {
                     "chroma": "float chroma[12] in 0..1",
                     "key_index": "int 0..11 (C..B)",
@@ -1606,15 +1610,15 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             },
             "midi_cc_learn_map": {
                 "tab": "tab5",
-                "title_rect": [598.0, 414.0, 326.0, 20.0],
-                "table_rect": [606.0, 438.0, 310.0, 196.0],
-                "columns": ["CC", "PARAMETER", "LEARN", "VALUE"],
-                "column_x": [606.0, 650.0, 830.0, 876.0],
-                "row_height": 21.0,
+                "title_rect": [650.0, 400.0, 232.0, 20.0],
+                "table_rect": [610.0, 432.0, 314.0, 166.0],
+                "columns": ["CC", "PARAMETER", "VALUE"],
+                "column_x": [610.0, 662.0, 858.0],
+                "row_height": 18.0,
                 "visible_rows": 8,
-                "clear_selected_rect": [606.0, 640.0, 148.0, 24.0],
-                "clear_all_rect": [768.0, 640.0, 148.0, 24.0],
-                "hint_rect": [606.0, 668.0, 310.0, 16.0],
+                "hint_rect": [610.0, 606.0, 314.0, 16.0],
+                "clear_selected_rect": [610.0, 630.0, 150.0, 26.0],
+                "clear_all_rect": [774.0, 630.0, 150.0, 26.0],
                 "default_test_mappings": [[1, "CORE_WARMTH"], [11, "CORE_CHAMBER"], [13, "CORE_STRETCH"]],
                 "rows": [
                     {"cc": 1, "param": "CORE_WARMTH"}, {"cc": 11, "param": "CORE_CHAMBER"},
@@ -2137,16 +2141,24 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
     elif tab_index == 3:
         rp = adv["right_panel"]["rect"]
         rx, ry, rw, rh = rp
-        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=6, fill=(16, 14, 12, 255),
-                            outline=hex_rgb(PALETTE["antique_brass"]) + (180,), width=2)
+        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=7, fill=(20, 17, 14, 255),
+                            outline=hex_rgb(PALETTE["antique_brass"]) + (190,), width=2)
         ca = adv["right_panel"]["chroma_astrolabe"]
-        d.text((rx + 12, ry + 5), "CHROMA ASTROLABE", font=font("EBGaramond12-Bold.ttf", 15),
-               fill=hex_rgb(PALETTE["antique_brass"]))
+        tr = ca["title_rect"]
+        d.rectangle([tr[0] - 4, ry - 2, tr[0] + tr[2] + 4, ry + 2], fill=(21, 18, 15, 255))
+        d.text((tr[0] + 22, tr[1] + 2), "CHROMA ASTROLABE", font=font("UISans-Bold.ttf", 10),
+               fill=(222, 195, 139))
         ccx, ccy = ca["compass_center"]
         R = ca["compass_radius"]
-        # outer rings
-        d.ellipse([ccx - R, ccy - R, ccx + R, ccy + R], outline=hex_rgb(PALETTE["antique_brass"]), width=2)
-        d.ellipse([ccx - R * 0.72, ccy - R * 0.72, ccx + R * 0.72, ccy + R * 0.72],
+        Ri = ca["compass_inner_radius"]
+        RN = ca["note_ring_radius"]
+        glass = ca["glass_rect"]
+        d.rounded_rectangle([glass[0], glass[1], glass[0] + glass[2], glass[1] + glass[3]],
+                            radius=5, fill=(26, 21, 16, 255),
+                            outline=hex_rgb(PALETTE["antique_brass"]) + (150,), width=1)
+        d.ellipse([ccx - R, ccy - R, ccx + R, ccy + R], fill=(145, 114, 68, 255),
+                  outline=hex_rgb(PALETTE["antique_brass"]), width=2)
+        d.ellipse([ccx - Ri, ccy - Ri, ccx + Ri, ccy + Ri], fill=(23, 19, 15, 255),
                   outline=hex_rgb(PALETTE["brass_dark"]), width=1)
         hub = ca["hub_radius"]
         d.ellipse([ccx - hub, ccy - hub, ccx + hub, ccy + hub], fill=(35, 28, 20),
@@ -2154,52 +2166,69 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
         rng = np.random.default_rng(42)
         chroma = rng.uniform(0.15, 0.95, size=12)
         chroma[0] = 0.95; chroma[4] = 0.8; chroma[7] = 0.85
+        nr = ca["note_medallion_radius"]
         for i, note in enumerate(ca["notes"]):
             ang = math.radians(i * 30.0 - 90.0)
-            nx = ccx + R * math.cos(ang)
-            ny = ccy + R * math.sin(ang)
-            d.ellipse([nx - 7, ny - 7, nx + 7, ny + 7],
-                      fill=(60, 45, 25) if chroma[i] > 0.5 else (28, 24, 20),
+            nx = ccx + RN * math.cos(ang)
+            ny = ccy + RN * math.sin(ang)
+            d.ellipse([nx - nr, ny - nr, nx + nr, ny + nr],
+                      fill=(38, 29, 18, 255),
                       outline=hex_rgb(PALETTE["antique_brass"]), width=1)
             d.text((nx - 5, ny - 5), note, font=font("UISans-Bold.ttf", 7),
                    fill=hex_rgb(PALETTE["aged_ivory"]))
-            # chroma spoke
-            L = R * (0.25 + 0.55 * chroma[i])
+            L = Ri * (0.20 + 0.62 * chroma[i])
             d.line([(ccx, ccy), (ccx + L * math.cos(ang), ccy + L * math.sin(ang))],
                    fill=hex_rgb(PALETTE["honey_amber"]) + (150,), width=2)
-        d.text((ccx - 18, ccy - 8), "C min", font=font("UISans-Bold.ttf", 9),
+        d.text((ccx - 14, ccy - 8), "C#", font=font("EBGaramond12-Bold.ttf", 15),
                fill=hex_rgb(PALETTE["aged_ivory"]))
-        kr = ca["key_rect"]; er = ca["entropy_rect"]; kl = ca["key_lock_rect"]; dm = ca["damper_rect"]
-        d.text((kr[0], kr[1]), "KEY: C minor", font=font("UISans-Regular.ttf", 10),
-               fill=hex_rgb(PALETTE["aged_ivory"]))
-        d.text((er[0], er[1]), "ENTROPY: 0.38", font=font("UISans-Regular.ttf", 10),
-               fill=hex_rgb(PALETTE["honey_amber"]))
-        d.text((kl[0], kl[1]), "KEY LOCK: OFF", font=font("UISans-Bold.ttf", 9),
-               fill=hex_rgb(PALETTE["aged_ivory"]))
-        d.text((dm[0], dm[1]), "DAMPER: ARMED", font=font("UISans-Bold.ttf", 9),
-               fill=hex_rgb(PALETTE["honey_amber"]))
+        er = ca["entropy_rect"]; kl = ca["key_lock_rect"]; dm = ca["damper_rect"]
+        d.text((er[0] + 2, er[1] + 2), "H 0.24", font=font("UISans-Regular.ttf", 11),
+               fill=(237, 225, 203))
+        d.text((er[0] + 2, er[1] + 24), "ENTROPY", font=font("UISans-Bold.ttf", 7),
+               fill=(155, 142, 123))
+        d.rounded_rectangle([kl[0] + 14, kl[1] + 7, kl[0] + kl[2] - 14, kl[1] + 14],
+                            radius=3, fill=(42, 36, 28, 255),
+                            outline=hex_rgb(PALETTE["brass_dark"]), width=1)
+        d.ellipse([kl[0] + 94, kl[1] + 7, kl[0] + 102, kl[1] + 15],
+                  fill=hex_rgb(PALETTE["honey_amber"]))
+        d.text((kl[0] + 44, kl[1] + 24), "KEY LOCK", font=font("UISans-Bold.ttf", 7),
+               fill=(155, 142, 123))
+        d.ellipse([dm[0] + 20, dm[1] + 1, dm[0] + 36, dm[1] + 17],
+                  fill=hex_rgb(PALETTE["honey_amber"]),
+                  outline=hex_rgb(PALETTE["antique_brass"]), width=1)
+        d.text((dm[0] + 12, dm[1] + 24), "DAMPER", font=font("UISans-Bold.ttf", 7),
+               fill=(155, 142, 123))
     else:
         rp = adv["right_panel"]["rect"]
         rx, ry, rw, rh = rp
-        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=6, fill=(16, 14, 12, 255),
-                            outline=hex_rgb(PALETTE["antique_brass"]) + (180,), width=2)
+        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=7, fill=(20, 17, 14, 255),
+                            outline=hex_rgb(PALETTE["antique_brass"]) + (190,), width=2)
         mm = adv["right_panel"]["midi_cc_learn_map"]
-        d.text((rx + 12, ry + 5), "MIDI CC LEARN MAP", font=font("EBGaramond12-Bold.ttf", 15),
-               fill=hex_rgb(PALETTE["antique_brass"]))
+        tr = mm["title_rect"]
+        d.rectangle([tr[0] - 4, ry - 2, tr[0] + tr[2] + 4, ry + 2], fill=(21, 18, 15, 255))
+        d.text((tr[0] + 44, tr[1] + 2), "MIDI CC LEARN MAP", font=font("UISans-Bold.ttf", 10),
+               fill=(222, 195, 139))
         for ci, col in enumerate(mm["columns"]):
-            d.text((mm["column_x"][ci], 440), col, font=font("UISans-Bold.ttf", 8),
-                   fill=hex_rgb(PALETTE["honey_amber"]))
-        for ri, row in enumerate(mm["rows"]):
-            yy = 460 + ri * mm["row_height"]
-            d.text((mm["column_x"][0], yy), f"CC{row['cc']}", font=font("UISans-Regular.ttf", 9),
+            d.text((mm["column_x"][ci], 434), col, font=font("UISans-Bold.ttf", 8),
+                   fill=(166, 150, 124))
+        for ri, row in enumerate(mm["rows"][:8]):
+            yy = 454 + ri * mm["row_height"]
+            if ri % 2 == 1:
+                d.rectangle([mm["column_x"][0] - 4, yy - 2, 924, yy + 14], fill=(255, 255, 255, 7))
+            d.text((mm["column_x"][0], yy), f"CC {row['cc']}", font=font("UISans-Regular.ttf", 9),
                    fill=hex_rgb(PALETTE["aged_ivory"]))
             d.text((mm["column_x"][1], yy), row["param"], font=font("UISans-Regular.ttf", 8),
                    fill=hex_rgb(PALETTE["aged_ivory"]))
-            d.rounded_rectangle([mm["column_x"][2], yy - 2, mm["column_x"][2] + 34, yy + 12],
-                                radius=3, outline=hex_rgb(PALETTE["antique_brass"]), width=1)
-            d.text((mm["column_x"][2] + 7, yy), "LRN", font=font("UISans-Bold.ttf", 7),
-                   fill=hex_rgb(PALETTE["honey_amber"]))
-            d.text((mm["column_x"][3], yy), "0.50", font=font("UISans-Regular.ttf", 8),
+            d.text((mm["column_x"][2], yy), "0.50", font=font("UISans-Regular.ttf", 9),
+                   fill=hex_rgb(PALETTE["aged_ivory"]))
+        d.text((mm["hint_rect"][0], mm["hint_rect"][1]), "Right-click any knob: MIDI Learn (CC)",
+               font=font("UISans-Regular.ttf", 8), fill=(224, 211, 185))
+        for rr, label in ((mm["clear_selected_rect"], "Clear Selected"),
+                          (mm["clear_all_rect"], "Clear All")):
+            d.rounded_rectangle([rr[0], rr[1], rr[0] + rr[2], rr[1] + rr[3]], radius=5,
+                                fill=(42, 36, 28, 255),
+                                outline=hex_rgb(PALETTE["antique_brass"]), width=1)
+            d.text((rr[0] + 26, rr[1] + 6), label, font=font("UISans-Bold.ttf", 8),
                    fill=hex_rgb(PALETTE["aged_ivory"]))
     return img.convert("RGB")
 

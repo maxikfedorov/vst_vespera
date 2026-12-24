@@ -58,6 +58,9 @@ private:
     void drawFloat(juce::Graphics& g) const;
     void drawChoice(juce::Graphics& g) const;
     void drawMidiChannel(juce::Graphics& g) const;
+    juce::Rectangle<float> choiceListRect(float rowHeight) const noexcept;
+    juce::Rectangle<float> choiceGrooveRect(float rowHeight) const noexcept;
+    int choiceIndexAt(juce::Point<float> p, float rowHeight) const noexcept;
 
     const SpriteMipCache& cache_;
     const UiLayout& layout_;
@@ -66,6 +69,7 @@ private:
     VesperaAudioProcessor& processor_;
     UiDirtyAudit lastDirty_;
     bool dragging_ = false;
+    bool choiceDragging_ = false;
     float dragStartNorm_ = 0.0f;
     float dragStartY_ = 0.0f;
     float lastSeenNorm_ = -2.0f;
@@ -175,6 +179,8 @@ public:
                    VesperaAudioProcessor& processor);
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
+    void mouseMove(const juce::MouseEvent& e) override;
+    void mouseExit(const juce::MouseEvent& e) override;
     bool hitTest(int x, int y) override;
     void resized() override;
 
@@ -236,6 +242,7 @@ private:
     int activeTab_ = 0;
     bool openTarget_ = false;
     bool animating_ = false;
+    bool tongueHover_ = false;
     bool slidingOpen_ = true;
     float progress_ = 0.0f;
     double lastTickMs_ = 0.0;

@@ -313,13 +313,16 @@ UiLayout loadUiLayoutFromBinary()
     L.advanced.rightPanelRect = rectFromArray(prop(rp, "rect"));
     const auto ca = prop(rp, "chroma_astrolabe");
     L.advanced.astroTitleRect = rectFromArray(prop(ca, "title_rect"));
+    L.advanced.astroGlassRect = rectFromArray(prop(ca, "glass_rect"));
     L.advanced.astroCenter = pointFromArray(prop(ca, "compass_center"));
     L.advanced.astroCompassRadius = toFloat(prop(ca, "compass_radius"), 84.0f);
-    L.advanced.astroHubRadius = toFloat(prop(ca, "hub_radius"), 32.0f);
+    L.advanced.astroCompassInnerRadius = toFloat(prop(ca, "compass_inner_radius"), 66.0f);
+    L.advanced.astroNoteRingRadius = toFloat(prop(ca, "note_ring_radius"), 75.0f);
+    L.advanced.astroNoteMedallionRadius = toFloat(prop(ca, "note_medallion_radius"), 9.0f);
+    L.advanced.astroHubRadius = toFloat(prop(ca, "hub_radius"), 30.0f);
     if (auto* notes = prop(ca, "notes").getArray())
         for (int i = 0; i < juce::jmin(12, notes->size()); ++i)
             L.advanced.astroNotes[static_cast<std::size_t>(i)] = toStr((*notes)[i]);
-    L.advanced.astroKeyRect = rectFromArray(prop(ca, "key_rect"));
     L.advanced.astroEntropyRect = rectFromArray(prop(ca, "entropy_rect"));
     L.advanced.astroKeyLockRect = rectFromArray(prop(ca, "key_lock_rect"));
     L.advanced.astroDamperRect = rectFromArray(prop(ca, "damper_rect"));
@@ -330,9 +333,10 @@ UiLayout loadUiLayoutFromBinary()
     L.advanced.midiClearAllRect = rectFromArray(prop(mm, "clear_all_rect"));
     L.advanced.midiHintRect = rectFromArray(prop(mm, "hint_rect"));
     if (auto* cx = prop(mm, "column_x").getArray())
-        for (int i = 0; i < juce::jmin(4, cx->size()); ++i)
-            L.advanced.midiColumnX[i] = toFloat((*cx)[i], L.advanced.midiColumnX[i]);
-    L.advanced.midiRowHeight = toFloat(prop(mm, "row_height"), 21.0f);
+        for (int i = 0; i < juce::jmin(3, cx->size()); ++i)
+            L.advanced.midiColumnX[static_cast<std::size_t>(i)] =
+                toFloat((*cx)[i], L.advanced.midiColumnX[static_cast<std::size_t>(i)]);
+    L.advanced.midiRowHeight = toFloat(prop(mm, "row_height"), 18.0f);
     L.advanced.midiVisibleRows = static_cast<int>(toFloat(prop(mm, "visible_rows"), 8.0f));
 
     return L;

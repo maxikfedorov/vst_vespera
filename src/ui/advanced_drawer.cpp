@@ -3,6 +3,7 @@
 #include "plugin_processor.h"
 #include "vespera_look_and_feel.h"
 
+#include <algorithm>
 #include <cmath>
 #include <memory>
 
@@ -96,11 +97,57 @@ bool telemetryDiffers(const HarmonyTelemetry& a, const HarmonyTelemetry& b) noex
            || a.harmony_mode != b.harmony_mode;
 }
 
+const juce::Colour kLabelIvory (0xFFE6DAC6);
+const juce::Colour kValueChampagne (0xFFD8CBB4);
+const juce::Colour kChoiceActive (0xFFE8C170);
+const juce::Colour kChoiceIdle (0xFF968A79);
+const juce::Colour kTitleBrass (0xFFDEC38B);
+const juce::Colour kTelemetryMuted (0xFF9B8E7B);
+const juce::Colour kTabIdle (0xFF9E9280);
+const juce::Colour kTabActive (0xFFF2E6CE);
+const juce::Colour kTongueText (0xFFD8C9AE);
+const juce::Colour kDrawerTop (0xFF1C1815);
+const juce::Colour kDrawerBottom (0xFF13100E);
+constexpr float kChoiceRowHeight = 20.0f;
+constexpr float kArcInner = 29.0f;
+constexpr float kArcOuter = 33.0f;
+
+void drawTrackedText(juce::Graphics& g, const juce::String& text,
+                     juce::Rectangle<float> area, const juce::Font& font,
+                     juce::Colour colour, float tracking, float fit = 0.78f)
+{
+    g.setColour(colour);
+    g.setFont(font.withExtraKerningFactor(tracking));
+    g.drawFittedText(text, area.toNearestInt(), juce::Justification::centred, 1, fit);
+}
+
 juce::String paramNameById(const char* id)
 {
     const int idx = findParamIndex(id);
     return idx >= 0 ? juce::String(kParamSpecs[static_cast<std::size_t>(idx)].displayName)
                     : juce::String(id);
+}
+
+void drawRecessedPanel(juce::Graphics& g, const juce::Rectangle<float>& pr)
+{
+    juce::ColourGradient fill(juce::Colour(0xFF201B16), pr.getX(), pr.getY(),
+                              juce::Colour(0xFF12100D), pr.getX(), pr.getBottom(), false);
+    g.setGradientFill(fill);
+    g.fillRoundedRectangle(pr, 7.0f);
+    g.setColour(juce::Colour(0xFF8C6A3F).withAlpha(0.55f));
+    g.drawRoundedRectangle(pr.reduced(2.2f), 5.2f, 0.8f);
+    g.setColour(juce::Colour(0xFFC2A878).withAlpha(0.78f));
+    g.drawRoundedRectangle(pr.reduced(0.7f), 6.5f, 1.3f);
+}
+
+void drawPanelTitle(juce::Graphics& g, const juce::Rectangle<float>& pr,
+                    const juce::String& title, const juce::Rectangle<float>& titleRect)
+{
+    g.setColour(juce::Colour(0xFF17130F));
+    g.fillRect(juce::Rectangle<float>(titleRect.getX() - 5.0f, pr.getY() - 2.5f,
+                                       titleRect.getWidth() + 10.0f, 5.0f));
+    drawTrackedText(g, title, titleRect, VesperaLookAndFeel::boldFont(12.5f),
+                    kTitleBrass, 0.10f, 0.78f);
 }
 } // namespace
 
@@ -159,6 +206,32 @@ juce::Rectangle<int> AdvancedControlCell::canvasToPx(juce::Rectangle<float> r) c
         .getSmallestIntegerContainer().expanded(1).getIntersection(getLocalBounds());
 }
 
+juce::Rectangle<float> AdvancedControlCell::choiceListRect(float rowHeight) const noexcept
+{
+    const int n = juce::jmax(1, control_.choices.size());
+    const float totalH = rowHeight * static_cast<float>(n);
+    return { control_.center.x - 64.0f, control_.center.y - totalH * 0.5f + 6.0f,
+             112.0f, totalH };
+}
+
+juce::Rectangle<float> AdvancedControlCell::choiceGrooveRect(float rowHeight) const noexcept
+{
+    const auto list = choiceListRect(rowHeight);
+    return { control_.center.x + 54.0f, list.getY(), 10.0f, list.getHeight() };
+}
+
+int AdvancedControlCell::choiceIndexAt(juce::Point<float> p, float rowHeight) const noexcept
+{
+    const int n = juce::jmax(1, control_.choices.size());
+    const auto list = choiceListRect(rowHeight);
+    const auto groove = choiceGrooveRect(rowHeight);
+    if (p.y < list.getY() || p.y >= list.getBottom())
+        return -1;
+    if (p.x < list.getX() - 4.0f || p.x > groove.getRight() + 5.0f)
+        return -1;
+    return juce::jlimit(0, n - 1, static_cast<int>(std::floor((p.y - list.getY()) / rowHeight)));
+}
+
 juce::Rectangle<float> AdvancedControlCell::cellCanvasRect() const noexcept
 {
     const auto c = control_.center;
@@ -170,7 +243,15 @@ juce::Rectangle<float> AdvancedControlCell::cellCanvasRect() const noexcept
         if (control_.id == "SYS_MIDI_CHANNEL")
             body = { c.x - 64.0f, c.y - 18.0f, 128.0f, 36.0f };
         else
-            body = { c.x - 60.0f, c.y - 34.0f, 120.0f, 68.0f };
+        {
+            const auto list = choiceListRect(kChoiceRowHeight);
+            const auto groove = choiceGrooveRect(kChoiceRowHeight);
+            body = list.getUnion(groove).expanded(4.0f, 3.0f);
+        }
+    }
+    else
+    {
+        body = body.getUnion(control_.valueRect.toFloat());
     }
     return body.getUnion(control_.labelRect.toFloat()).expanded(2.0f);
 }
@@ -290,11 +371,8 @@ void AdvancedControlCell::paint(juce::Graphics& g)
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
-    const auto lr = control_.labelRect.toFloat();
-    g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::boldFont(10.5f));
-    g.drawFittedText(control_.displayName.toUpperCase(), lr.toNearestInt(),
-                     juce::Justification::centred, 1, 0.72f);
+    drawTrackedText(g, control_.displayName.toUpperCase(), control_.labelRect.toFloat(),
+                    VesperaLookAndFeel::boldFont(11.8f), kLabelIvory, 0.04f, 0.72f);
 
     if (control_.type == "Choice")
     {
@@ -314,27 +392,42 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
     const float norm = normalised();
     const auto c = control_.center;
     const float rKnob = control_.knobRadius;
-    const float rArc = rKnob + 9.0f;
     const float angleDeg = -135.0f + 270.0f * norm;
     const float centreRad = (angleDeg - 90.0f) * kPi / 180.0f;
 
-    // 12-tick brass scale arc (recessed, honey active pointer).
-    for (int i = 0; i < 12; ++i)
+    // Soft circular contact shadow under the brass knob (gradient alpha, no layers).
     {
-        const float a = (-90.0f - 135.0f + static_cast<float>(i) * (270.0f / 11.0f)) * kPi / 180.0f;
-        const float inner = rArc - ((i % 3 == 0) ? 3.0f : 1.5f);
-        const float outer = rArc + ((i % 3 == 0) ? 3.0f : 2.0f);
-        const bool lit = static_cast<float>(i) / 11.0f <= norm + 0.02f;
-        g.setColour(lit ? layout_.honey.withAlpha(0.92f) : layout_.brassDark.withAlpha(0.72f));
+        const float sr = rKnob + 9.0f;
+        juce::ColourGradient shadow(juce::Colours::black.withAlpha(0.58f), c.x, c.y + 4.0f,
+                                    juce::Colours::black.withAlpha(0.0f), c.x, c.y + sr, true);
+        g.setGradientFill(shadow);
+        g.fillEllipse(c.x - sr, c.y - sr + 4.5f, sr * 2.0f, sr * 2.0f);
+    }
+
+    // 27-tick brass scale around the knob; the active sector lights up in honey.
+    for (int i = 0; i < 27; ++i)
+    {
+        const float frac = static_cast<float>(i) / 26.0f;
+        const float valueDeg = -135.0f + 270.0f * frac;
+        const float a = (valueDeg - 90.0f) * kPi / 180.0f;
+        const bool cardinal = (i == 0 || i == 13 || i == 26);
+        const bool major = (i % 3 == 0);
+        const float inner = cardinal ? (kArcInner - 1.5f) : (major ? (kArcInner - 0.5f) : (kArcInner + 0.5f));
+        const float outer = cardinal ? (kArcOuter + 1.5f) : (major ? (kArcOuter + 0.8f) : kArcOuter);
+        const bool lit = frac <= norm + 0.02f;
+        if (lit)
+            g.setColour(layout_.honey.withAlpha(cardinal ? 0.96f : (major ? 0.88f : 0.68f)));
+        else
+            g.setColour(layout_.brassDark.withAlpha(cardinal ? 0.82f : (major ? 0.66f : 0.48f)));
         g.drawLine(c.x + std::cos(a) * inner, c.y + std::sin(a) * inner,
                    c.x + std::cos(a) * outer, c.y + std::sin(a) * outer,
-                   (i % 3 == 0) ? 1.35f : 0.9f);
+                   cardinal ? 1.6f : (major ? 1.15f : 0.8f));
     }
-    g.setColour(layout_.honey.withAlpha(0.85f));
-    g.drawLine(c.x + std::cos(centreRad) * (rKnob + 2.0f),
-               c.y + std::sin(centreRad) * (rKnob + 2.0f),
-               c.x + std::cos(centreRad) * (rArc + 3.0f),
-               c.y + std::sin(centreRad) * (rArc + 3.0f), 1.5f);
+    g.setColour(layout_.honey.withAlpha(0.92f));
+    g.drawLine(c.x + std::cos(centreRad) * (kArcInner - 0.5f),
+               c.y + std::sin(centreRad) * (kArcInner - 0.5f),
+               c.x + std::cos(centreRad) * (kArcOuter + 1.5f),
+               c.y + std::sin(centreRad) * (kArcOuter + 1.5f), 1.8f);
 
     const juce::Rectangle<float> dest(c.x - rKnob, c.y - rKnob, rKnob * 2.0f, rKnob * 2.0f);
     const auto& img = cache_.knobBrassMip();
@@ -347,10 +440,10 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
                     ? apvts_.getRawParameterValue(spec.id) : nullptr;
     const float value = raw != nullptr ? raw->load() : control_.defaultValue;
     const auto vr = control_.valueRect.toFloat();
-    g.setFont(VesperaLookAndFeel::uiFont(11.0f));
-    g.setColour(layout_.honey);
+    g.setColour(kValueChampagne);
+    g.setFont(VesperaLookAndFeel::uiFont(12.0f));
     g.drawFittedText(formatAdvancedValue(control_, value), vr.toNearestInt(),
-                     juce::Justification::centred, 1, 0.75f);
+                     juce::Justification::centred, 1, 0.72f);
 }
 
 void AdvancedControlCell::drawChoice(juce::Graphics& g) const
@@ -358,61 +451,69 @@ void AdvancedControlCell::drawChoice(juce::Graphics& g) const
     const int n = juce::jmax(1, control_.choices.size());
     const int cur = juce::jlimit(0, n - 1, juce::roundToInt(normalised()
                                                              * static_cast<float>(n - 1)));
-    const auto c = control_.center;
-    const float rowH = n <= 2 ? 17.0f : (n == 3 ? 15.0f : 13.0f);
-    const float totalH = rowH * static_cast<float>(n);
-    const juce::Rectangle<float> list(c.x - 58.0f, c.y - totalH * 0.5f + 4.0f, 116.0f, totalH);
-    g.setColour(juce::Colour(0xE6100E0C));
-    g.fillRoundedRectangle(list.expanded(3.0f, 4.0f), 5.0f);
-    g.setColour(layout_.brassDark.withAlpha(0.72f));
-    g.drawRoundedRectangle(list.expanded(3.0f, 4.0f).reduced(0.6f), 5.0f, 1.0f);
+    const auto list = choiceListRect(kChoiceRowHeight);
+    const auto groove = choiceGrooveRect(kChoiceRowHeight);
+
     for (int i = 0; i < n; ++i)
     {
-        const juce::Rectangle<float> row(list.getX(), list.getY() + rowH * static_cast<float>(i),
-                                         list.getWidth(), rowH);
+        const juce::Rectangle<float> row(list.getX(), list.getY() + kChoiceRowHeight * static_cast<float>(i),
+                                         list.getWidth(), kChoiceRowHeight);
         const bool active = i == cur;
-        if (active)
-        {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillRoundedRectangle(row.reduced(2.0f, 1.0f), 3.0f);
-            g.setColour(layout_.honey);
-            g.fillEllipse(row.getX() + 5.0f, row.getCentreY() - 2.0f, 4.0f, 4.0f);
-        }
-        g.setColour(active ? layout_.honey : layout_.ivory.withAlpha(0.66f));
-        g.setFont(active ? VesperaLookAndFeel::boldFont(9.5f)
-                         : VesperaLookAndFeel::uiFont(9.5f));
+        g.setColour(active ? kChoiceActive : kChoiceIdle);
+        g.setFont(active ? VesperaLookAndFeel::boldFont(12.0f)
+                         : VesperaLookAndFeel::uiFont(12.0f));
         g.drawFittedText(control_.choices[i],
-                         row.withTrimmedLeft(12.0f).withTrimmedRight(4.0f).toNearestInt(),
-                         juce::Justification::centred, 1, 0.68f);
+                         row.withTrimmedRight(2.0f).toNearestInt(),
+                         juce::Justification::centredRight, 1, 0.66f);
     }
+
+    // Recessed vertical brass groove with a round golden bead on the active option.
+    g.setColour(juce::Colour(0xFF0D0B09));
+    g.fillRoundedRectangle(groove, 5.0f);
+    g.setColour(layout_.brassDark.withAlpha(0.86f));
+    g.drawRoundedRectangle(groove.reduced(0.5f), 5.0f, 1.0f);
+    g.setColour(juce::Colours::black.withAlpha(0.55f));
+    g.fillRoundedRectangle(groove.reduced(2.0f).withTrimmedTop(1.5f), 3.5f);
+    const float beadY = groove.getY() + kChoiceRowHeight * (static_cast<float>(cur) + 0.5f);
+    const float beadX = groove.getCentreX();
+    g.setColour(juce::Colours::black.withAlpha(0.62f));
+    g.fillEllipse(beadX - 4.8f, beadY - 3.6f, 9.6f, 9.6f);
+    g.setColour(kChoiceActive);
+    g.fillEllipse(beadX - 4.0f, beadY - 4.0f, 8.0f, 8.0f);
+    g.setColour(layout_.champagne.withAlpha(0.85f));
+    g.fillEllipse(beadX - 2.4f, beadY - 2.8f, 2.6f, 2.2f);
 }
 
 void AdvancedControlCell::drawMidiChannel(juce::Graphics& g) const
 {
     const int cur = juce::jlimit(0, 16, juce::roundToInt(normalised() * 16.0f));
     const auto c = control_.center;
-    const juce::Rectangle<float> cap(c.x - 60.0f, c.y - 15.0f, 120.0f, 30.0f);
-    g.setColour(juce::Colour(0xEE100E0C));
-    g.fillRoundedRectangle(cap, 15.0f);
-    g.setColour(layout_.brass.withAlpha(0.72f));
-    g.drawRoundedRectangle(cap.reduced(0.6f), 15.0f, 1.2f);
+    const juce::Rectangle<float> cap(c.x - 62.0f, c.y - 16.0f, 124.0f, 32.0f);
+    juce::ColourGradient capFill(juce::Colour(0xFF15110E), cap.getX(), cap.getY(),
+                                 juce::Colour(0xFF0B0908), cap.getX(), cap.getBottom(), false);
+    g.setGradientFill(capFill);
+    g.fillRoundedRectangle(cap, 16.0f);
+    g.setColour(layout_.brass.withAlpha(0.86f));
+    g.drawRoundedRectangle(cap.reduced(0.6f), 15.6f, 1.2f);
+    g.setColour(layout_.brassDark.withAlpha(0.42f));
+    g.drawRoundedRectangle(cap.reduced(2.6f), 13.6f, 0.7f);
     auto arrow = [&](float ax, bool left)
     {
         juce::Path p;
         if (left)
-            p.addTriangle(ax + 3.0f, c.y, ax - 3.0f, c.y - 4.5f, ax - 3.0f, c.y + 4.5f);
+            p.addTriangle(ax + 3.6f, c.y, ax - 3.6f, c.y - 5.4f, ax - 3.6f, c.y + 5.4f);
         else
-            p.addTriangle(ax - 3.0f, c.y, ax + 3.0f, c.y - 4.5f, ax + 3.0f, c.y + 4.5f);
+            p.addTriangle(ax - 3.6f, c.y, ax + 3.6f, c.y - 5.4f, ax + 3.6f, c.y + 5.4f);
         g.setColour(layout_.brass);
         g.fillPath(p);
     };
-    arrow(cap.getX() + 13.0f, true);
-    arrow(cap.getRight() - 13.0f, false);
-    g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::boldFont(11.0f));
+    arrow(cap.getX() + 15.0f, true);
+    arrow(cap.getRight() - 15.0f, false);
+    g.setColour(kChoiceActive);
+    g.setFont(VesperaLookAndFeel::boldFont(12.5f));
     g.drawFittedText(control_.choices.isEmpty() ? juce::String(cur) : control_.choices[cur],
-                     cap.withTrimmedLeft(22.0f).withTrimmedRight(22.0f).toNearestInt(),
-                     juce::Justification::centred, 1, 0.7f);
+                     cap.withTrimmedLeft(26.0f).withTrimmedRight(26.0f).toNearestInt(),
+                     juce::Justification::centred, 1, 0.68f);
 }
 
 void AdvancedControlCell::mouseDown(const juce::MouseEvent& e)
@@ -431,21 +532,19 @@ void AdvancedControlCell::mouseDown(const juce::MouseEvent& e)
         if (control_.id == "SYS_MIDI_CHANNEL")
         {
             const auto c = control_.center;
-            const juce::Rectangle<float> cap(c.x - 60.0f, c.y - 15.0f, 120.0f, 30.0f);
-            if (p.x < cap.getX() + 28.0f)
+            const juce::Rectangle<float> cap(c.x - 62.0f, c.y - 16.0f, 124.0f, 32.0f);
+            if (p.x < cap.getX() + 30.0f)
                 cycleChoice(-1);
-            else if (p.x > cap.getRight() - 28.0f)
+            else if (p.x > cap.getRight() - 30.0f)
                 cycleChoice(1);
             else
                 showChannelMenu();
             return;
         }
-        const int n = juce::jmax(1, control_.choices.size());
-        const float rowH = n <= 2 ? 17.0f : (n == 3 ? 15.0f : 13.0f);
-        const float totalH = rowH * static_cast<float>(n);
-        const float top = control_.center.y - totalH * 0.5f + 4.0f;
-        const int idx = juce::jlimit(0, n - 1, static_cast<int>(std::floor((p.y - top) / rowH)));
-        setChoice(idx);
+        const int idx = choiceIndexAt(p, kChoiceRowHeight);
+        if (idx >= 0)
+            setChoice(idx);
+        choiceDragging_ = choiceGrooveRect(kChoiceRowHeight).expanded(5.0f, 2.0f).contains(p);
         return;
     }
     dragging_ = true;
@@ -457,6 +556,19 @@ void AdvancedControlCell::mouseDown(const juce::MouseEvent& e)
 
 void AdvancedControlCell::mouseDrag(const juce::MouseEvent& e)
 {
+    if (choiceDragging_)
+    {
+        const int n = juce::jmax(1, control_.choices.size());
+        const auto list = choiceListRect(kChoiceRowHeight);
+        const float py = toBase(e.position).y;
+        const int idx = juce::jlimit(0, n - 1,
+            static_cast<int>(std::floor((py - list.getY()) / kChoiceRowHeight)));
+        const int cur = juce::jlimit(0, n - 1, juce::roundToInt(normalised()
+                                                                 * static_cast<float>(n - 1)));
+        if (idx != cur)
+            setChoice(idx);
+        return;
+    }
     if (! dragging_)
         return;
     const float fine = (e.mods.isShiftDown() || e.mods.isCtrlDown()) ? 0.2f : 1.0f;
@@ -468,6 +580,11 @@ void AdvancedControlCell::mouseDrag(const juce::MouseEvent& e)
 
 void AdvancedControlCell::mouseUp(const juce::MouseEvent&)
 {
+    if (choiceDragging_)
+    {
+        choiceDragging_ = false;
+        return;
+    }
     if (! dragging_)
         return;
     dragging_ = false;
@@ -555,99 +672,146 @@ void ChromaAstrolabe::drawStatic(juce::Graphics& g) const
 {
     const auto pr = layout_.advanced.rightPanelRect.toFloat();
     const auto ca = layout_.advanced;
-    g.setColour(juce::Colour(0xFF12100E));
-    g.fillRoundedRectangle(pr, 7.0f);
-    g.setColour(juce::Colour(0xFF1C1814));
-    g.fillRoundedRectangle(pr.reduced(2.0f), 6.0f);
-    // warm parchment vignette
-    {
-        juce::ColourGradient vg(juce::Colour(0x2EE9B872), pr.getCentreX(), pr.getCentreY(),
-                                juce::Colour(0x00151311), pr.getRight(), pr.getBottom(), true);
-        g.setGradientFill(vg);
-        g.fillRoundedRectangle(pr.reduced(3.0f), 5.0f);
-    }
-    g.setColour(layout_.brass.withAlpha(0.75f));
-    g.drawRoundedRectangle(pr.reduced(0.8f), 7.0f, 1.4f);
-    g.setColour(layout_.brassDark.withAlpha(0.55f));
-    g.drawRoundedRectangle(pr.reduced(5.0f), 5.0f, 0.8f);
-
-    const auto tr = ca.astroTitleRect.toFloat();
-    g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::displayFont(15.5f));
-    g.drawFittedText("CHROMA ASTROLABE", tr.toNearestInt(), juce::Justification::centred, 1, 0.8f);
-
     const auto c = ca.astroCenter;
     const float R = ca.astroCompassRadius;
+    const float Ri = ca.astroCompassInnerRadius;
+    const float rn = ca.astroNoteRingRadius;
+    const float noteR = ca.astroNoteMedallionRadius;
     const float hub = ca.astroHubRadius;
-    // engraved rings
-    g.setColour(layout_.brass.withAlpha(0.78f));
-    g.drawEllipse(c.x - R, c.y - R, R * 2.0f, R * 2.0f, 1.6f);
-    g.setColour(layout_.brassDark.withAlpha(0.80f));
-    g.drawEllipse(c.x - R * 0.72f, c.y - R * 0.72f, R * 1.44f, R * 1.44f, 1.0f);
-    g.drawEllipse(c.x - R * 1.08f, c.y - R * 1.08f, R * 2.16f, R * 2.16f, 0.8f);
-    for (int i = 0; i < 72; ++i)
+
+    drawRecessedPanel(g, pr);
+
+    // Recessed parchment-glass compass field.
+    const auto glass = ca.astroGlassRect.toFloat();
     {
-        const float a = (-90.0f + static_cast<float>(i) * 5.0f) * kPi / 180.0f;
-        const bool major = (i % 6 == 0);
-        const float r0 = R * (major ? 0.90f : 0.95f);
-        const float r1 = R * 1.03f;
-        g.setColour((major ? layout_.brass : layout_.brassDark).withAlpha(major ? 0.75f : 0.45f));
-        g.drawLine(c.x + std::cos(a) * r0, c.y + std::sin(a) * r0,
-                   c.x + std::cos(a) * r1, c.y + std::sin(a) * r1, major ? 1.2f : 0.7f);
+        juce::ColourGradient vignette(juce::Colour(0xFF2A2016), c.x, c.y,
+                                      juce::Colour(0xFF120E0B), c.x + glass.getWidth() * 0.54f,
+                                      c.y + glass.getHeight() * 0.54f, true);
+        g.setGradientFill(vignette);
+        g.fillRoundedRectangle(glass, 6.0f);
+        g.setColour(layout_.brassDark.withAlpha(0.20f));
+        for (float rr : { 56.0f, 45.0f, 36.0f })
+            g.drawEllipse(c.x - rr, c.y - rr, rr * 2.0f, rr * 2.0f, 0.7f);
+        g.setColour(layout_.brass.withAlpha(0.13f));
+        g.drawLine(c.x - 58.0f, c.y, c.x + 58.0f, c.y, 0.7f);
+        g.drawLine(c.x, c.y - 58.0f, c.x, c.y + 58.0f, 0.7f);
+        g.setColour(layout_.brassDark.withAlpha(0.62f));
+        g.drawRoundedRectangle(glass.reduced(0.6f), 6.0f, 1.0f);
     }
-    // 12 note medallions + letters
+
+    // Massive aged-brass compass ring (R=84 outer, Ri=66 inner), 60 engraved ticks.
+    {
+        juce::Path ring;
+        ring.setUsingNonZeroWinding(false);
+        ring.addEllipse(c.x - R, c.y - R, R * 2.0f, R * 2.0f);
+        ring.addEllipse(c.x - Ri, c.y - Ri, Ri * 2.0f, Ri * 2.0f);
+        juce::ColourGradient brassRing(juce::Colour(0xFF4A3620), c.x, c.y,
+                                       juce::Colour(0xFF4A3620), c.x + R, c.y, true);
+        brassRing.addColour(0.76, juce::Colour(0xFF4A3620));
+        brassRing.addColour(0.80, juce::Colour(0xFF8A6739));
+        brassRing.addColour(0.88, juce::Colour(0xFFD6B56F));
+        brassRing.addColour(0.95, juce::Colour(0xFFE2C683));
+        brassRing.addColour(1.0, juce::Colour(0xFF5A4226));
+        g.setGradientFill(brassRing);
+        g.fillPath(ring);
+        g.setColour(juce::Colour(0xFF3A2A18));
+        g.drawEllipse(c.x - R, c.y - R, R * 2.0f, R * 2.0f, 1.8f);
+        g.setColour(layout_.brass.withAlpha(0.55f));
+        g.drawEllipse(c.x - R + 1.6f, c.y - R + 1.6f, (R - 1.6f) * 2.0f, (R - 1.6f) * 2.0f, 0.8f);
+        g.setColour(juce::Colour(0xFF352514));
+        g.drawEllipse(c.x - Ri, c.y - Ri, Ri * 2.0f, Ri * 2.0f, 1.6f);
+        g.setColour(layout_.brass.withAlpha(0.38f));
+        g.drawEllipse(c.x - Ri - 1.2f, c.y - Ri - 1.2f, (Ri + 1.2f) * 2.0f, (Ri + 1.2f) * 2.0f, 0.8f);
+        for (int i = 0; i < 60; ++i)
+        {
+            const float a = (-90.0f + static_cast<float>(i) * 6.0f) * kPi / 180.0f;
+            const bool major = (i % 5 == 0);
+            const float r0 = major ? 79.4f : 80.8f;
+            const float r1 = major ? 83.2f : 82.3f;
+            g.setColour(juce::Colour(0xFF332312).withAlpha(major ? 0.80f : 0.55f));
+            g.drawLine(c.x + std::cos(a) * r0, c.y + std::sin(a) * r0,
+                       c.x + std::cos(a) * r1, c.y + std::sin(a) * r1, major ? 1.25f : 0.8f);
+        }
+    }
+
+    // Twelve engraved note medallions on the brass ring.
     for (int i = 0; i < 12; ++i)
     {
         const float a = (-90.0f + static_cast<float>(i) * 30.0f) * kPi / 180.0f;
-        const float nx = c.x + std::cos(a) * R;
-        const float ny = c.y + std::sin(a) * R;
-        g.setColour(juce::Colour(0xFF151210));
-        g.fillEllipse(nx - 8.0f, ny - 8.0f, 16.0f, 16.0f);
-        g.setColour(layout_.brass.withAlpha(0.82f));
-        g.drawEllipse(nx - 8.0f, ny - 8.0f, 16.0f, 16.0f, 1.0f);
-        g.setColour(layout_.ivory.withAlpha(0.9f));
-        g.setFont(VesperaLookAndFeel::boldFont(8.0f));
-        g.drawFittedText(noteNameAt(layout_, i),
-                         juce::Rectangle<float>(nx - 9.0f, ny - 6.5f, 18.0f, 13.0f).toNearestInt(),
-                         juce::Justification::centred, 1, 0.7f);
+        const float nx = c.x + std::cos(a) * rn;
+        const float ny = c.y + std::sin(a) * rn;
+        juce::ColourGradient medal(juce::Colour(0xFF34271A), nx, ny - noteR * 0.4f,
+                                   juce::Colour(0xFF17110C), nx, ny + noteR, true);
+        g.setGradientFill(medal);
+        g.fillEllipse(nx - noteR, ny - noteR, noteR * 2.0f, noteR * 2.0f);
+        g.setColour(juce::Colour(0xFFE0C27E).withAlpha(0.90f));
+        g.drawEllipse(nx - noteR, ny - noteR, noteR * 2.0f, noteR * 2.0f, 1.05f);
+        g.setColour(juce::Colour(0xFF1A120B).withAlpha(0.85f));
+        g.drawEllipse(nx - noteR + 1.5f, ny - noteR + 1.5f, (noteR - 1.5f) * 2.0f, (noteR - 1.5f) * 2.0f, 0.6f);
+        drawTrackedText(g, noteNameAt(layout_, i),
+                        juce::Rectangle<float>(nx - noteR, ny - 7.0f, noteR * 2.0f, 14.0f),
+                        VesperaLookAndFeel::boldFont(9.5f), kLabelIvory, 0.0f, 0.64f);
     }
-    // hub disc
-    g.setColour(juce::Colour(0xFF201A14));
-    g.fillEllipse(c.x - hub, c.y - hub, hub * 2.0f, hub * 2.0f);
-    g.setColour(layout_.brass.withAlpha(0.88f));
-    g.drawEllipse(c.x - hub, c.y - hub, hub * 2.0f, hub * 2.0f, 1.5f);
-    g.setColour(layout_.brassDark.withAlpha(0.55f));
-    g.drawEllipse(c.x - hub + 4.0f, c.y - hub + 4.0f, (hub - 4.0f) * 2.0f, (hub - 4.0f) * 2.0f, 0.8f);
 
-    // bottom caption boxes
-    const auto kr = ca.astroKeyRect.toFloat();
+    // Recessed central hub medallion.
+    {
+        juce::ColourGradient hubFill(juce::Colour(0xFF2A2118), c.x, c.y - hub * 0.35f,
+                                     juce::Colour(0xFF130F0C), c.x, c.y + hub, true);
+        g.setGradientFill(hubFill);
+        g.fillEllipse(c.x - hub, c.y - hub, hub * 2.0f, hub * 2.0f);
+        g.setColour(layout_.brass.withAlpha(0.90f));
+        g.drawEllipse(c.x - hub, c.y - hub, hub * 2.0f, hub * 2.0f, 1.6f);
+        g.setColour(layout_.brassDark.withAlpha(0.60f));
+        g.drawEllipse(c.x - hub + 3.5f, c.y - hub + 3.5f, (hub - 3.5f) * 2.0f, (hub - 3.5f) * 2.0f, 0.8f);
+    }
+
+    // Clean bottom telemetry strip (no boxes, labels only; live values paint on top).
     const auto er = ca.astroEntropyRect.toFloat();
-    g.setColour(juce::Colour(0xFF14110E));
-    g.fillRoundedRectangle(kr, 4.0f);
-    g.fillRoundedRectangle(er, 4.0f);
-    g.setColour(layout_.brassDark.withAlpha(0.6f));
-    g.drawRoundedRectangle(kr, 4.0f, 0.9f);
-    g.drawRoundedRectangle(er, 4.0f, 0.9f);
+    g.setColour(kTelemetryMuted);
+    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
+    g.drawText("ENTROPY", juce::Rectangle<float>(er.getX() + 2.0f, er.getY() + 24.0f,
+                                                  er.getWidth() - 4.0f, 12.0f).toNearestInt(),
+               juce::Justification::centredLeft, false);
+
     const auto kl = ca.astroKeyLockRect.toFloat();
+    const juce::Rectangle<float> track(kl.getX() + 8.0f, kl.getY() + 5.0f,
+                                       kl.getWidth() - 16.0f, 8.0f);
+    g.setColour(juce::Colour(0xFF1A1612));
+    g.fillRoundedRectangle(track, 4.0f);
+    g.setColour(layout_.brassDark.withAlpha(0.82f));
+    g.drawRoundedRectangle(track.reduced(0.4f), 4.0f, 0.8f);
+    g.setColour(kTelemetryMuted);
+    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
+    g.drawText("KEY LOCK", juce::Rectangle<float>(kl.getX(), kl.getY() + 24.0f,
+                                                   kl.getWidth(), 12.0f).toNearestInt(),
+               juce::Justification::centred, false);
+
     const auto dm = ca.astroDamperRect.toFloat();
-    g.setColour(juce::Colour(0xFF14110E));
-    g.fillRoundedRectangle(kl, 4.0f);
-    g.fillRoundedRectangle(dm, 4.0f);
-    g.setColour(layout_.brassDark.withAlpha(0.6f));
-    g.drawRoundedRectangle(kl, 4.0f, 0.9f);
-    g.drawRoundedRectangle(dm, 4.0f, 0.9f);
+    const float lx = dm.getCentreX();
+    const float ly = dm.getY() + 9.0f;
+    g.setColour(juce::Colour(0xFF1B1611));
+    g.fillEllipse(lx - 7.0f, ly - 7.0f, 14.0f, 14.0f);
+    g.setColour(layout_.brass.withAlpha(0.86f));
+    g.drawEllipse(lx - 7.0f, ly - 7.0f, 14.0f, 14.0f, 1.2f);
+    g.setColour(kTelemetryMuted);
+    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
+    g.drawText("DAMPER", juce::Rectangle<float>(dm.getX(), dm.getY() + 24.0f,
+                                                 dm.getWidth(), 12.0f).toNearestInt(),
+               juce::Justification::centred, false);
+
+    drawPanelTitle(g, pr, "CHROMA ASTROLABE", ca.astroTitleRect.toFloat());
 }
 
 void ChromaAstrolabe::paintLive(juce::Graphics& g) const
 {
     const auto ca = layout_.advanced;
     const auto c = ca.astroCenter;
-    const float R = ca.astroCompassRadius;
+    const float Ri = ca.astroCompassInnerRadius;
     const float hub = ca.astroHubRadius;
     const auto& tel = telemetry_;
 
-    // Active chord lines between strong pitch classes on the inner chroma ring.
-    const float nodeRing = R * 0.72f;
+    // Active chord lines between strong pitch classes inside the inner disk.
+    const float nodeRing = Ri * 0.78f;
     int active[12];
     int nActive = 0;
     for (int i = 0; i < 12; ++i)
@@ -660,11 +824,11 @@ void ChromaAstrolabe::paintLive(juce::Graphics& g) const
             const float strength = juce::jmin(1.0f, 0.5f * (tel.chroma[i] + tel.chroma[j]));
             const float ai = (-90.0f + static_cast<float>(i) * 30.0f) * kPi / 180.0f;
             const float aj = (-90.0f + static_cast<float>(j) * 30.0f) * kPi / 180.0f;
-            g.setColour(layout_.honey.withAlpha(0.16f + 0.30f * strength));
+            g.setColour(layout_.honey.withAlpha(0.18f + 0.34f * strength));
             g.drawLine(c.x + std::cos(ai) * nodeRing, c.y + std::sin(ai) * nodeRing,
                        c.x + std::cos(aj) * nodeRing, c.y + std::sin(aj) * nodeRing, 1.0f);
         }
-    // Warm honey-gold nodes on the 12 notes.
+    // Warm honey-gold nodes and spokes.
     for (int i = 0; i < 12; ++i)
     {
         const float a = (-90.0f + static_cast<float>(i) * 30.0f) * kPi / 180.0f;
@@ -674,101 +838,90 @@ void ChromaAstrolabe::paintLive(juce::Graphics& g) const
             juce::jmax(tel.chroma[i], tel.g_str[i]));
         if (strength > 0.03f)
         {
-            const float gr = 13.0f + 8.0f * strength;
-            juce::ColourGradient glow(layout_.honey.withAlpha(0.42f * strength), nx, ny,
+            const float gr = 11.0f + 7.0f * strength;
+            juce::ColourGradient glow(layout_.honey.withAlpha(0.44f * strength), nx, ny,
                                       layout_.honey.withAlpha(0.0f), nx + gr, ny, true);
             g.setGradientFill(glow);
             g.fillEllipse(nx - gr, ny - gr, gr * 2.0f, gr * 2.0f);
             g.setColour(layout_.champagne.withAlpha(0.55f + 0.45f * strength));
-            g.fillEllipse(nx - 2.0f - 2.5f * strength, ny - 2.0f - 2.5f * strength,
-                          4.0f + 5.0f * strength, 4.0f + 5.0f * strength);
+            g.fillEllipse(nx - 2.0f - 2.2f * strength, ny - 2.0f - 2.2f * strength,
+                          4.0f + 4.4f * strength, 4.0f + 4.4f * strength);
         }
-        g.setColour(layout_.brass.withAlpha(0.55f));
+        g.setColour(layout_.brass.withAlpha(0.50f));
         g.drawLine(c.x + std::cos(a) * (hub + 1.0f), c.y + std::sin(a) * (hub + 1.0f),
-                   c.x + std::cos(a) * (nodeRing - 5.0f),
-                   c.y + std::sin(a) * (nodeRing - 5.0f), 0.7f);
+                   c.x + std::cos(a) * (nodeRing - 4.0f),
+                   c.y + std::sin(a) * (nodeRing - 4.0f), 0.7f);
     }
 
     // Central key label.
     const bool valid = telemetryValid(tel);
-    g.setColour(layout_.ivory);
     if (valid)
     {
-        g.setFont(VesperaLookAndFeel::displayFont(17.0f));
+        g.setColour(layout_.ivory);
+        g.setFont(VesperaLookAndFeel::displayFont(22.0f));
         g.drawFittedText(noteNameAt(layout_, keyTonic(tel)),
-                         juce::Rectangle<float>(c.x - hub, c.y - 16.0f, hub * 2.0f, 18.0f).toNearestInt(),
-                         juce::Justification::centred, 1, 0.7f);
-        g.setFont(VesperaLookAndFeel::boldFont(8.0f));
-        g.setColour(layout_.honey);
+                         juce::Rectangle<float>(c.x - hub, c.y - 19.0f, hub * 2.0f, 24.0f).toNearestInt(),
+                         juce::Justification::centred, 1, 0.66f);
+        g.setColour(kTitleBrass);
+        g.setFont(VesperaLookAndFeel::boldFont(9.5f).withExtraKerningFactor(0.12f));
         g.drawFittedText(keyIsMinor(tel) ? "MINOR" : "MAJOR",
-                         juce::Rectangle<float>(c.x - hub, c.y + 2.0f, hub * 2.0f, 13.0f).toNearestInt(),
-                         juce::Justification::centred, 1, 0.7f);
+                         juce::Rectangle<float>(c.x - hub, c.y + 6.0f, hub * 2.0f, 13.0f).toNearestInt(),
+                         juce::Justification::centred, 1, 0.66f);
     }
     else
     {
-        g.setFont(VesperaLookAndFeel::displayFont(17.0f));
+        g.setColour(layout_.ivory);
+        g.setFont(VesperaLookAndFeel::displayFont(22.0f));
         g.drawFittedText(juce::String::fromUTF8("\xE2\x80\x94"),
-                         juce::Rectangle<float>(c.x - hub, c.y - 10.0f, hub * 2.0f, 20.0f).toNearestInt(),
-                         juce::Justification::centred, 1, 0.7f);
+                         juce::Rectangle<float>(c.x - hub, c.y - 13.0f, hub * 2.0f, 26.0f).toNearestInt(),
+                         juce::Justification::centred, 1, 0.66f);
     }
 
-    // KEY / ENTROPY caption.
-    const auto kr = ca.astroKeyRect.toFloat();
-    g.setFont(VesperaLookAndFeel::boldFont(9.5f));
-    g.setColour(layout_.ivory);
-    const juce::String keyLine = valid
-        ? ("KEY  " + noteNameAt(layout_, keyTonic(tel)) + "  " + (keyIsMinor(tel) ? "MINOR" : "MAJOR"))
-        : juce::String("KEY  ") + juce::String::fromUTF8("\xE2\x80\x94");
-    g.drawFittedText(keyLine, kr.toNearestInt(), juce::Justification::centred, 1, 0.75f);
-
+    // Left telemetry cell: H value (label is static).
     const auto er = ca.astroEntropyRect.toFloat();
-    g.setColour(layout_.honey);
-    g.drawFittedText("ENTROPY   H " + juce::String(juce::jlimit(0.0f, 1.0f, tel.entropy), 2),
-                     er.toNearestInt(), juce::Justification::centred, 1, 0.75f);
+    g.setColour(juce::Colour(0xFFEDE1CB));
+    g.setFont(VesperaLookAndFeel::uiFont(14.0f));
+    g.drawText("H " + juce::String(juce::jlimit(0.0f, 1.0f, tel.entropy), 2),
+               juce::Rectangle<float>(er.getX() + 2.0f, er.getY() + 2.0f,
+                                      er.getWidth() - 4.0f, 20.0f).toNearestInt(),
+               juce::Justification::centredLeft, false);
 
-    // KEY LOCK horizontal brass indicator (w_key).
+    // Centre telemetry cell: recessed pill track with golden thumb (w_key).
     const auto kl = ca.astroKeyLockRect.toFloat();
-    g.setFont(VesperaLookAndFeel::boldFont(8.0f));
-    g.setColour(layout_.ivory);
-    g.drawFittedText("KEY LOCK", juce::Rectangle<float>(kl.getX() + 3.0f, kl.getY(),
-                                                      56.0f, kl.getHeight()).toNearestInt(),
-                     juce::Justification::centredLeft, 1, 0.7f);
-    const juce::Rectangle<float> bar(kl.getX() + 60.0f, kl.getCentreY() - 3.0f,
-                                     kl.getWidth() - 66.0f, 6.0f);
-    g.setColour(juce::Colour(0xFF2A241C));
-    g.fillRoundedRectangle(bar, 3.0f);
+    const juce::Rectangle<float> track(kl.getX() + 8.0f, kl.getY() + 5.0f,
+                                       kl.getWidth() - 16.0f, 8.0f);
     const float wk = juce::jlimit(0.0f, 1.0f, tel.w_key);
-    if (wk > 0.005f)
+    if (wk > 0.01f)
     {
-        g.setColour(layout_.honey);
-        g.fillRoundedRectangle(bar.withWidth(juce::jmax(3.0f, bar.getWidth() * wk)), 3.0f);
+        juce::ColourGradient fill(layout_.honey.withAlpha(0.25f), track.getX(), track.getY(),
+                                  layout_.honey.withAlpha(0.58f), track.getRight(), track.getY(), false);
+        g.setGradientFill(fill);
+        g.fillRoundedRectangle(track.withWidth(juce::jmax(4.0f, track.getWidth() * wk)), 4.0f);
     }
-    g.setColour(layout_.brassDark.withAlpha(0.8f));
-    g.drawRoundedRectangle(bar.reduced(0.4f), 3.0f, 0.8f);
+    const float thumbX = track.getX() + track.getWidth() * wk;
+    const float thumbY = track.getCentreY();
+    g.setColour(juce::Colours::black.withAlpha(0.65f));
+    g.fillEllipse(thumbX - 5.4f, thumbY - 4.2f, 10.8f, 10.8f);
+    g.setColour(kChoiceActive);
+    g.fillEllipse(thumbX - 4.5f, thumbY - 4.5f, 9.0f, 9.0f);
+    g.setColour(layout_.champagne.withAlpha(0.9f));
+    g.fillEllipse(thumbX - 2.5f, thumbY - 3.0f, 2.8f, 2.4f);
 
-    // DAMPER honey lens (damper_gate).
+    // Right telemetry cell: recessed honey-gold damper lens.
     const auto dm = ca.astroDamperRect.toFloat();
-    g.setFont(VesperaLookAndFeel::boldFont(8.0f));
-    g.setColour(layout_.ivory);
-    g.drawFittedText("DAMPER", juce::Rectangle<float>(dm.getX() + 3.0f, dm.getY(),
-                                                    60.0f, dm.getHeight()).toNearestInt(),
-                     juce::Justification::centredLeft, 1, 0.7f);
+    const float lx = dm.getCentreX();
+    const float ly = dm.getY() + 9.0f;
     const float dg = juce::jlimit(0.0f, 1.0f, tel.damper_gate);
-    const float lx = dm.getX() + 84.0f;
-    const float ly = dm.getCentreY();
-    g.setColour(juce::Colour(0xFF2A241C));
-    g.fillEllipse(lx - 7.0f, ly - 7.0f, 14.0f, 14.0f);
     if (dg > 0.01f)
     {
-        juce::ColourGradient lens(layout_.honey.withAlpha(0.35f + 0.55f * dg), lx, ly,
-                                  juce::Colour(0xFFE9B872).withAlpha(0.10f), lx + 12.0f, ly, true);
+        juce::ColourGradient lens(layout_.honey.withAlpha(0.30f + 0.62f * dg), lx - 2.0f, ly - 2.0f,
+                                  juce::Colour(0xFFE9B872).withAlpha(0.08f + 0.18f * dg),
+                                  lx + 6.5f, ly + 6.5f, true);
         g.setGradientFill(lens);
-        g.fillEllipse(lx - 7.0f, ly - 7.0f, 14.0f, 14.0f);
-        g.setColour(layout_.champagne.withAlpha(0.75f * dg));
-        g.fillEllipse(lx - 3.0f, ly - 4.0f, 4.0f, 3.0f);
+        g.fillEllipse(lx - 6.0f, ly - 6.0f, 12.0f, 12.0f);
+        g.setColour(layout_.champagne.withAlpha(0.78f * dg));
+        g.fillEllipse(lx - 3.0f, ly - 3.6f, 3.8f, 2.8f);
     }
-    g.setColour(layout_.brass.withAlpha(0.8f));
-    g.drawEllipse(lx - 7.0f, ly - 7.0f, 14.0f, 14.0f, 1.0f);
 }
 
 void ChromaAstrolabe::paint(juce::Graphics& g)
@@ -915,93 +1068,89 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
-    g.setColour(juce::Colour(0xFF12100E));
-    g.fillRoundedRectangle(pr, 7.0f);
-    g.setColour(juce::Colour(0xFF1B1713));
-    g.fillRoundedRectangle(pr.reduced(2.0f), 6.0f);
-    g.setColour(layout_.brass.withAlpha(0.75f));
-    g.drawRoundedRectangle(pr.reduced(0.8f), 7.0f, 1.4f);
-    g.setColour(layout_.brassDark.withAlpha(0.55f));
-    g.drawRoundedRectangle(pr.reduced(5.0f), 5.0f, 0.8f);
-
-    g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::displayFont(15.0f));
-    g.drawFittedText("MIDI CC LEARN MAP", ca.midiTitleRect.toFloat().toNearestInt(),
-                     juce::Justification::centred, 1, 0.8f);
+    drawRecessedPanel(g, pr);
 
     const auto table = ca.midiTableRect.toFloat();
-    const char* headers[4] = { "CC", "PAR", "LEARN", "VALUE" };
-    g.setFont(VesperaLookAndFeel::boldFont(8.0f));
-    g.setColour(layout_.honey);
-    for (int i = 0; i < 4; ++i)
+    const float colX[3] = { ca.midiColumnX[0], ca.midiColumnX[1], ca.midiColumnX[2] };
+    const char* headers[3] = { "CC", "PARAMETER", "VALUE" };
+    g.setFont(VesperaLookAndFeel::boldFont(9.5f).withExtraKerningFactor(0.06f));
+    g.setColour(juce::Colour(0xFFA6967C));
+    for (int i = 0; i < 3; ++i)
     {
-        const float x = ca.midiColumnX[i];
-        const float w = i == 3 ? (table.getRight() - x) : (ca.midiColumnX[i + 1] - x - 2.0f);
-        g.drawFittedText(headers[i], juce::Rectangle<float>(x, table.getY(), w, 16.0f).toNearestInt(),
-                         juce::Justification::centredLeft, 1, 0.7f);
+        const float x = colX[i];
+        const float w = i == 2 ? (table.getRight() - x) : (colX[i + 1] - x - 6.0f);
+        g.drawText(headers[i], juce::Rectangle<float>(x, table.getY() + 2.0f, w, 16.0f).toNearestInt(),
+                   i == 2 ? juce::Justification::centredLeft : juce::Justification::centredLeft, false);
     }
-    g.setColour(layout_.brassDark.withAlpha(0.55f));
-    g.drawLine(table.getX(), table.getY() + 16.0f, table.getRight(), table.getY() + 16.0f, 0.8f);
+    g.setColour(layout_.brassDark.withAlpha(0.62f));
+    g.drawLine(table.getX(), table.getY() + 20.0f, table.getRight(), table.getY() + 20.0f, 0.9f);
 
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
     const float rowH = ca.midiRowHeight;
-    const float rowsTop = table.getY() + 19.0f;
+    const float rowsTop = table.getY() + 22.0f;
     const int learnTarget = processor_.midiRouter().learnTarget();
-    g.setFont(VesperaLookAndFeel::uiFont(9.0f));
     for (int r = 0; r < nRows; ++r)
     {
         const float y = rowsTop + static_cast<float>(r) * rowH;
-        const juce::Rectangle<float> rowRect(table.getX() - 2.0f, y - 1.0f,
-                                             table.getWidth() + 4.0f, rowH);
+        const juce::Rectangle<float> rowRect(table.getX() - 4.0f, y, table.getWidth() + 8.0f, rowH - 1.0f);
         const bool selected = rows[r].cc == selectedCc_;
+        if ((r & 1) != 0)
+        {
+            g.setColour(juce::Colours::white.withAlpha(0.035f));
+            g.fillRoundedRectangle(rowRect, 3.0f);
+        }
         if (selected)
         {
-            g.setColour(layout_.honey.withAlpha(0.13f));
+            g.setColour(layout_.honey.withAlpha(0.15f));
             g.fillRoundedRectangle(rowRect, 3.0f);
+            g.setColour(kChoiceActive);
+            g.fillRoundedRectangle(rowRect.withWidth(2.2f), 1.0f);
         }
         const int pIdx = juce::jlimit(0, static_cast<int>(kParamCount) - 1, rows[r].param);
         const auto& spec = kParamSpecs[static_cast<std::size_t>(pIdx)];
-        g.setColour(layout_.ivory);
-        g.drawText("CC " + juce::String(rows[r].cc),
-                   juce::Rectangle<float>(ca.midiColumnX[0], y, 44.0f, rowH - 2.0f).toNearestInt(),
-                   juce::Justification::centredLeft, false);
-        g.drawFittedText(spec.displayName,
-                         juce::Rectangle<float>(ca.midiColumnX[1], y,
-                            ca.midiColumnX[2] - ca.midiColumnX[1] - 3.0f, rowH - 2.0f).toNearestInt(),
-                         juce::Justification::centredLeft, 1, 0.72f);
+        g.setColour(kLabelIvory);
+        g.setFont(VesperaLookAndFeel::uiFont(11.5f));
+        g.drawFittedText("CC " + juce::String(rows[r].cc),
+                         juce::Rectangle<float>(colX[0], y, colX[1] - colX[0] - 8.0f, rowH - 1.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.75f);
         const bool learning = learnTarget == rows[r].param;
-        g.setColour(learning ? layout_.honey : layout_.brass.withAlpha(0.75f));
-        g.drawText(learning ? "ARMED" : "MAP",
-                   juce::Rectangle<float>(ca.midiColumnX[2], y,
-                       ca.midiColumnX[3] - ca.midiColumnX[2] - 2.0f, rowH - 2.0f).toNearestInt(),
-                   juce::Justification::centredLeft, false);
+        g.setColour(learning || selected ? kChoiceActive : kLabelIvory);
+        g.setFont(learning ? VesperaLookAndFeel::boldFont(11.5f) : VesperaLookAndFeel::uiFont(11.5f));
+        g.drawFittedText(spec.displayName,
+                         juce::Rectangle<float>(colX[1], y, colX[2] - colX[1] - 8.0f, rowH - 1.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.68f);
         const auto* raw = processor_.parameters().getRawParameterValue(spec.id);
         const float rawVal = raw != nullptr ? raw->load() : spec.defaultValue;
-        g.setColour(layout_.ivory.withAlpha(0.85f));
+        g.setColour(kValueChampagne.withAlpha(0.90f));
+        g.setFont(VesperaLookAndFeel::uiFont(11.5f));
         g.drawFittedText(formatParamValue(spec, rawVal),
-                         juce::Rectangle<float>(ca.midiColumnX[3], y,
-                            juce::jmax(24.0f, table.getRight() - ca.midiColumnX[3]), rowH - 2.0f).toNearestInt(),
-                         juce::Justification::centredLeft, 1, 0.6f);
+                         juce::Rectangle<float>(colX[2], y, juce::jmax(24.0f, table.getRight() - colX[2]),
+                                                rowH - 1.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.60f);
     }
     if (nRows == 0)
     {
-        g.setColour(layout_.ivory.withAlpha(0.55f));
-        g.setFont(VesperaLookAndFeel::uiFont(9.5f));
+        g.setColour(kLabelIvory.withAlpha(0.58f));
+        g.setFont(VesperaLookAndFeel::uiFont(10.5f));
         g.drawFittedText("No MIDI CC mappings",
-                         juce::Rectangle<float>(table.getX(), rowsTop, table.getWidth(), 30.0f).toNearestInt(),
+                         juce::Rectangle<float>(table.getX(), rowsTop, table.getWidth(), 36.0f).toNearestInt(),
                          juce::Justification::centred, 1, 0.8f);
     }
 
     auto drawButton = [&](const UiRect& rr, const juce::String& label, bool enabled)
     {
         const auto r = rr.toFloat();
-        g.setColour(enabled ? juce::Colour(0xFF2A241C) : juce::Colour(0xFF1A1714));
-        g.fillRoundedRectangle(r, 5.0f);
-        g.setColour((enabled ? layout_.brass : layout_.brassDark).withAlpha(0.8f));
-        g.drawRoundedRectangle(r.reduced(0.6f), 5.0f, 1.1f);
-        g.setColour(enabled ? layout_.ivory : layout_.ivory.withAlpha(0.4f));
-        g.setFont(VesperaLookAndFeel::boldFont(9.5f));
+        juce::ColourGradient fill(enabled ? juce::Colour(0xFF31291F) : juce::Colour(0xFF1A1714),
+                                  r.getX(), r.getY(),
+                                  enabled ? juce::Colour(0xFF1D1813) : juce::Colour(0xFF141210),
+                                  r.getX(), r.getBottom(), false);
+        g.setGradientFill(fill);
+        g.fillRoundedRectangle(r, 6.0f);
+        g.setColour((enabled ? layout_.brass : layout_.brassDark).withAlpha(enabled ? 0.85f : 0.55f));
+        g.drawRoundedRectangle(r.reduced(0.6f), 5.6f, 1.15f);
+        g.setColour(enabled ? kLabelIvory : kLabelIvory.withAlpha(0.42f));
+        g.setFont(VesperaLookAndFeel::boldFont(10.0f));
         g.drawFittedText(label, r.toNearestInt(), juce::Justification::centred, 1, 0.75f);
     };
     drawButton(ca.midiClearSelectedRect, "Clear Selected", selectedCc_ >= 0 && nRows > 0);
@@ -1011,19 +1160,17 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
     const int learnT = processor_.midiRouter().learnTarget();
     if (learnT >= 0 && learnT < static_cast<int>(kParamCount))
     {
-        g.setColour(layout_.honey);
-        g.setFont(VesperaLookAndFeel::boldFont(8.5f));
-        g.drawFittedText("LEARN: " + juce::String(kParamSpecs[static_cast<std::size_t>(learnT)].displayName)
-                             + " - move a CC controller",
-                         hint.toNearestInt(), juce::Justification::centred, 1, 0.72f);
+        drawTrackedText(g, "LEARN: " + juce::String(kParamSpecs[static_cast<std::size_t>(learnT)].displayName)
+                           + " - move a CC controller",
+                        hint, VesperaLookAndFeel::boldFont(9.2f), layout_.honey, 0.01f, 0.72f);
     }
     else
     {
-        g.setColour(layout_.ivory.withAlpha(0.65f));
-        g.setFont(VesperaLookAndFeel::uiFont(8.5f));
-        g.drawFittedText("Right-click any knob: MIDI Learn (CC)",
-                         hint.toNearestInt(), juce::Justification::centred, 1, 0.72f);
+        drawTrackedText(g, "Right-click any knob: MIDI Learn (CC)", hint,
+                        VesperaLookAndFeel::uiFont(9.2f), kLabelIvory.withAlpha(0.68f), 0.0f, 0.74f);
     }
+
+    drawPanelTitle(g, pr, "MIDI CC LEARN MAP", ca.midiTitleRect.toFloat());
 }
 
 void MidiCcMapPanel::mouseDown(const juce::MouseEvent& e)
@@ -1053,9 +1200,9 @@ void MidiCcMapPanel::mouseDown(const juce::MouseEvent& e)
     }
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
-    const float rowsTop = ca.midiTableRect.y + 19.0f;
-    if (p.y >= rowsTop && p.x >= ca.midiTableRect.x
-        && p.x <= ca.midiTableRect.x + ca.midiTableRect.w)
+    const float rowsTop = ca.midiTableRect.y + 22.0f;
+    if (p.y >= rowsTop && p.x >= ca.midiTableRect.x - 2.0f
+        && p.x <= ca.midiTableRect.x + ca.midiTableRect.w + 2.0f)
     {
         const int idx = static_cast<int>((p.y - rowsTop) / juce::jmax(1.0f, ca.midiRowHeight));
         if (idx >= 0 && idx < nRows)
@@ -1461,64 +1608,157 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
     beginScaled(g, *this, layout_);
     const auto& ca = layout_.advanced;
     const float topY = ca.topY;
-    // Drawer body: matte obsidian with a subtle vertical graphite sheen.
-    {
-        juce::ColourGradient body(juce::Colour(0xFF1A1714), 0.0f, topY,
-                                  juce::Colour(0xFF100F0D), 0.0f, layout_.canvasH, false);
-        g.setGradientFill(body);
-        g.fillRect(0.0f, topY, layout_.canvasW, layout_.canvasH - topY);
-    }
-    // Top brass hairline + tab band.
-    g.setColour(layout_.brass.withAlpha(0.80f));
-    g.fillRect(0.0f, topY, layout_.canvasW, 1.2f);
-    g.setColour(juce::Colour(0xFF14110E));
-    g.fillRect(0.0f, topY + 2.0f, layout_.canvasW, 37.0f);
-    g.setColour(layout_.brassDark.withAlpha(0.62f));
-    g.fillRect(ca.contentRect.x, ca.separatorY, ca.contentRect.w, 1.0f);
+    const float bottomY = layout_.canvasH;
+    const float W = layout_.canvasW;
+    const float corner = 8.0f;
+    const float k = corner * 0.4477f;
 
-    for (const auto& t : ca.tabs)
+    // Warm matte obsidian-graphite body with rounded upper corners.
+    juce::Path body;
+    body.startNewSubPath(0.0f, topY + corner);
+    body.cubicTo(0.0f, topY + k, k, topY, corner, topY);
+    body.lineTo(W - corner, topY);
+    body.cubicTo(W - k, topY, W, topY + k, W, topY + corner);
+    body.lineTo(W, bottomY);
+    body.lineTo(0.0f, bottomY);
+    body.closeSubPath();
     {
-        const bool active = t.index == activeTab_;
-        if (active)
-        {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillRect(t.rect.toFloat());
-        }
-        g.setColour(active ? layout_.honey : layout_.ivory.withAlpha(0.62f));
-        g.setFont(active ? VesperaLookAndFeel::boldFont(10.0f)
-                         : VesperaLookAndFeel::uiFont(10.0f));
-        g.drawFittedText(t.title, t.labelRect.toFloat().toNearestInt(),
-                         juce::Justification::centred, 1, 0.68f);
-        if (active)
-        {
-            g.setColour(layout_.honey);
-            g.fillRect(t.rect.x + 10.0f, t.rect.y + t.rect.h - 3.0f,
-                       t.rect.w - 20.0f, 2.2f);
-        }
-        if (t.index > 0)
-        {
-            g.setColour(layout_.brassDark.withAlpha(0.35f));
-            g.fillRect(t.rect.x - 1.0f, t.rect.y + 7.0f, 1.0f, t.rect.h - 14.0f);
-        }
+        juce::ColourGradient fill(kDrawerTop, 0.0f, topY, kDrawerBottom, 0.0f, bottomY, false);
+        g.setGradientFill(fill);
+        g.fillPath(body);
     }
 
-    // Bottom close tongue "ADVANCED DOWN" (same hit zone as the console tongue).
-    const auto hb = layout_.advancedBBox.toFloat();
-    juce::Path tongue;
-    tongue.startNewSubPath(hb.getX() + 10.0f, hb.getY());
-    tongue.lineTo(hb.getRight() - 10.0f, hb.getY());
-    tongue.lineTo(hb.getRight(), hb.getBottom());
-    tongue.lineTo(hb.getX(), hb.getBottom());
-    tongue.closeSubPath();
-    g.setColour(juce::Colour(0xFF1C1814));
-    g.fillPath(tongue);
-    g.setColour(layout_.brass.withAlpha(0.80f));
-    g.strokePath(tongue, juce::PathStrokeType(1.1f));
-    g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::boldFont(9.5f));
-    g.drawFittedText(juce::String::fromUTF8("ADVANCED \xE2\x96\xBC"),
-                     hb.reduced(8.0f, 2.0f).toNearestInt(),
-                     juce::Justification::centred, 1, 0.75f);
+    {
+        const juce::Graphics::ScopedSaveState clip(g);
+        g.reduceClipRegion(body);
+        // Delicate side vignette matching the console plate.
+        {
+            juce::ColourGradient left(juce::Colours::black.withAlpha(0.30f), 0.0f, 0.0f,
+                                      juce::Colours::black.withAlpha(0.0f), 76.0f, 0.0f, false);
+            g.setGradientFill(left);
+            g.fillRect(0.0f, topY, 76.0f, bottomY - topY);
+            juce::ColourGradient right(juce::Colours::black.withAlpha(0.30f), W, 0.0f,
+                                       juce::Colours::black.withAlpha(0.0f), W - 76.0f, 0.0f, false);
+            g.setGradientFill(right);
+            g.fillRect(W - 76.0f, topY, 76.0f, bottomY - topY);
+        }
+        // Tab band background.
+        {
+            juce::ColourGradient band(juce::Colour(0xFF1B1713), 0.0f, topY + 1.0f,
+                                      juce::Colour(0xFF100E0C), 0.0f, topY + 38.0f, false);
+            g.setGradientFill(band);
+            g.fillRect(0.0f, topY + 1.0f, W, 37.0f);
+        }
+        g.setColour(layout_.brassDark.withAlpha(0.70f));
+        g.fillRect(0.0f, ca.separatorY, W, 1.0f);
+
+        // Faded vertical brass grid separators between control columns.
+        {
+            std::array<float, 4> cols { 0.0f, 0.0f, 0.0f, 0.0f };
+            int nCols = 0;
+            for (int i = 0; i < ca.controlCount && i < 36; ++i)
+            {
+                const auto& c = ca.controls[static_cast<std::size_t>(i)];
+                if (c.tabIndex != activeTab_)
+                    continue;
+                bool seen = false;
+                for (int j = 0; j < nCols; ++j)
+                    if (std::abs(cols[static_cast<std::size_t>(j)] - c.center.x) < 1.0f)
+                        seen = true;
+                if (! seen && nCols < 4)
+                    cols[static_cast<std::size_t>(nCols++)] = c.center.x;
+            }
+            std::sort(cols.begin(), cols.begin() + nCols);
+            auto fadeLine = [&](float x, float y0, float y1, juce::Colour base, float alphaMid, float width)
+            {
+                juce::ColourGradient grad(base.withAlpha(0.0f), 0.0f, y0,
+                                          base.withAlpha(0.0f), 0.0f, y1, false);
+                grad.addColour(0.14, base.withAlpha(alphaMid * 0.72f));
+                grad.addColour(0.50, base.withAlpha(alphaMid));
+                grad.addColour(0.86, base.withAlpha(alphaMid * 0.72f));
+                g.setGradientFill(grad);
+                g.fillRect(x - width * 0.5f, y0, width, y1 - y0);
+            };
+            for (int j = 1; j < nCols; ++j)
+                fadeLine((cols[static_cast<std::size_t>(j - 1)] + cols[static_cast<std::size_t>(j)]) * 0.5f,
+                         ca.contentRect.y + 4.0f, ca.contentRect.y + ca.contentRect.h - 4.0f,
+                         layout_.brass, 0.21f, 1.1f);
+            if (ca.tabs[static_cast<std::size_t>(juce::jlimit(0, 4, activeTab_))].rightPanel != "none")
+                fadeLine(ca.rightPanelRect.x - 9.0f, ca.contentRect.y + 2.0f,
+                         ca.contentRect.y + ca.contentRect.h - 2.0f, layout_.brass, 0.40f, 1.25f);
+        }
+
+        // Five equal tabs with brass separators, active gold underline and readable type.
+        for (const auto& t : ca.tabs)
+        {
+            const bool active = t.index == activeTab_;
+            const auto tr = t.rect.toFloat();
+            if (active)
+            {
+                juce::ColourGradient raised(juce::Colour(0xFF27211B), 0.0f, tr.getY(),
+                                            juce::Colour(0xFF1E1915), 0.0f, tr.getBottom(), false);
+                g.setGradientFill(raised);
+                g.fillRect(tr);
+                g.setColour(juce::Colour(0xFFD8AE5E));
+                g.fillRect(tr.getX() + 8.0f, tr.getBottom() - 2.2f, tr.getWidth() - 16.0f, 2.2f);
+            }
+            drawTrackedText(g, t.title, t.labelRect.toFloat(),
+                            VesperaLookAndFeel::boldFont(active ? 12.2f : 12.0f),
+                            active ? kTabActive : kTabIdle, 0.035f, 0.68f);
+            if (t.index > 0)
+            {
+                g.setColour(juce::Colours::black.withAlpha(0.55f));
+                g.fillRect(tr.getX() + 0.8f, tr.getY() + 9.0f, 1.0f, tr.getHeight() - 18.0f);
+                g.setColour(layout_.brass.withAlpha(0.58f));
+                g.fillRect(tr.getX(), tr.getY() + 9.0f, 1.0f, tr.getHeight() - 18.0f);
+            }
+        }
+
+        // Bottom brass frame line that bends up into the central collapse tongue.
+        const auto hb = layout_.advancedBBox.toFloat();
+        g.setColour(layout_.brass.withAlpha(0.60f));
+        g.fillRect(0.0f, 707.5f, hb.getX(), 1.0f);
+        g.fillRect(hb.getRight(), 707.5f, W - hb.getRight(), 1.0f);
+        juce::Path tongue;
+        bool first = true;
+        for (const auto& pt : layout_.advancedPoly)
+        {
+            if (first) { tongue.startNewSubPath(pt.x, pt.y); first = false; }
+            else tongue.lineTo(pt.x, pt.y);
+        }
+        if (first)
+        {
+            tongue.startNewSubPath(hb.getX() + 19.0f, hb.getY());
+            tongue.lineTo(hb.getRight() - 19.0f, hb.getY());
+            tongue.lineTo(hb.getRight(), hb.getBottom());
+            tongue.lineTo(hb.getX(), hb.getBottom());
+        }
+        tongue.closeSubPath();
+        {
+            juce::ColourGradient tongueFill(tongueHover_ ? juce::Colour(0xFF2D261E) : juce::Colour(0xFF211B15),
+                                             0.0f, hb.getY(),
+                                             tongueHover_ ? juce::Colour(0xFF17130F) : juce::Colour(0xFF120F0D),
+                                             0.0f, hb.getBottom(), false);
+            g.setGradientFill(tongueFill);
+            g.fillPath(tongue);
+        }
+        g.setColour(tongueHover_ ? layout_.honey.withAlpha(0.96f) : layout_.brass.withAlpha(0.88f));
+        g.strokePath(tongue, juce::PathStrokeType(1.25f));
+        drawTrackedText(g, juce::String::fromUTF8("ADVANCED \xE2\x96\xBC"),
+                        juce::Rectangle<float>(hb.getX() + 8.0f, hb.getY() + 2.0f,
+                                               hb.getWidth() - 16.0f, hb.getHeight() - 4.0f),
+                        VesperaLookAndFeel::boldFont(11.2f),
+                        tongueHover_ ? layout_.champagne : kTongueText, 0.06f, 0.70f);
+    }
+
+    // Crisp top brass contour over the rounded corners.
+    juce::Path topEdge;
+    topEdge.startNewSubPath(0.0f, topY + corner);
+    topEdge.cubicTo(0.0f, topY + k, k, topY, corner, topY);
+    topEdge.lineTo(W - corner, topY);
+    topEdge.cubicTo(W - k, topY, W, topY + k, W, topY + corner);
+    g.setColour(layout_.brass.withAlpha(0.86f));
+    g.strokePath(topEdge, juce::PathStrokeType(1.25f));
 }
 
 void AdvancedDrawer::paint(juce::Graphics& g)
@@ -1570,6 +1810,32 @@ void AdvancedDrawer::mouseDown(const juce::MouseEvent& e)
             setActiveTab(t.index);
             return;
         }
+    }
+}
+
+void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
+{
+    if (animating_)
+        return;
+    const auto p = toBase(e.position);
+    const bool hover = layout_.advancedBBox.toFloat().expanded(2.0f).contains(p);
+    if (hover != tongueHover_)
+    {
+        tongueHover_ = hover;
+        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(5.0f));
+        if (! px.isEmpty())
+            repaint(px);
+    }
+}
+
+void AdvancedDrawer::mouseExit(const juce::MouseEvent&)
+{
+    if (tongueHover_)
+    {
+        tongueHover_ = false;
+        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(5.0f));
+        if (! px.isEmpty())
+            repaint(px);
     }
 }
 

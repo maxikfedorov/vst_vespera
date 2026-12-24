@@ -696,7 +696,7 @@ def main() -> int:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.0" in cmake
+        version_ok = "project(Vespera VERSION 0.6.1" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -750,7 +750,7 @@ def main() -> int:
                "total": len(gates), "all_pass": len(failed) == 0}
     report = {
         "iteration": "5B1",
-        "version": "0.6.0",
+        "version": "0.6.1",
         "validator": "src/scripts/validate_iter_5b1.py",
         "elapsed_s": round(time.time() - t_start, 2),
         "summary": summary,

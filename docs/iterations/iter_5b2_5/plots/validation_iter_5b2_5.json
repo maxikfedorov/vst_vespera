@@ -1,0 +1,672 @@
+{
+  "out": "docs/iterations/iter_5b2_5/plots/validation_iter_5b2_5.json",
+  "iteration": "5b2.5",
+  "version": "0.6.1",
+  "elapsed_sec": 20.69,
+  "summary": {
+    "passed": 23,
+    "failed": 0,
+    "total": 23,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_5b2_5_suite": "PASS",
+    "bottom_collapse_handle_visible": "PASS",
+    "knob_scale_and_label_clearance": "PASS",
+    "choice_slider_style_verified": "PASS",
+    "astrolabe_geometry_no_collision_no_dup_key": "PASS",
+    "midi_panel_clean_layout": "PASS",
+    "drawer_shell_material_and_tabs": "PASS",
+    "midi_cc_router_rt_safe_and_persist": "PASS",
+    "about_overlay_clean_no_duplicate": "PASS",
+    "advanced_hidpi_150_perf_smooth": "PASS",
+    "gui_idle_timer_stops_with_drawer_open": "PASS",
+    "no_low_resampling_zero_layers": "PASS",
+    "control_sheets_built": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": "PASS",
+    "dsp_knob_sweep_no_spike": "PASS",
+    "windows_vst3_v061_build_deploy": "PASS"
+  },
+  "gate_details": {
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 3007765,
+        "budget_bytes": 6291456,
+        "total_mib": 2.8684,
+        "file_count": 27
+      }
+    },
+    "ui_snapshots_5b2_5_suite": {
+      "id": "ui_snapshots_5b2_5_suite",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "status_utf8": "VESPERA v0.6.1 · 48 APVTS · Stereo",
+        "sprite_decoded_count": 20,
+        "tab_stats": {
+          "tab1": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 461793,
+            "mean": 31.493,
+            "std": 25.05
+          },
+          "tab2": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 460041,
+            "mean": 31.325,
+            "std": 25.0
+          },
+          "tab3": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 464707,
+            "mean": 31.912,
+            "std": 25.313
+          },
+          "tab4": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 502466,
+            "mean": 33.198,
+            "std": 27.638
+          },
+          "tab5": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 453346,
+            "mean": 31.707,
+            "std": 24.913
+          }
+        },
+        "about_png_bytes": 394683,
+        "tab5_midi_mappings": 3,
+        "hidpi_tabs": [
+          1,
+          4,
+          5
+        ],
+        "self_test_ok": true
+      }
+    },
+    "bottom_collapse_handle_visible": {
+      "id": "bottom_collapse_handle_visible",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "handle_bbox": [
+          406,
+          684,
+          147,
+          25
+        ],
+        "handle_polygon": [
+          [
+            425,
+            684
+          ],
+          [
+            533,
+            684
+          ],
+          [
+            553,
+            709
+          ],
+          [
+            406,
+            709
+          ]
+        ],
+        "per_tab": {
+          "tab1": {
+            "mean_inside": 42.95,
+            "mean_bg": 17.0,
+            "delta": 25.95,
+            "p95": 146.0,
+            "p99": 202.0,
+            "bright_px_gt100": 353,
+            "contrast_p95_vs_bg": 8.17,
+            "text_centroid": [
+              481.5,
+              692.3
+            ],
+            "ok": true
+          },
+          "tab2": {
+            "mean_inside": 42.95,
+            "mean_bg": 17.0,
+            "delta": 25.95,
+            "p95": 146.0,
+            "p99": 202.0,
+            "bright_px_gt100": 353,
+            "contrast_p95_vs_bg": 8.17,
+            "text_centroid": [
+              481.5,
+              692.3
+            ],
+            "ok": true
+          },
+          "tab3": {
+            "mean_inside": 42.95,
+            "mean_bg": 17.0,
+            "delta": 25.95,
+            "p95": 146.0,
+            "p99": 202.0,
+            "bright_px_gt100": 353,
+            "contrast_p95_vs_bg": 8.17,
+            "text_centroid": [
+              481.5,
+              692.3
+            ],
+            "ok": true
+          },
+          "tab4": {
+            "mean_inside": 42.95,
+            "mean_bg": 17.0,
+            "delta": 25.95,
+            "p95": 146.0,
+            "p99": 202.0,
+            "bright_px_gt100": 353,
+            "contrast_p95_vs_bg": 8.17,
+            "text_centroid": [
+              481.5,
+              692.3
+            ],
+            "ok": true
+          },
+          "tab5": {
+            "mean_inside": 42.95,
+            "mean_bg": 17.0,
+            "delta": 25.95,
+            "p95": 146.0,
+            "p99": 202.0,
+            "bright_px_gt100": 353,
+            "contrast_p95_vs_bg": 8.17,
+            "text_centroid": [
+              481.5,
+              692.3
+            ],
+            "ok": true
+          }
+        },
+        "max_control_cell_bottom": 668.0,
+        "handle_top": 684.0
+      }
+    },
+    "knob_scale_and_label_clearance": {
+      "id": "knob_scale_and_label_clearance",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "float_count": 29,
+        "choice_count": 6,
+        "knob_diameter_min_max": [
+          50.0,
+          50.0
+        ],
+        "label_to_arc_gap_min_px": 7.0,
+        "value_to_arc_gap_min_px": 9.0,
+        "arc_radii": [
+          29.0,
+          33.0
+        ],
+        "tab_bar_height": 38.0,
+        "overlap_pairs": [],
+        "out_of_bounds": [],
+        "right_panel_overlaps": [],
+        "controls_all_above_y682": true
+      }
+    },
+    "choice_slider_style_verified": {
+      "id": "choice_slider_style_verified",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "small_choice_count": 6,
+        "source_no_boxed_list": true,
+        "source_vertical_track_and_bead": true,
+        "per_choice": {
+          "ADV_STR_MODE": {
+            "options": 3,
+            "active_index": 0,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          },
+          "ADV_STR_OCTAVE_SPAN": {
+            "options": 3,
+            "active_index": 1,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          },
+          "ADV_ML_SCALE_BIAS": {
+            "options": 4,
+            "active_index": 0,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          },
+          "ADV_OPTO_POSITION": {
+            "options": 2,
+            "active_index": 1,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          },
+          "ADV_AETHER_LATCH": {
+            "options": 2,
+            "active_index": 0,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          },
+          "ADV_ROUTING_MODE": {
+            "options": 3,
+            "active_index": 0,
+            "bead_max_lum": 222.0,
+            "bead_bright_px_ge110": 52,
+            "inactive_groove_mean_lum": 4.0,
+            "ok": true
+          }
+        }
+      }
+    },
+    "astrolabe_geometry_no_collision_no_dup_key": {
+      "id": "astrolabe_geometry_no_collision_no_dup_key",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "title_rect": [
+          646.0,
+          400.0,
+          240.0,
+          20.0
+        ],
+        "title_bottom_y": 420.0,
+        "top_medallion_center_y": 449.0,
+        "top_medallion_top_y": 440.0,
+        "title_to_medallion_gap_px": 20.0,
+        "title_to_medallion_center_gap_px": 29.0,
+        "bottom_ring_y": 608.0,
+        "telemetry_top_y": 638.0,
+        "ring_to_telemetry_gap_px": 30.0,
+        "duplicate_key_plate_present": false,
+        "blank_band_between_ring_and_telemetry_max_lum": 18.0,
+        "live_vs_zero_panel_mad": 2.5992,
+        "live_vs_zero_changed_px": 6040,
+        "tab3_vs_tab4_panel_mad": 21.7494
+      }
+    },
+    "midi_panel_clean_layout": {
+      "id": "midi_panel_clean_layout",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "columns": [
+          "CC",
+          "PARAMETER",
+          "VALUE"
+        ],
+        "column_widths_px": {
+          "CC": 52.0,
+          "PARAMETER": 196.0,
+          "VALUE": 66.0
+        },
+        "hint_bottom": 622.0,
+        "buttons_top": 630.0,
+        "buttons_bottom": 656.0,
+        "panel_bottom": 680.0,
+        "bottom_padding_px": 24.0,
+        "pixel_hint_max": 153.0,
+        "pixel_button_max": [
+          103.0,
+          219.0
+        ]
+      }
+    },
+    "drawer_shell_material_and_tabs": {
+      "id": "drawer_shell_material_and_tabs",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "drawer_gradient_top_bottom_lum": [
+          18.69,
+          13.31
+        ],
+        "tab_bar_height": 38.0,
+        "separator_spacing": 192.0,
+        "wcag_tab_idle_contrast": 6.16,
+        "wcag_tab_active_contrast": 13.21,
+        "grid_separator_lum_delta": {
+          "x248": 12.49,
+          "x480": 12.49,
+          "x712": 12.49
+        },
+        "tab_label_pixels": {
+          "tab1": {
+            "bright_px_gt90": 556,
+            "max_lum": 231.0
+          },
+          "tab2": {
+            "bright_px_gt90": 403,
+            "max_lum": 148.0
+          },
+          "tab3": {
+            "bright_px_gt90": 309,
+            "max_lum": 148.0
+          },
+          "tab4": {
+            "bright_px_gt90": 354,
+            "max_lum": 148.0
+          },
+          "tab5": {
+            "bright_px_gt90": 229,
+            "max_lum": 148.0
+          }
+        }
+      }
+    },
+    "midi_cc_router_rt_safe_and_persist": {
+      "id": "midi_cc_router_rt_safe_and_persist",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "selftest": {
+          "ok": true,
+          "wrong_channel_ignored": true,
+          "wrong_channel_value_db": 0.0,
+          "right_channel_applied": true,
+          "right_channel_value_db": 12.0,
+          "omni_applied": true,
+          "omni_value_db": 0.09448814392089844,
+          "learn_before": 14,
+          "learn_captured_cc55_to_hammer": true,
+          "learned_mapping_applies": true,
+          "map_survives_preset_change": true,
+          "cleared_before_restore": true,
+          "state_persistence_ok": true,
+          "processblock_allocations_with_midi_cc": 0,
+          "rt_alloc_zero_with_midi_cc": true,
+          "async_triggers": 68
+        }
+      }
+    },
+    "about_overlay_clean_no_duplicate": {
+      "id": "about_overlay_clean_no_duplicate",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "footer": "v0.6.1  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+        "rects_disjoint": true,
+        "close_centred": true,
+        "about_vs_idle_mad_0_255": 29.329
+      }
+    },
+    "advanced_hidpi_150_perf_smooth": {
+      "id": "advanced_hidpi_150_perf_smooth",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "dpi_scale": 1.5,
+        "logical_window": [
+          960,
+          720
+        ],
+        "physical_window": [
+          1440,
+          1080
+        ],
+        "adv_knob_drag_ms": {
+          "mean_ms": 0.1561614333333333,
+          "p95_ms": 0.208577,
+          "dirty_area_ratio": 0.0238310185185185
+        },
+        "astrolabe_tick_ms": {
+          "mean_ms": 0.3816215833333333,
+          "p95_ms": 0.40371,
+          "dirty_area_ratio": 0.1347800925925924
+        },
+        "drawer_slide_step_ms": {
+          "mean_ms": 0.0433177,
+          "p95_ms": 0.074222,
+          "timed_steps": 10,
+          "snapshot_builds": 1
+        },
+        "thresholds": {
+          "adv_drag_ms": 1.5,
+          "astrolabe_ms": 2.0,
+          "slide_ms": 3.0,
+          "adv_dirty_ratio": 0.045
+        }
+      }
+    },
+    "gui_idle_timer_stops_with_drawer_open": {
+      "id": "gui_idle_timer_stops_with_drawer_open",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "idle_timer_stops_drawer_tab4": true,
+        "idle_repaint_count_drawer_tab4": 0,
+        "timer_running_after_audit_drawer_tab4": false,
+        "idle_timer_stops_closed": true,
+        "idle_repaint_count_closed": 0
+      }
+    },
+    "no_low_resampling_zero_layers": {
+      "id": "no_low_resampling_zero_layers",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "lowResamplingQuality_all_ui": 0,
+        "mediumResamplingQuality_all_ui": 0,
+        "beginTransparencyLayer_all_ui": 0,
+        "highResamplingQuality_all_ui": 9,
+        "physical_dpi_cache": "Advanced drawer snapshot + ChromaAstrolabe ensureStaticCache"
+      }
+    },
+    "control_sheets_built": {
+      "id": "control_sheets_built",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "tabs_review": {
+          "path": "docs/iterations/iter_5b2_5/plots/ui_5b2_5_advanced_tabs_review.png",
+          "size": [
+            1920,
+            3600
+          ],
+          "bytes": 2059304,
+          "std": 26.037
+        },
+        "hidpi_review": {
+          "path": "docs/iterations/iter_5b2_5/plots/ui_5b2_5_hidpi_detail_review.png",
+          "size": [
+            1920,
+            1440
+          ],
+          "bytes": 825373,
+          "std": 27.328
+        }
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 288000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_cpu_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0135950595,
+        "rtf_96k": 0.025390578,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.002622103,
+        "strings_stage_rtf_48k": 0.003324131,
+        "ml_brain_rtf_48k": 0.001675824,
+        "chamber_stage_rtf_48k": 0.002281992,
+        "aether_stage_rtf_48k": 0.002878154,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "dsp_knob_sweep_no_spike": {
+      "id": "dsp_knob_sweep_no_spike",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "knob-sweep-bench",
+        "sample_rate": 48000,
+        "block_size": 512,
+        "blocks": 562,
+        "sweep_seconds": 5.99466667,
+        "sweep_rtf_48k": 0.0140843751,
+        "max_block_us": 344.453,
+        "p95_block_us": 177.088,
+        "non_finite": 0,
+        "allocations": 0,
+        "pass": true
+      }
+    },
+    "windows_vst3_v061_build_deploy": {
+      "id": "windows_vst3_v061_build_deploy",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "version_0p6_1": true,
+        "vst3_bytes": 9931754,
+        "vst3_md5": "c7faf4b4a2c76eb1f31bdfc62ccebc4a",
+        "standalone_bytes": 11136600,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": [],
+        "splash_off": true,
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "dest_md5": "c7faf4b4a2c76eb1f31bdfc62ccebc4a",
+        "md5_match": true,
+        "per_user_duplicate_exists": false
+      }
+    }
+  }
+}

@@ -117,11 +117,14 @@ struct UiAdvancedLayout
     UiRect contentRect;
 
     UiRect astroTitleRect;
-    UiPoint astroCenter { 761.0f, 516.0f };
+    UiRect astroGlassRect;
+    UiPoint astroCenter { 766.0f, 524.0f };
     float astroCompassRadius = 84.0f;
-    float astroHubRadius = 32.0f;
+    float astroCompassInnerRadius = 66.0f;
+    float astroNoteRingRadius = 75.0f;
+    float astroNoteMedallionRadius = 9.0f;
+    float astroHubRadius = 30.0f;
     std::array<juce::String, 12> astroNotes;
-    UiRect astroKeyRect;
     UiRect astroEntropyRect;
     UiRect astroKeyLockRect;
     UiRect astroDamperRect;
@@ -131,11 +134,11 @@ struct UiAdvancedLayout
     UiRect midiClearSelectedRect;
     UiRect midiClearAllRect;
     UiRect midiHintRect;
-    float midiColumnX[4] { 606.0f, 650.0f, 830.0f, 876.0f };
-    float midiRowHeight = 21.0f;
+    std::array<float, 3> midiColumnX { 610.0f, 662.0f, 858.0f };
+    float midiRowHeight = 18.0f;
     int midiVisibleRows = 8;
 
-    UiRect rightPanelRect { 598.0f, 410.0f, 326.0f, 280.0f };
+    UiRect rightPanelRect { 598.0f, 410.0f, 336.0f, 270.0f };
 };
 
 struct UiLayout

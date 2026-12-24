@@ -962,10 +962,12 @@ juce::var benchDrawerSlide(vespera::VesperaAudioProcessorEditor& editor,
     }
     std::vector<double> times;
     times.reserve(60);
-    for (int step = 1; step <= 20; ++step)
+    for (int step = 1; step <= 20 && drawer.isAnimating(); ++step)
     {
         const auto t0 = std::chrono::steady_clock::now();
         drawer.advanceSlideForTest(1.0f / 60.0f);
+        if (! drawer.isAnimating())
+            break; // the final live frame is not a snapshot slide step
         const auto& audit = drawer.lastDirtyAuditForTest();
         paintComponentClipped(drawer, img, audit, W, H, dpiScale);
         const auto t1 = std::chrono::steady_clock::now();
@@ -977,6 +979,7 @@ juce::var benchDrawerSlide(vespera::VesperaAudioProcessorEditor& editor,
     auto* obj = new juce::DynamicObject();
     obj->setProperty("mean_ms", st.mean);
     obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("timed_steps", static_cast<int>(times.size()));
     obj->setProperty("snapshot_builds", drawer.slideSnapshotBuildCountForTest());
     return juce::var(obj);
 }
@@ -1355,7 +1358,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.1 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);
@@ -1409,8 +1412,8 @@ int main(int argc, char** argv)
             suite->setProperty("about_stats", juce::var(s));
         }
         suite->setProperty("active_vs_about_mean_abs_diff", meanAbsDiff(activeImage, aboutImage));
-        writeSuite(aboutImage, "ui_5b2_about_960x720.png");
-        suite->setProperty("about_clean_png", juce::String("ui_5b2_about_960x720.png"));
+        writeSuite(aboutImage, prefix + "_about_960x720.png");
+        suite->setProperty("about_clean_png", juce::String(prefix + "_about_960x720.png"));
         editor->closeAboutForTest();
 
         // Advanced drawer 5 tabs (open) + astrolabe telemetry + MIDI demo mappings.
@@ -1455,13 +1458,13 @@ int main(int argc, char** argv)
                 editor->perfFlushAsyncForTest();
                 juce::Image tabImage = renderEditor(*editor);
                 const ImageStats tabStats = analyse(tabImage);
-                const std::string tabName = "ui_5b2_tab" + std::to_string(tab + 1) + "_960x720.png";
+                const std::string tabName = prefix + "_tab" + std::to_string(tab + 1) + "_960x720.png";
                 writeSuite(tabImage, tabName);
                 auto* s = new juce::DynamicObject();
                 s->setProperty("png", juce::String(tabName));
                 addImageStats(*s, tabStats);
                 s->setProperty("active_tab", editor->advancedDrawerForTest().activeTab());
-                if (tab == 0 || tab == 3)
+                if (tab == 0 || tab == 3 || tab == 4)
                 {
                     juce::Image hiImg = renderEditor(*editor, 1.5f);
                     const std::string hiName = std::string("hidpi_150_tab") + std::to_string(tab + 1) + ".png";
