@@ -1,5 +1,7 @@
 #include "sprite_mip_cache.h"
 
+#include "ui_layout.h"
+
 #include <BinaryData.h>
 
 namespace vespera
@@ -42,6 +44,21 @@ juce::Image applyAlphaMask(const juce::Image& rgb, const juce::Image& mask)
         }
     }
     return out;
+}
+
+juce::Image scaleImageHighQuality(const juce::Image& src, int w, int h)
+{
+    if (! src.isValid() || w <= 0 || h <= 0)
+        return {};
+    juce::Image dst(juce::Image::ARGB, w, h, true);
+    juce::Graphics g(dst);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    g.setColour(juce::Colours::white);
+    g.setOpacity(1.0f);
+    g.drawImage(src, juce::Rectangle<float>(0.0f, 0.0f, static_cast<float>(w),
+                                            static_cast<float>(h)),
+                juce::RectanglePlacement::stretchToFit, false);
+    return dst;
 }
 } // namespace
 
@@ -109,6 +126,79 @@ SpriteMipCache::SpriteMipCache()
              && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid();
 }
 
+void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int viewH)
+{
+    if (viewW <= 0 || viewH <= 0 || layout.canvasW <= 0.0f || layout.canvasH <= 0.0f)
+        return;
+    const float sx = static_cast<float>(viewW) / layout.canvasW;
+    const float sy = static_cast<float>(viewH) / layout.canvasH;
+    consolePlateScaled_ = scaleImageHighQuality(consolePlate_, viewW, viewH);
+
+    const float destX = layout.pedalRect.x * sx;
+    const float destY = layout.pedalRect.y * sy;
+    const float destW = layout.pedalRect.w * sx;
+    const float destH = layout.pedalRect.h * sy;
+    const int cx0 = static_cast<int>(std::floor(destX));
+    const int cy0 = static_cast<int>(std::floor(destY));
+    const int cx1 = static_cast<int>(std::ceil(destX + destW));
+    const int cy1 = static_cast<int>(std::ceil(destY + destH));
+    const int pw = juce::jmax(1, cx1 - cx0);
+    const int ph = juce::jmax(1, cy1 - cy0);
+    pedalScaledRect_ = { cx0, cy0, pw, ph };
+    {
+        const float gx0 = destX + destW * 0.04f;
+        const float gy0 = destY + destH * 0.06f;
+        const float gx1 = destX + destW * 0.96f;
+        const float gy1 = destY + destH * 0.94f;
+        pedalGlowDirtyRect_ = juce::Rectangle<float>(gx0, gy0, gx1 - gx0, gy1 - gy0)
+            .getSmallestIntegerContainer().expanded(2)
+            .getIntersection(juce::Rectangle<int>(0, 0, viewW, viewH));
+    }
+    for (int i = 0; i < 5; ++i)
+    {
+        juce::Image comp(juce::Image::RGB, pw, ph, false);
+        {
+            juce::Graphics g(comp);
+            g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+            g.setColour(juce::Colours::white);
+            g.setOpacity(1.0f);
+            // Console background crop under the pedal (opaque base).
+            g.drawImageAt(consolePlateScaled_, -cx0, -cy0);
+            const float energy = static_cast<float>(i) / 4.0f;
+            if (energy > 0.01f)
+            {
+                const float cx = destX + destW * 0.5f - static_cast<float>(cx0);
+                const float cy = destY + destH * 0.5f - static_cast<float>(cy0);
+                const float rx = destW * 0.46f;
+                const float ry = destH * 0.44f;
+                juce::ColourGradient glow(layout.honey.withAlpha(0.10f * energy),
+                                          cx, cy, layout.honey.withAlpha(0.0f),
+                                          cx + rx, cy, true);
+                g.setGradientFill(glow);
+                g.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
+            }
+            // Plate is drawn directly at its exact fractional physical rect so
+            // the pixel grid matches the 5B1 software renderer (no half-pixel shift).
+            g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+            g.setColour(juce::Colours::white);
+            g.setOpacity(1.0f);
+            const juce::Rectangle<float> localDest(destX - static_cast<float>(cx0),
+                                                   destY - static_cast<float>(cy0),
+                                                   destW, destH);
+            g.drawImage(pedalPlates_[static_cast<std::size_t>(i)], localDest,
+                        juce::RectanglePlacement::stretchToFit, false);
+        }
+        pedalComposites_[static_cast<std::size_t>(i)] = comp;
+    }
+
+    const float maxKnobD = layout.mainKnobs[0].diameter;
+    const int pedalMip = juce::jlimit(64, 256, juce::roundToInt(maxKnobD * sx * 2.0f));
+    const int brassMip = juce::jlimit(64, 256,
+        juce::roundToInt(layout.jackKnobDiameter * sx * 2.0f));
+    knobPedalMip_ = scaleImageHighQuality(knobPedal_, pedalMip, pedalMip);
+    knobBrassMip_ = scaleImageHighQuality(knobBrass_, brassMip, brassMip);
+}
+
 const juce::Image& SpriteMipCache::icon(const juce::String& id) const noexcept
 {
     if (id == "undo") return iconUndo_;
@@ -127,15 +217,21 @@ juce::String SpriteMipCache::presetsJsonText()
                                   static_cast<size_t>(BinaryData::presets_5a_jsonSize));
 }
 
-void drawSprite(juce::Graphics& g, const juce::Image& image, juce::Rectangle<float> dest)
+void drawSpriteAlpha(juce::Graphics& g, const juce::Image& image,
+                     juce::Rectangle<float> dest, float opacity)
 {
-    if (! image.isValid())
+    if (! image.isValid() || opacity <= 0.001f)
         return;
     const juce::Graphics::ScopedSaveState save(g);
     g.setColour(juce::Colours::white);
-    g.setOpacity(1.0f);
+    g.setOpacity(juce::jlimit(0.0f, 1.0f, opacity));
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
     g.drawImage(image, dest, juce::RectanglePlacement::stretchToFit, false);
+}
+
+void drawSprite(juce::Graphics& g, const juce::Image& image, juce::Rectangle<float> dest)
+{
+    drawSpriteAlpha(g, image, dest, 1.0f);
 }
 
 void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
@@ -152,6 +248,20 @@ void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
     g.drawImage(image, dest, juce::RectanglePlacement::stretchToFit, false);
 }
 
+void drawSpriteRotatedFast(juce::Graphics& g, const juce::Image& image,
+                           juce::Rectangle<float> dest, float angleRadians)
+{
+    if (! image.isValid())
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    g.setColour(juce::Colours::white);
+    g.setOpacity(1.0f);
+    g.setImageResamplingQuality(juce::Graphics::mediumResamplingQuality);
+    const auto centre = dest.getCentre();
+    g.addTransform(juce::AffineTransform::rotation(angleRadians, centre.x, centre.y));
+    g.drawImage(image, dest, juce::RectanglePlacement::stretchToFit, false);
+}
+
 void drawSpriteCentred(juce::Graphics& g, const juce::Image& image,
                        juce::Rectangle<float> area, float opacity)
 {
@@ -159,12 +269,8 @@ void drawSpriteCentred(juce::Graphics& g, const juce::Image& image,
         return;
     const juce::Graphics::ScopedSaveState save(g);
     g.setColour(juce::Colours::white);
-    g.setOpacity(1.0f);
+    g.setOpacity(juce::jlimit(0.0f, 1.0f, opacity));
     g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
-    if (opacity < 0.999f)
-        g.beginTransparencyLayer(juce::jlimit(0.0f, 1.0f, opacity));
     g.drawImage(image, area, juce::RectanglePlacement::centred, false);
-    if (opacity < 0.999f)
-        g.endTransparencyLayer();
 }
 } // namespace vespera

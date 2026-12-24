@@ -375,7 +375,7 @@ def main() -> int:
         if len(adv.get("paintings", [])) != 5:
             issues.append("5 paintings")
         ab = adv.get("about_overlay", {})
-        if ab.get("current_version") != "0.5.0" or ab.get("target_version") != "1.0.0":
+        if ab.get("current_version") != "0.5.1" or ab.get("target_version") != "1.0.0":
             issues.append("about versions")
         wcag = adv.get("palette_contrast", [])
         if not wcag or not all(p["wcag_aa_normal"] for p in wcag):

@@ -4,6 +4,7 @@
 #include "vespera_look_and_feel.h"
 
 #include <cmath>
+#include <emmintrin.h>
 
 namespace vespera
 {
@@ -16,23 +17,37 @@ float scaleX(const juce::Component& c, const UiLayout& L) noexcept
     return L.canvasW > 0.0f ? static_cast<float>(c.getWidth()) / L.canvasW : 1.0f;
 }
 
+float scaleY(const juce::Component& c, const UiLayout& L) noexcept
+{
+    return L.canvasH > 0.0f ? static_cast<float>(c.getHeight()) / L.canvasH : 1.0f;
+}
+
 void beginScaled(juce::Graphics& g, const juce::Component& c, const UiLayout& L)
 {
-    const float sx = scaleX(c, L);
-    const float sy = L.canvasH > 0.0f ? static_cast<float>(c.getHeight()) / L.canvasH : 1.0f;
-    g.addTransform(juce::AffineTransform::scale(sx, sy));
+    g.addTransform(juce::AffineTransform::scale(scaleX(c, L), scaleY(c, L)));
+}
+
+juce::Rectangle<float> clipCanvasFromGraphics(juce::Graphics& g, const juce::Component& c,
+                                               const UiLayout& L)
+{
+    const auto clip = g.getClipBounds();
+    const float sx = scaleX(c, L), sy = scaleY(c, L);
+    return { static_cast<float>(clip.getX()) / juce::jmax(1.0e-6f, sx),
+             static_cast<float>(clip.getY()) / juce::jmax(1.0e-6f, sy),
+             static_cast<float>(clip.getWidth()) / juce::jmax(1.0e-6f, sx),
+             static_cast<float>(clip.getHeight()) / juce::jmax(1.0e-6f, sy) };
 }
 
 void drawAtlasFrame(juce::Graphics& g, const juce::Image& atlas, int frame, int frames,
-                    juce::Rectangle<float> dest)
+                    juce::Rectangle<float> dest, float opacity = 1.0f)
 {
-    if (! atlas.isValid() || frames <= 0)
+    if (! atlas.isValid() || frames <= 0 || opacity <= 0.001f)
         return;
     const float fw = static_cast<float>(atlas.getWidth()) / static_cast<float>(frames);
     const juce::Rectangle<float> src(static_cast<float>(frame) * fw, 0.0f, fw,
                                      static_cast<float>(atlas.getHeight()));
     const auto clipped = atlas.getClippedImage(src.toNearestInt());
-    drawSprite(g, clipped, dest);
+    drawSpriteAlpha(g, clipped, dest, opacity);
 }
 
 juce::String boolText(bool v) { return v ? "ON" : "OFF"; }
@@ -97,6 +112,15 @@ ConsoleBackground::ConsoleBackground(const SpriteMipCache& cache, const UiLayout
 void ConsoleBackground::paint(juce::Graphics& g)
 {
     g.fillAll(layout_.obsidian);
+    if (cache_.hasViewportCache() && cache_.consolePlateScaled().isValid())
+    {
+        const juce::Graphics::ScopedSaveState save(g);
+        g.setColour(juce::Colours::white);
+        g.setOpacity(1.0f);
+        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+        g.drawImageAt(cache_.consolePlateScaled(), 0, 0);
+        return;
+    }
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
     drawSprite(g, cache_.consolePlate(),
@@ -112,16 +136,90 @@ PedalFaceplate::PedalFaceplate(const SpriteMipCache& cache, const UiLayout& layo
     setInterceptsMouseClicks(false, false);
 }
 
+void PedalFaceplate::repaintTracked(juce::Rectangle<int> area)
+{
+    lastDirty_.clear();
+    lastDirty_.add(area);
+    repaint(area);
+}
+
 void PedalFaceplate::paint(juce::Graphics& g)
 {
-    const juce::Graphics::ScopedSaveState save(g);
-    beginScaled(g, *this, layout_);
-
-    const auto dest = layout_.pedalRect.toFloat();
     const float pos = reactive_ ? juce::jlimit(0.0f, 4.0f, stagePos_) : 0.0f;
     const float energy = pos / 4.0f;
+    const int lo = juce::jlimit(0, 4, static_cast<int>(std::floor(pos)));
+    const int hi = juce::jmin(4, lo + 1);
+    const float frac = pos - static_cast<float>(lo);
+    const juce::Graphics::ScopedSaveState save(g);
 
-    // Soft amber underglow behind the pedal (only when the plate glows).
+    const auto& compLo = cache_.pedalComposite(lo);
+    if (cache_.hasViewportCache() && compLo.isValid())
+    {
+        const auto dest = cache_.pedalScaledRect();
+        if (! frameCache_.isValid() || frameCache_.getWidth() != dest.getWidth()
+            || frameCache_.getHeight() != dest.getHeight())
+        {
+            frameCache_ = juce::Image(juce::Image::RGB, dest.getWidth(), dest.getHeight(), false);
+            cachePos_ = -1.0f;
+        }
+        g.setColour(juce::Colours::white);
+        g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+        g.setOpacity(1.0f);
+        if (frac <= 0.001f || hi == lo)
+        {
+            g.drawImageAt(compLo, dest.getX(), dest.getY());
+            cachePos_ = pos;
+            return;
+        }
+        const auto& compHi = cache_.pedalComposite(hi);
+        if (! compHi.isValid())
+        {
+            g.drawImageAt(compLo, dest.getX(), dest.getY());
+            return;
+        }
+        if (std::abs(cachePos_ - pos) > 0.0005f)
+        {
+            const juce::Image::BitmapData sLo(compLo, juce::Image::BitmapData::readOnly);
+            const juce::Image::BitmapData sHi(compHi, juce::Image::BitmapData::readOnly);
+            juce::Image::BitmapData dOut(frameCache_, juce::Image::BitmapData::writeOnly);
+            const int t = juce::jlimit(0, 256, juce::roundToInt(frac * 256.0f));
+            const int inv = 256 - t;
+            const __m128i zero = _mm_setzero_si128();
+            const __m128i vinv = _mm_set1_epi16(static_cast<short>(inv));
+            const __m128i vtt = _mm_set1_epi16(static_cast<short>(t));
+            const int rowBytes = dest.getWidth() * 3;
+            for (int y = 0; y < dest.getHeight(); ++y)
+            {
+                const auto* a = sLo.getLinePointer(y);
+                const auto* b = sHi.getLinePointer(y);
+                auto* o = dOut.getLinePointer(y);
+                int x = 0;
+                for (; x + 16 <= rowBytes; x += 16)
+                {
+                    const __m128i va = _mm_loadu_si128(reinterpret_cast<const __m128i*>(a + x));
+                    const __m128i vb = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + x));
+                    const __m128i alo = _mm_unpacklo_epi8(va, zero);
+                    const __m128i ahi = _mm_unpackhi_epi8(va, zero);
+                    const __m128i blo = _mm_unpacklo_epi8(vb, zero);
+                    const __m128i bhi = _mm_unpackhi_epi8(vb, zero);
+                    const __m128i rlo = _mm_srli_epi16(
+                        _mm_add_epi16(_mm_mullo_epi16(alo, vinv), _mm_mullo_epi16(blo, vtt)), 8);
+                    const __m128i rhi = _mm_srli_epi16(
+                        _mm_add_epi16(_mm_mullo_epi16(ahi, vinv), _mm_mullo_epi16(bhi, vtt)), 8);
+                    _mm_storeu_si128(reinterpret_cast<__m128i*>(o + x), _mm_packus_epi16(rlo, rhi));
+                }
+                for (; x < rowBytes; ++x)
+                    o[x] = static_cast<uint8_t>((static_cast<int>(a[x]) * inv
+                                                 + static_cast<int>(b[x]) * t) >> 8);
+            }
+            cachePos_ = pos;
+        }
+        g.drawImageAt(frameCache_, dest.getX(), dest.getY());
+        return;
+    }
+
+    beginScaled(g, *this, layout_);
+    const auto dest = layout_.pedalRect.toFloat();
     if (energy > 0.01f)
     {
         const auto centre = dest.getCentre();
@@ -134,18 +232,9 @@ void PedalFaceplate::paint(juce::Graphics& g)
         g.setGradientFill(glow);
         g.fillEllipse(centre.x - rx, centre.y - ry, rx * 2.0f, ry * 2.0f);
     }
-
-    const int lo = juce::jlimit(0, 4, static_cast<int>(std::floor(pos)));
-    const int hi = juce::jmin(4, lo + 1);
-    const float frac = pos - static_cast<float>(lo);
-
     drawSprite(g, cache_.pedalPlate(lo), dest);
     if (frac > 0.001f && hi != lo)
-    {
-        g.beginTransparencyLayer(frac);
-        drawSprite(g, cache_.pedalPlate(hi), dest);
-        g.endTransparencyLayer();
-    }
+        drawSpriteAlpha(g, cache_.pedalPlate(hi), dest, frac);
 }
 
 // ---------------------------------------------------------------------------
@@ -198,6 +287,50 @@ void LedSegmentMeter::updateLevels(float dbL, float dbR, float dtSeconds)
     }
 }
 
+bool LedSegmentMeter::updateLevelsAndDirty(float dbL, float dbR, float dtSeconds)
+{
+    const float oldLevel[2] = { levelDb_[0], levelDb_[1] };
+    const float oldPeak[2] = { peakDb_[0], peakDb_[1] };
+    updateLevels(dbL, dbR, dtSeconds);
+    const auto& grooves = isOutput_ ? layout_.groovesOut : layout_.groovesIn;
+    const float sx = scaleX(*this, layout_);
+    const float sy = scaleY(*this, layout_);
+    const auto bounds = getLocalBounds();
+    lastDirty_.clear();
+    for (int ch = 0; ch < 2; ++ch)
+    {
+        const float vals[4] = { oldLevel[ch], levelDb_[ch], oldPeak[ch], peakDb_[ch] };
+        bool any = false;
+        float top = 1.0e9f;
+        for (float v : vals)
+            if (v > -89.0f)
+            {
+                any = true;
+                top = juce::jmin(top, meterDbToY(layout_, v));
+            }
+        if (! any)
+            continue;
+        const auto gr = grooves[static_cast<size_t>(ch)].toFloat();
+        if (gr.getWidth() <= 0.0f || gr.getHeight() <= 0.0f)
+            continue;
+        const juce::Rectangle<float> canvas(gr.getX() - 2.0f, top - 3.0f,
+                                            gr.getWidth() + 4.0f,
+                                            gr.getBottom() + 2.0f - (top - 3.0f));
+        const juce::Rectangle<int> px =
+            juce::Rectangle<float>(canvas.getX() * sx, canvas.getY() * sy,
+                                   canvas.getWidth() * sx, canvas.getHeight() * sy)
+                .getSmallestIntegerContainer().expanded(1).getIntersection(bounds);
+        lastDirty_.add(px);
+    }
+    return lastDirty_.count > 0;
+}
+
+void LedSegmentMeter::repaintLastDirty()
+{
+    for (int i = 0; i < lastDirty_.count; ++i)
+        repaint(lastDirty_.rects[static_cast<size_t>(i)]);
+}
+
 void LedSegmentMeter::setSnapshotLevels(float dbL, float dbR)
 {
     levelDb_ = { dbL, dbR };
@@ -216,6 +349,7 @@ bool LedSegmentMeter::isSettled() const noexcept
 void LedSegmentMeter::paint(juce::Graphics& g)
 {
     const auto& grooves = isOutput_ ? layout_.groovesOut : layout_.groovesIn;
+    const juce::Rectangle<float> clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
@@ -227,6 +361,8 @@ void LedSegmentMeter::paint(juce::Graphics& g)
     {
         const auto gr = grooves[static_cast<size_t>(ch)].toFloat();
         if (gr.getWidth() <= 0.0f || gr.getHeight() <= 0.0f)
+            continue;
+        if (! gr.expanded(3.0f, 3.0f).intersects(clipCanvas))
             continue;
         const float pitch = gr.getHeight() / static_cast<float>(kSegments);
         const float segH = juce::jmax(2.0f, pitch - 1.7f);
@@ -252,6 +388,9 @@ void LedSegmentMeter::paint(juce::Graphics& g)
         {
             const float segBottom = gr.getBottom() - static_cast<float>(i) * pitch;
             const float segTop = segBottom - segH;
+            if (! juce::Rectangle<float>(gr.getX(), segTop, gr.getWidth(), segH)
+                     .expanded(1.0f).intersects(clipCanvas))
+                continue;
             const float segCentre = 0.5f * (segTop + segBottom);
             const float t = static_cast<float>(i) / static_cast<float>(kSegments - 1);
             juce::Colour lit = t < 0.55f ? lerpColour(layout_.honey, layout_.meterGold, t / 0.55f)
@@ -286,6 +425,46 @@ juce::Point<float> TopConsoleBar::toBase(juce::Point<float> p) const noexcept
     return s > 0.0f ? p / s : p;
 }
 
+juce::Rectangle<int> TopConsoleBar::toPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy, r.getWidth() * sx,
+                                  r.getHeight() * sy)
+        .getSmallestIntegerContainer().expanded(2).getIntersection(getLocalBounds());
+}
+
+void TopConsoleBar::setPresetName(const juce::String& name, bool dirty)
+{
+    if (presetName_ == name && dirty_ == dirty)
+        return;
+    presetName_ = name;
+    dirty_ = dirty;
+    repaint(toPx(layout_.capsuleOuter.toFloat()).expanded(2));
+}
+
+void TopConsoleBar::setUndoRedoState(bool canUndo, bool canRedo)
+{
+    if (canUndo_ == canUndo && canRedo_ == canRedo)
+        return;
+    canUndo_ = canUndo;
+    canRedo_ = canRedo;
+    juce::Rectangle<int> dirty;
+    for (const auto& ic : layout_.topIcons)
+        if (ic.id == "undo" || ic.id == "redo")
+            dirty = dirty.getUnion(toPx(ic.clickZone.toFloat()));
+    repaint(dirty);
+}
+
+void TopConsoleBar::setAbSlot(int slot)
+{
+    if (abSlot_ == slot)
+        return;
+    abSlot_ = slot;
+    const float size = layout_.abDrawSize > 0.0f ? layout_.abDrawSize : 42.0f;
+    repaint(toPx({ layout_.abCenter.x - size * 0.5f, layout_.abCenter.y - size * 0.5f,
+                   size, size }).expanded(2));
+}
+
 juce::String TopConsoleBar::getTooltip()
 {
     const auto p = mouseBase_;
@@ -312,6 +491,7 @@ juce::String TopConsoleBar::getTooltip()
 
 void TopConsoleBar::paint(juce::Graphics& g)
 {
+    const juce::Rectangle<float> clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
@@ -319,34 +499,38 @@ void TopConsoleBar::paint(juce::Graphics& g)
     // FEDOROV / A / B are baked in the plate.
 
     // Arrows: left arrow points LEFT, right arrow points RIGHT.
-    g.setColour(layout_.brass);
-    const auto la = layout_.leftArrow;
-    const auto ra = layout_.rightArrow;
-    {
-        juce::Path p;
-        p.addTriangle(la.x - 4.6f, la.y, la.x + 4.4f, la.y - 5.2f, la.x + 4.4f, la.y + 5.2f);
-        g.fillPath(p);
-    }
-    {
-        juce::Path p;
-        p.addTriangle(ra.x + 4.6f, ra.y, ra.x - 4.4f, ra.y - 5.2f, ra.x - 4.4f, ra.y + 5.2f);
-        g.fillPath(p);
-    }
-
-    // Preset name + dirty marker (larger type, generous air to arrows/edges).
-    juce::String text = presetName_;
-    if (dirty_)
-        text += " *";
     const auto outer = layout_.capsuleOuter.toFloat();
     const juce::Rectangle<float> textArea(outer.getX() + 44.0f, outer.getY(),
                                           outer.getWidth() - 88.0f, outer.getHeight());
-    g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::uiFont(14.5f));
-    g.drawFittedText(text, textArea.toNearestInt(), juce::Justification::centred, 1, 0.72f);
+    if (outer.expanded(8.0f).intersects(clipCanvas))
+    {
+        g.setColour(layout_.brass);
+        const auto la = layout_.leftArrow;
+        const auto ra = layout_.rightArrow;
+        {
+            juce::Path p;
+            p.addTriangle(la.x - 4.6f, la.y, la.x + 4.4f, la.y - 5.2f, la.x + 4.4f, la.y + 5.2f);
+            g.fillPath(p);
+        }
+        {
+            juce::Path p;
+            p.addTriangle(ra.x + 4.6f, ra.y, ra.x - 4.4f, ra.y - 5.2f, ra.x - 4.4f, ra.y + 5.2f);
+            g.fillPath(p);
+        }
+        // Preset name + dirty marker (larger type, generous air to arrows/edges).
+        juce::String text = presetName_;
+        if (dirty_)
+            text += " *";
+        g.setColour(layout_.ivory);
+        g.setFont(VesperaLookAndFeel::uiFont(14.5f));
+        g.drawFittedText(text, textArea.toNearestInt(), juce::Justification::centred, 1, 0.72f);
+    }
 
     // Top vector icons in their reference ROIs.
     for (const auto& ic : layout_.topIcons)
     {
+        if (! ic.clickZone.toFloat().expanded(4.0f).intersects(clipCanvas))
+            continue;
         if (ic.clickZone.contains(mouseBase_.x, mouseBase_.y))
         {
             g.setColour(layout_.brass.withAlpha(0.12f));
@@ -368,7 +552,8 @@ void TopConsoleBar::paint(juce::Graphics& g)
     const juce::Rectangle<float> abDest(layout_.abCenter.x - abSize * 0.5f,
                                         layout_.abCenter.y - abSize * 0.5f,
                                         abSize, abSize);
-    drawAtlasFrame(g, cache_.abAtlas(), juce::jlimit(0, 1, abSlot_), 2, abDest);
+    if (abDest.expanded(4.0f).intersects(clipCanvas))
+        drawAtlasFrame(g, cache_.abAtlas(), juce::jlimit(0, 1, abSlot_), 2, abDest);
 }
 
 void TopConsoleBar::mouseMove(const juce::MouseEvent& e)
@@ -438,6 +623,37 @@ PedalControls::PedalControls(const SpriteMipCache& cache, const UiLayout& layout
 {
 }
 
+void PedalControls::markDirty(juce::Rectangle<int> area)
+{
+    area = area.getIntersection(getLocalBounds());
+    if (area.isEmpty())
+        return;
+    lastDirty_.clear();
+    lastDirty_.add(area);
+    repaint(area);
+}
+
+juce::Rectangle<int> PedalControls::canvasToPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy, r.getWidth() * sx,
+                                  r.getHeight() * sy)
+        .getSmallestIntegerContainer().expanded(1).getIntersection(getLocalBounds());
+}
+
+juce::Rectangle<int> PedalControls::knobDirtyPx(int knobIndex, bool withReadout) const noexcept
+{
+    if (knobIndex < 0 || knobIndex >= 6)
+        return {};
+    const auto& k = layout_.mainKnobs[static_cast<size_t>(knobIndex)];
+    const float d = k.diameter;
+    juce::Rectangle<float> area(k.center.x - d * 0.5f - 5.0f,
+                                k.center.y - d * 0.5f - 5.0f, d + 10.0f, d + 10.0f);
+    if (withReadout)
+        area = area.getUnion({ k.center.x - 35.0f, k.center.y - 58.0f, 70.0f, 26.0f });
+    return canvasToPx(area);
+}
+
 void PedalControls::syncHarmonyState()
 {
     auto* raw = apvts_.getRawParameterValue("CORE_HARMONY");
@@ -459,7 +675,7 @@ void PedalControls::syncHarmonyState()
         harmonyTransitionT_ = 1.0f;
         harmonyTransitioning_ = false;
     }
-    repaint();
+    markDirty(getLocalBounds());
 }
 
 void PedalControls::startHarmonyTransition(int from, int to)
@@ -483,7 +699,7 @@ void PedalControls::timerCallback()
         harmonyTransitioning_ = false;
         stopTimer();
     }
-    repaint();
+    markDirty(getLocalBounds());
 }
 
 int PedalControls::harmonyIndexFromPoint(juce::Point<float> p) const noexcept
@@ -655,6 +871,7 @@ void PedalControls::drawReadout(juce::Graphics& g, int knobIndex) const
 
 void PedalControls::paint(juce::Graphics& g)
 {
+    const juce::Rectangle<float> clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
@@ -662,54 +879,47 @@ void PedalControls::paint(juce::Graphics& g)
     for (int i = 0; i < 6; ++i)
     {
         const auto& k = layout_.mainKnobs[static_cast<size_t>(i)];
-        const float norm = normalised(k.id);
-        const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
         const float d = k.diameter;
         const juce::Rectangle<float> dest(k.center.x - d * 0.5f, k.center.y - d * 0.5f, d, d);
+        if (! dest.expanded(5.0f).intersects(clipCanvas))
+            continue;
+        const float norm = normalised(k.id);
+        const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
         if (hoverKnob_ == i || dragKnob_ == i)
         {
             g.setColour(layout_.honey.withAlpha(0.10f));
             g.fillEllipse(dest.expanded(4.0f));
         }
-        drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+        if (cache_.knobPedalMip().isValid())
+            drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
+        else
+            drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
     }
 
     // HARMONY 3-position lever: fixed hinge, 55 ms crossfade RAW<->LOCK via ADAPT.
     {
         const auto dest = layout_.harmonyDrawRect.toFloat();
-        auto drawFrame = [&](int frame, float alpha)
+        if (dest.expanded(6.0f).intersects(clipCanvas))
         {
-            if (alpha <= 0.001f)
-                return;
-            if (alpha < 0.999f)
+            if (harmonyTransitioning_)
             {
-                g.beginTransparencyLayer(alpha);
-                drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
-                g.endTransparencyLayer();
+                if (harmonyTransitionT_ < 0.5f)
+                {
+                    const float k = harmonyTransitionT_ * 2.0f;
+                    drawAtlasFrame(g, cache_.harmonyAtlas(), harmonyVisualFrom_, 3, dest, 1.0f - k);
+                    drawAtlasFrame(g, cache_.harmonyAtlas(), 1, 3, dest, k);
+                }
+                else
+                {
+                    const float k = (harmonyTransitionT_ - 0.5f) * 2.0f;
+                    drawAtlasFrame(g, cache_.harmonyAtlas(), 1, 3, dest, 1.0f - k);
+                    drawAtlasFrame(g, cache_.harmonyAtlas(), harmonyVisualTo_, 3, dest, k);
+                }
             }
             else
             {
-                drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
+                drawAtlasFrame(g, cache_.harmonyAtlas(), harmonyIndex_, 3, dest, 1.0f);
             }
-        };
-        if (harmonyTransitioning_)
-        {
-            if (harmonyTransitionT_ < 0.5f)
-            {
-                const float k = harmonyTransitionT_ * 2.0f;
-                drawFrame(harmonyVisualFrom_, 1.0f - k);
-                drawFrame(1, k);
-            }
-            else
-            {
-                const float k = (harmonyTransitionT_ - 0.5f) * 2.0f;
-                drawFrame(1, 1.0f - k);
-                drawFrame(harmonyVisualTo_, k);
-            }
-        }
-        else
-        {
-            drawFrame(harmonyIndex_, 1.0f);
         }
     }
 
@@ -718,21 +928,31 @@ void PedalControls::paint(juce::Graphics& g)
         auto* raw = apvts_.getRawParameterValue("CORE_VOICING");
         const int choice = raw != nullptr ? juce::jlimit(0, 2, juce::roundToInt(raw->load())) : 0;
         const auto& vp = layout_.voicing[static_cast<size_t>(choice)];
-        const float angle = vp.angleDegFromTop * kPi / 180.0f;
         const float d = layout_.voicingDiameter;
         const juce::Rectangle<float> dest(layout_.voicingCenter.x - d * 0.5f,
                                           layout_.voicingCenter.y - d * 0.5f, d, d);
-        if (draggingVoicing_)
-        {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillEllipse(dest.expanded(4.0f));
-        }
-        drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
         const auto lr = vp.labelRect.toFloat();
-        if (lr.getWidth() > 0.0f && lr.getHeight() > 0.0f)
+        juce::Rectangle<float> vclip = dest.expanded(5.0f);
+        for (const auto& v : layout_.voicing)
+            if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
+                vclip = vclip.getUnion(v.labelRect.toFloat().expanded(4.0f));
+        if (vclip.intersects(clipCanvas))
         {
-            const auto hdest = lr.expanded(lr.getWidth() * 0.125f, lr.getHeight() * 0.25f);
-            drawAtlasFrame(g, cache_.voicingHighlightAtlas(), choice, 3, hdest);
+            const float angle = vp.angleDegFromTop * kPi / 180.0f;
+            if (draggingVoicing_)
+            {
+                g.setColour(layout_.honey.withAlpha(0.10f));
+                g.fillEllipse(dest.expanded(4.0f));
+            }
+            if (cache_.knobPedalMip().isValid())
+                drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
+            else
+                drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+            if (lr.getWidth() > 0.0f && lr.getHeight() > 0.0f)
+            {
+                const auto hdest = lr.expanded(lr.getWidth() * 0.125f, lr.getHeight() * 0.25f);
+                drawAtlasFrame(g, cache_.voicingHighlightAtlas(), choice, 3, hdest, 1.0f);
+            }
         }
     }
 
@@ -745,16 +965,9 @@ void PedalControls::paint(juce::Graphics& g)
         const float dy = pressed ? 1.1f : 0.0f;
         const juce::Rectangle<float> dest(f.center.x - d * 0.5f,
                                           f.center.y - d * 0.5f + dy, d, d);
-        if (pressed)
-        {
-            g.beginTransparencyLayer(0.84f);
-            drawSprite(g, cache_.fsButton(), dest);
-            g.endTransparencyLayer();
-        }
-        else
-        {
-            drawSprite(g, cache_.fsButton(), dest);
-        }
+        if (! dest.expanded(4.0f).intersects(clipCanvas))
+            continue;
+        drawSpriteAlpha(g, cache_.fsButton(), dest, pressed ? 0.84f : 1.0f);
     }
 
     // Procedural glass LEDs over the unified unlit lens assets.
@@ -764,11 +977,14 @@ void PedalControls::paint(juce::Graphics& g)
         const float bright = juce::jlimit(0.0f, 1.0f, i == 0 ? chamberLed_ : aetherLed_);
         if (bright <= 0.01f)
             continue;
-        const auto col = led.color;
         const float r = led.diameter * 0.5f;
         const float cx = led.center.x;
         const float cy = led.center.y;
         const float rr = r * 3.0f;
+        if (! juce::Rectangle<float>(cx - rr, cy - rr, rr * 2.0f, rr * 2.0f)
+                 .intersects(clipCanvas))
+            continue;
+        const auto col = led.color;
         juce::ColourGradient halo(col.withAlpha(0.42f * bright), cx, cy,
                                   col.withAlpha(0.0f), cx + rr, cy, true);
         g.setGradientFill(halo);
@@ -791,8 +1007,12 @@ void PedalControls::mouseMove(const juce::MouseEvent& e)
     const int k = knobAt(mouseBase_);
     if (k != hoverKnob_)
     {
+        const int old = hoverKnob_;
         hoverKnob_ = k;
-        repaint();
+        juce::Rectangle<int> dirty;
+        if (old >= 0) dirty = dirty.getUnion(knobDirtyPx(old, true));
+        if (k >= 0) dirty = dirty.getUnion(knobDirtyPx(k, true));
+        if (! dirty.isEmpty()) markDirty(dirty);
     }
 }
 
@@ -801,8 +1021,9 @@ void PedalControls::mouseExit(const juce::MouseEvent&)
     mouseBase_ = { -1000.0f, -1000.0f };
     if (hoverKnob_ != -1)
     {
+        const int old = hoverKnob_;
         hoverKnob_ = -1;
-        repaint();
+        markDirty(knobDirtyPx(old, true));
     }
 }
 
@@ -818,7 +1039,7 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
         dragStartNorm_ = normalised(layout_.mainKnobs[static_cast<size_t>(k)].id);
         dragStartY_ = mouseBase_.y;
         beginGesture(layout_.mainKnobs[static_cast<size_t>(k)].id);
-        repaint();
+        markDirty(knobDirtyPx(k, true));
         return;
     }
     if (inHarmonyHit(mouseBase_))
@@ -827,7 +1048,7 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
         const int target = zone == harmonyIndex_ ? (harmonyIndex_ + 1) % 3 : zone;
         setChoice("CORE_HARMONY", target);
         syncHarmonyState();
-        repaint();
+        markDirty(canvasToPx(layout_.harmonyDrawRect.toFloat().expanded(6.0f)));
         return;
     }
     if (inVoicingHit(mouseBase_))
@@ -848,14 +1069,24 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
             cycleChoice("CORE_VOICING", 1);
         draggingVoicing_ = true;
         choiceDragAccum_ = 0.0f;
-        repaint();
+        juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 5.0f,
+                                     layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 5.0f,
+                                     layout_.voicingDiameter + 10.0f,
+                                     layout_.voicingDiameter + 10.0f);
+        for (const auto& v : layout_.voicing)
+            if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
+                varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
+        markDirty(canvasToPx(varea));
         return;
     }
     const int fs = footswitchAt(mouseBase_);
     if (fs >= 0)
     {
         pressedFootswitch_ = fs;
-        repaint();
+        const auto& f = layout_.footswitches[static_cast<size_t>(fs)];
+        markDirty(canvasToPx({ f.center.x - f.diameter * 0.5f - 5.0f,
+                               f.center.y - f.diameter * 0.5f - 5.0f,
+                               f.diameter + 10.0f, f.diameter + 12.0f }));
     }
 }
 
@@ -868,24 +1099,37 @@ void PedalControls::mouseDrag(const juce::MouseEvent& e)
         const float fine = (e.mods.isShiftDown() || e.mods.isCtrlDown()) ? 0.2f : 1.0f;
         const float delta = (dragStartY_ - mouseBase_.y) / 180.0f * fine;
         setNormalised(id, dragStartNorm_ + delta);
-        repaint();
+        markDirty(knobDirtyPx(dragKnob_, true));
         return;
     }
     if (draggingVoicing_)
     {
         choiceDragAccum_ += (dragStartY_ - mouseBase_.y);
         dragStartY_ = mouseBase_.y;
+        bool changed = false;
         while (choiceDragAccum_ >= 26.0f)
         {
             choiceDragAccum_ -= 26.0f;
             cycleChoice("CORE_VOICING", 1);
+            changed = true;
         }
         while (choiceDragAccum_ <= -26.0f)
         {
             choiceDragAccum_ += 26.0f;
             cycleChoice("CORE_VOICING", -1);
+            changed = true;
         }
-        repaint();
+        if (changed)
+        {
+            juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 5.0f,
+                                         layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 5.0f,
+                                         layout_.voicingDiameter + 10.0f,
+                                         layout_.voicingDiameter + 10.0f);
+            for (const auto& v : layout_.voicing)
+                if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
+                    varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
+            markDirty(canvasToPx(varea));
+        }
         return;
     }
     if (pressedFootswitch_ >= 0)
@@ -893,8 +1137,18 @@ void PedalControls::mouseDrag(const juce::MouseEvent& e)
         const int now = footswitchAt(mouseBase_);
         if (now != pressedFootswitch_)
         {
+            const int old = pressedFootswitch_;
             pressedFootswitch_ = now;
-            repaint();
+            juce::Rectangle<int> dirty;
+            for (int idx : { old, now })
+                if (idx >= 0)
+                {
+                    const auto& f = layout_.footswitches[static_cast<size_t>(idx)];
+                    dirty = dirty.getUnion(canvasToPx({ f.center.x - f.diameter * 0.5f - 5.0f,
+                                                        f.center.y - f.diameter * 0.5f - 5.0f,
+                                                        f.diameter + 10.0f, f.diameter + 12.0f }));
+                }
+            if (! dirty.isEmpty()) markDirty(dirty);
         }
     }
 }
@@ -904,9 +1158,10 @@ void PedalControls::mouseUp(const juce::MouseEvent& e)
     mouseBase_ = toBase(e.position);
     if (dragKnob_ >= 0)
     {
-        endGesture(layout_.mainKnobs[static_cast<size_t>(dragKnob_)].id);
+        const int k = dragKnob_;
+        endGesture(layout_.mainKnobs[static_cast<size_t>(k)].id);
         dragKnob_ = -1;
-        repaint();
+        markDirty(knobDirtyPx(k, true));
     }
     if (draggingVoicing_)
         draggingVoicing_ = false;
@@ -925,7 +1180,10 @@ void PedalControls::mouseUp(const juce::MouseEvent& e)
                 p->endChangeGesture();
             }
         }
-        repaint();
+        const auto& f = layout_.footswitches[static_cast<size_t>(fs)];
+        markDirty(canvasToPx({ f.center.x - f.diameter * 0.5f - 5.0f,
+                               f.center.y - f.diameter * 0.5f - 5.0f,
+                               f.diameter + 10.0f, f.diameter + 12.0f }));
     }
 }
 
@@ -943,7 +1201,7 @@ void PedalControls::mouseDoubleClick(const juce::MouseEvent& e)
                     p->convertFrom0to1(p->getDefaultValue())));
                 setChoice("CORE_HARMONY", def);
                 syncHarmonyState();
-                repaint();
+                markDirty(canvasToPx(layout_.harmonyDrawRect.toFloat().expanded(6.0f)));
             }
         }
         return;
@@ -959,7 +1217,7 @@ void PedalControls::mouseDoubleClick(const juce::MouseEvent& e)
             p->convertTo0to1(kParamSpecs[static_cast<size_t>(idx)].defaultValue));
         p->endChangeGesture();
     }
-    repaint();
+    markDirty(knobDirtyPx(k, true));
 }
 
 // ---------------------------------------------------------------------------
@@ -970,6 +1228,37 @@ BottomConsoleBar::BottomConsoleBar(const SpriteMipCache& cache, const UiLayout& 
                                    VesperaAudioProcessor& processor)
     : cache_(cache), layout_(layout), apvts_(apvts), processor_(processor)
 {
+}
+
+void BottomConsoleBar::markDirty(juce::Rectangle<int> area)
+{
+    area = area.getIntersection(getLocalBounds());
+    if (area.isEmpty())
+        return;
+    lastDirty_.clear();
+    lastDirty_.add(area);
+    repaint(area);
+}
+
+juce::Rectangle<int> BottomConsoleBar::canvasToPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy, r.getWidth() * sx,
+                                  r.getHeight() * sy)
+        .getSmallestIntegerContainer().expanded(1).getIntersection(getLocalBounds());
+}
+
+juce::Rectangle<int> BottomConsoleBar::jackDirtyPx(int jackIndex, bool withReadout) const noexcept
+{
+    if (jackIndex < 0 || jackIndex > 1)
+        return {};
+    const auto center = jackIndex == 0 ? layout_.mixCenter : layout_.outCenter;
+    const float d = layout_.jackKnobDiameter;
+    juce::Rectangle<float> area(center.x - d * 0.5f - 4.0f, center.y - d * 0.5f - 4.0f,
+                                d + 8.0f, d + 8.0f);
+    if (withReadout)
+        area = area.getUnion({ center.x - 32.0f, center.y - 58.0f, 64.0f, 26.0f });
+    return canvasToPx(area);
 }
 
 juce::Point<float> BottomConsoleBar::toBase(juce::Point<float> p) const noexcept
@@ -1073,6 +1362,7 @@ void BottomConsoleBar::drawReadout(juce::Graphics& g, int jackIndex) const
 
 void BottomConsoleBar::paint(juce::Graphics& g)
 {
+    const juce::Rectangle<float> clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
 
@@ -1081,39 +1371,48 @@ void BottomConsoleBar::paint(juce::Graphics& g)
     const char* ids[2] = { "SYS_MIX", "SYS_OUTPUT" };
     for (int i = 0; i < 2; ++i)
     {
+        const juce::Rectangle<float> dest(centres[i].x - d * 0.5f, centres[i].y - d * 0.5f, d, d);
+        if (! dest.expanded(5.0f).intersects(clipCanvas))
+            continue;
         const float norm = normalised(ids[i]);
         const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
-        const juce::Rectangle<float> dest(centres[i].x - d * 0.5f, centres[i].y - d * 0.5f, d, d);
         if (hoverJack_ == i || dragJack_ == i)
         {
             g.setColour(layout_.honey.withAlpha(0.10f));
             g.fillEllipse(dest.expanded(3.0f));
         }
-        drawSpriteRotated(g, cache_.knobBrass(), dest, angle);
+        if (cache_.knobBrassMip().isValid())
+            drawSpriteRotatedFast(g, cache_.knobBrassMip(), dest, angle);
+        else
+            drawSpriteRotated(g, cache_.knobBrass(), dest, angle);
     }
 
-    // Mix-Lock padlock icon.
+    // Mix-Lock padlock icon (direct opacity, no transparency layer).
     {
         const auto zone = layout_.mixLockClick.toFloat();
-        if (mixLockHover_)
+        if (zone.expanded(4.0f).intersects(clipCanvas))
         {
-            g.setColour(layout_.brass.withAlpha(0.14f));
-            g.fillRoundedRectangle(zone, 4.0f);
+            if (mixLockHover_)
+            {
+                g.setColour(layout_.brass.withAlpha(0.14f));
+                g.fillRoundedRectangle(zone, 4.0f);
+            }
+            const bool locked = processor_.mixLocked();
+            const auto& img = cache_.icon(locked ? "lock_closed" : "lock_open");
+            const juce::Image& fallback = cache_.icon("mix_lock");
+            const juce::Image& use = img.isValid() ? img : fallback;
+            const float lw = layout_.mixLockBBox.w > 0.0f ? layout_.mixLockBBox.w : 20.0f;
+            const float lh = layout_.mixLockBBox.h > 0.0f ? layout_.mixLockBBox.h : 20.0f;
+            drawSpriteCentred(g, use,
+                              juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
+                                                     layout_.mixLockCenter.y - lh * 0.5f,
+                                                     lw, lh), 0.60f);
         }
-        const bool locked = processor_.mixLocked();
-        const auto& img = cache_.icon(locked ? "lock_closed" : "lock_open");
-        const juce::Image& fallback = cache_.icon("mix_lock");
-        const juce::Image& use = img.isValid() ? img : fallback;
-        const float lw = layout_.mixLockBBox.w > 0.0f ? layout_.mixLockBBox.w : 20.0f;
-        const float lh = layout_.mixLockBBox.h > 0.0f ? layout_.mixLockBBox.h : 20.0f;
-        drawSpriteCentred(g, use,
-                          juce::Rectangle<float>(layout_.mixLockCenter.x - lw * 0.5f,
-                                                 layout_.mixLockCenter.y - lh * 0.5f,
-                                                 lw, lh), 0.60f);
     }
 
     // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.
-    if (advancedHover_ || advancedPressed_)
+    if ((advancedHover_ || advancedPressed_)
+        && layout_.advancedBBox.toFloat().expanded(4.0f).intersects(clipCanvas))
     {
         juce::Path p;
         p.startNewSubPath(layout_.advancedPoly[0].x, layout_.advancedPoly[0].y);
@@ -1140,20 +1439,33 @@ void BottomConsoleBar::mouseMove(const juce::MouseEvent& e)
     const bool ah = inAdvanced(mouseBase_);
     if (j != hoverJack_ || ml != mixLockHover_ || ah != advancedHover_)
     {
+        const int oldJ = hoverJack_;
+        const bool oldMl = mixLockHover_, oldAh = advancedHover_;
         hoverJack_ = j;
         mixLockHover_ = ml;
         advancedHover_ = ah;
-        repaint();
+        juce::Rectangle<int> dirty;
+        if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
+        if (j >= 0) dirty = dirty.getUnion(jackDirtyPx(j, true));
+        if (oldMl || ml) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
+        if (oldAh || ah) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+        if (! dirty.isEmpty()) markDirty(dirty);
     }
 }
 
 void BottomConsoleBar::mouseExit(const juce::MouseEvent&)
 {
     mouseBase_ = { -1000.0f, -1000.0f };
+    const int oldJ = hoverJack_;
+    const bool oldMl = mixLockHover_, oldAh = advancedHover_;
     hoverJack_ = -1;
     mixLockHover_ = false;
     advancedHover_ = false;
-    repaint();
+    juce::Rectangle<int> dirty;
+    if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
+    if (oldMl) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
+    if (oldAh) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+    if (! dirty.isEmpty()) markDirty(dirty);
 }
 
 void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
@@ -1168,19 +1480,19 @@ void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
         dragStartNorm_ = normalised(j == 0 ? "SYS_MIX" : "SYS_OUTPUT");
         dragStartY_ = mouseBase_.y;
         beginGesture(j == 0 ? "SYS_MIX" : "SYS_OUTPUT");
-        repaint();
+        markDirty(jackDirtyPx(j, true));
         return;
     }
     if (inMixLock(mouseBase_))
     {
         processor_.setMixLocked(! processor_.mixLocked());
-        repaint();
+        markDirty(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
         return;
     }
     if (inAdvanced(mouseBase_))
     {
         advancedPressed_ = true;
-        repaint();
+        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
         if (onAdvancedClicked)
             onAdvancedClicked();
     }
@@ -1195,7 +1507,7 @@ void BottomConsoleBar::mouseDrag(const juce::MouseEvent& e)
     const float fine = (e.mods.isShiftDown() || e.mods.isCtrlDown()) ? 0.2f : 1.0f;
     const float delta = (dragStartY_ - mouseBase_.y) / 180.0f * fine;
     setNormalised(id, dragStartNorm_ + delta);
-    repaint();
+    markDirty(jackDirtyPx(dragJack_, true));
 }
 
 void BottomConsoleBar::mouseUp(const juce::MouseEvent& e)
@@ -1203,14 +1515,15 @@ void BottomConsoleBar::mouseUp(const juce::MouseEvent& e)
     mouseBase_ = toBase(e.position);
     if (dragJack_ >= 0)
     {
-        endGesture(dragJack_ == 0 ? "SYS_MIX" : "SYS_OUTPUT");
+        const int j = dragJack_;
+        endGesture(j == 0 ? "SYS_MIX" : "SYS_OUTPUT");
         dragJack_ = -1;
-        repaint();
+        markDirty(jackDirtyPx(j, true));
     }
     if (advancedPressed_)
     {
         advancedPressed_ = false;
-        repaint();
+        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
     }
 }
 
@@ -1231,7 +1544,7 @@ void BottomConsoleBar::mouseDoubleClick(const juce::MouseEvent& e)
             p->convertTo0to1(kParamSpecs[static_cast<size_t>(idx)].defaultValue));
         p->endChangeGesture();
     }
-    repaint();
+    markDirty(jackDirtyPx(j, true));
 }
 
 // ---------------------------------------------------------------------------

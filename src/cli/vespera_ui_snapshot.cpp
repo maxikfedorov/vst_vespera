@@ -4,11 +4,14 @@
 #include "plugin_editor.h"
 #include "plugin_processor.h"
 
+#include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace
 {
@@ -270,6 +273,266 @@ juce::var runPresetSelfTest(vespera::VesperaAudioProcessorEditor& editor)
     return juce::var(res.get());
 }
 
+
+struct PerfStats
+{
+    double mean = 0.0;
+    double p95 = 0.0;
+};
+
+PerfStats computeStats(std::vector<double> v)
+{
+    PerfStats s;
+    if (v.empty())
+        return s;
+    double sum = 0.0;
+    for (double x : v)
+        sum += x;
+    s.mean = sum / static_cast<double>(v.size());
+    std::sort(v.begin(), v.end());
+    const size_t idx = static_cast<size_t>(std::min<double>(
+        static_cast<double>(v.size() - 1),
+        std::ceil(0.95 * static_cast<double>(v.size())) - 1.0));
+    s.p95 = v[idx];
+    return s;
+}
+
+double dirtyRatio(const vespera::UiDirtyAudit& audit, int W, int H)
+{
+    if (W <= 0 || H <= 0)
+        return 1.0;
+    return static_cast<double>(audit.area()) / (static_cast<double>(W) * static_cast<double>(H));
+}
+
+void paintClipped(juce::Image& img, vespera::VesperaAudioProcessorEditor& editor,
+                  const vespera::UiDirtyAudit& audit, int W, int H)
+{
+    juce::RectangleList<int> clip;
+    const juce::Rectangle<int> full(0, 0, W, H);
+    for (int i = 0; i < audit.count; ++i)
+    {
+        const auto r = audit.rects[static_cast<size_t>(i)].getIntersection(full);
+        if (! r.isEmpty())
+            clip.addWithoutMerging(r);
+    }
+    if (clip.isEmpty())
+        clip.addWithoutMerging(full);
+    juce::Graphics g(img);
+    g.reduceClipRegion(clip);
+    editor.paintEntireComponent(g, true);
+}
+
+juce::MouseEvent makeMouseEvent(juce::Component* comp, juce::Point<float> pos,
+                                juce::Point<float> downPos, juce::Time downTime, bool dragged)
+{
+    return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(),
+                            pos, juce::ModifierKeys::noModifiers, 0.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                            comp, comp, juce::Time::getCurrentTime(), downPos, downTime, 1, dragged);
+}
+
+juce::var benchKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
+                        vespera::VesperaAudioProcessor& processor,
+                        int W, int H, bool mix)
+{
+    const auto& L = editor.uiLayout();
+    const float sx = static_cast<float>(W) / L.canvasW;
+    const float sy = static_cast<float>(H) / L.canvasH;
+    const char* id = mix ? "SYS_MIX" : "CORE_WARMTH";
+    if (auto* p = processor.parameters().getParameter(id))
+        p->setValueNotifyingHost(0.20f);
+    editor.perfFlushAsyncForTest();
+
+    juce::Component* comp = mix ? static_cast<juce::Component*>(&editor.bottomBarForTest())
+                                : static_cast<juce::Component*>(&editor.pedalControlsForTest());
+    const auto centre = mix ? L.mixCenter : L.mainKnobs[0].center;
+    const juce::Point<float> downPos(centre.x * sx, centre.y * sy);
+    const auto downTime = juce::Time::getCurrentTime();
+    comp->mouseDown(makeMouseEvent(comp, downPos, downPos, downTime, false));
+
+    juce::Image img(juce::Image::RGB, W, H, true);
+    std::vector<double> times;
+    times.reserve(60);
+    double ratioSum = 0.0;
+    for (int step = 1; step <= 60; ++step)
+    {
+        const juce::Point<float> pos(downPos.x, downPos.y - 1.5f * sy * static_cast<float>(step));
+        const auto ev = makeMouseEvent(comp, pos, downPos, downTime, true);
+        const auto t0 = std::chrono::steady_clock::now();
+        comp->mouseDrag(ev);
+        editor.perfFlushAsyncForTest();
+        const auto& audit = mix ? editor.bottomBarForTest().lastDirtyAuditForTest()
+                                : editor.pedalControlsForTest().lastDirtyAuditForTest();
+        ratioSum += dirtyRatio(audit, W, H);
+        paintClipped(img, editor, audit, W, H);
+        const auto t1 = std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    const juce::Point<float> upPos(downPos.x, downPos.y - 90.0f * sy);
+    comp->mouseUp(makeMouseEvent(comp, upPos, downPos, downTime, true));
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("dirty_area_ratio", ratioSum / 60.0);
+    return juce::var(obj);
+}
+
+juce::var benchMeterTick(vespera::VesperaAudioProcessorEditor& editor, int W, int H)
+{
+    editor.setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+    auto& inM = editor.meterInForTest();
+    auto& outM = editor.meterOutForTest();
+    juce::Image img(juce::Image::RGB, W, H, true);
+    std::vector<double> times;
+    times.reserve(60);
+    double ratioSum = 0.0;
+    for (int step = 1; step <= 60; ++step)
+    {
+        const float t = static_cast<float>(step) / 60.0f;
+        const float inL = -18.0f + 6.0f * std::sin(t * 6.2831853f);
+        const float inR = inL - 2.0f;
+        const float outL = inL + 5.0f;
+        const float outR = outL - 2.0f;
+        const auto t0 = std::chrono::steady_clock::now();
+        const bool a = inM.updateLevelsAndDirty(inL, inR, 1.0f / 60.0f);
+        const bool b = outM.updateLevelsAndDirty(outL, outR, 1.0f / 60.0f);
+        if (a) inM.repaintLastDirty();
+        if (b) outM.repaintLastDirty();
+        vespera::UiDirtyAudit audit;
+        audit.clear();
+        if (a)
+            for (int i = 0; i < inM.lastDirtyAuditForTest().count; ++i)
+                audit.add(inM.lastDirtyAuditForTest().rects[static_cast<size_t>(i)]);
+        if (b)
+            for (int i = 0; i < outM.lastDirtyAuditForTest().count; ++i)
+                audit.add(outM.lastDirtyAuditForTest().rects[static_cast<size_t>(i)]);
+        ratioSum += dirtyRatio(audit, W, H);
+        paintClipped(img, editor, audit, W, H);
+        const auto t1 = std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("dirty_area_ratio", ratioSum / 60.0);
+    return juce::var(obj);
+}
+
+juce::var benchGlowCrossfade(vespera::VesperaAudioProcessorEditor& editor, int W, int H)
+{
+    editor.setSnapshotPreview(true, 0.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+    auto& pf = editor.pedalFaceplateForTest();
+    juce::Image img(juce::Image::RGB, W, H, true);
+    std::vector<double> times;
+    times.reserve(60);
+    double ratioSum = 0.0;
+    for (int step = 0; step < 60; ++step)
+    {
+        const float stage = 2.0f * static_cast<float>(step) / 59.0f; // v1 -> glow_v3
+        const auto t0 = std::chrono::steady_clock::now();
+        pf.setStagePosition(stage);
+        const auto pr = editor.spriteCache().pedalGlowDirtyRect()
+                            .getIntersection(pf.getLocalBounds());
+        pf.repaintTracked(pr.isEmpty() ? pf.getLocalBounds() : pr);
+        const auto& audit = pf.lastDirtyAuditForTest();
+        ratioSum += dirtyRatio(audit, W, H);
+        {
+            juce::RectangleList<int> clip;
+            const juce::Rectangle<int> full(0, 0, W, H);
+            for (int i = 0; i < audit.count; ++i)
+            {
+                const auto r = audit.rects[static_cast<size_t>(i)].getIntersection(full);
+                if (! r.isEmpty()) clip.addWithoutMerging(r);
+            }
+            if (clip.isEmpty()) clip.addWithoutMerging(full);
+            juce::Graphics g(img);
+            g.reduceClipRegion(clip);
+            pf.paintEntireComponent(g, true);
+        }
+        const auto t1 = std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("dirty_area_ratio", ratioSum / 60.0);
+    return juce::var(obj);
+}
+
+juce::var runPerfBench(vespera::VesperaAudioProcessorEditor& editor,
+                       vespera::VesperaAudioProcessor& processor)
+{
+    auto* root = new juce::DynamicObject();
+    root->setProperty("mode", "perf-bench");
+    auto* scales = new juce::DynamicObject();
+
+    for (int scalePct : {100, 150})
+    {
+        editor.applyUiScale(scalePct);
+        const int W = editor.getWidth();
+        const int H = editor.getHeight();
+        juce::Image img(juce::Image::RGB, W, H, true);
+
+        auto benchFrame = [&](bool active) -> juce::var
+        {
+            if (active)
+            {
+                editor.presetManager().loadPresetByName("Rachmaninoff Concert Grand");
+                processor.setMixLocked(true);
+                editor.setSnapshotPreview(true, 3.0f, -12.0f, -9.0f, -6.0f, -3.0f);
+            }
+            else
+            {
+                editor.presetManager().loadPreset(0);
+                processor.setMixLocked(false);
+                editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            }
+            for (int warm = 0; warm < 3; ++warm)
+            {
+                juce::Graphics g(img);
+                editor.paintEntireComponent(g, true);
+            }
+            std::vector<double> times;
+            times.reserve(60);
+            for (int i = 0; i < 60; ++i)
+            {
+                const auto t0 = std::chrono::steady_clock::now();
+                juce::Graphics g(img);
+                editor.paintEntireComponent(g, true);
+                const auto t1 = std::chrono::steady_clock::now();
+                times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+            }
+            const auto st = computeStats(times);
+            auto* o = new juce::DynamicObject();
+            o->setProperty("mean_ms", st.mean);
+            o->setProperty("p95_ms", st.p95);
+            return juce::var(o);
+        };
+
+        auto* so = new juce::DynamicObject();
+        so->setProperty("window", juce::Array<juce::var>{ W, H });
+        so->setProperty("full_frame_idle_ms", benchFrame(false));
+        so->setProperty("full_frame_active_ms", benchFrame(true));
+
+        // Knob drag benches start from idle preview.
+        editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        auto* drag = new juce::DynamicObject();
+        drag->setProperty("WARMTH", benchKnobDrag(editor, processor, W, H, false));
+        editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+        drag->setProperty("MIX", benchKnobDrag(editor, processor, W, H, true));
+        so->setProperty("knob_drag_step_ms", juce::var(drag));
+
+        so->setProperty("meter_tick_ms", benchMeterTick(editor, W, H));
+        so->setProperty("glow_crossfade_tick_ms", benchGlowCrossfade(editor, W, H));
+        scales->setProperty(juce::String(scalePct), juce::var(so));
+    }
+    editor.applyUiScale(100);
+    root->setProperty("scales", juce::var(scales));
+    return juce::var(root);
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -278,6 +541,7 @@ int main(int argc, char** argv)
     std::string jsonPath;
     std::string suiteDir;
     std::string prefix = "ui_5b1";
+    bool perfBench = false;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -289,10 +553,12 @@ int main(int argc, char** argv)
             suiteDir = argv[++i];
         else if (a == "--prefix" && i + 1 < argc)
             prefix = argv[++i];
+        else if (a == "--perf-bench")
+            perfBench = true;
         else if (a == "--help" || a == "-h")
         {
             std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
-                         "[--suite-dir dir] [--prefix ui_5b1]" << std::endl;
+                         "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench]" << std::endl;
             return 0;
         }
     }
@@ -307,6 +573,20 @@ int main(int argc, char** argv)
     {
         std::cerr << "editor creation failed" << std::endl;
         return 2;
+    }
+
+    if (perfBench)
+    {
+        const juce::var perf = runPerfBench(*editor, processor);
+        const juce::String result = juce::JSON::toString(perf, true);
+        std::cout << result.replace("\n", " ").toStdString() << std::endl;
+        if (! jsonPath.empty())
+        {
+            juce::File jf(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(jsonPath)));
+            jf.getParentDirectory().createDirectory();
+            jf.replaceWithText(result);
+        }
+        return 0;
     }
 
     // Primary idle 960x720 render (kept compatible with the legacy snapshot contract).
@@ -329,7 +609,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.1 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);

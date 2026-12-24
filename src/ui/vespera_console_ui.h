@@ -14,6 +14,56 @@ namespace vespera
 {
 class VesperaAudioProcessor;
 
+/** Lightweight dirty-rect audit for the headless perf bench. */
+struct UiDirtyAudit
+{
+    std::array<juce::Rectangle<int>, 4> rects {};
+    int count = 0;
+
+    void clear() noexcept { count = 0; }
+    void add(juce::Rectangle<int> r) noexcept
+    {
+        if (r.isEmpty())
+            return;
+        for (int i = 0; i < count; ++i)
+            if (rects[static_cast<size_t>(i)].contains(r))
+                return;
+        if (count < static_cast<int>(rects.size()))
+            rects[static_cast<size_t>(count++)] = r;
+    }
+    int area() const noexcept
+    {
+        if (count == 0)
+            return 0;
+        std::array<int, 8> xs {}, ys {};
+        int nx = 0, ny = 0;
+        for (int i = 0; i < count; ++i)
+        {
+            const auto r = rects[static_cast<size_t>(i)];
+            xs[static_cast<size_t>(nx++)] = r.getX();
+            xs[static_cast<size_t>(nx++)] = r.getRight();
+            ys[static_cast<size_t>(ny++)] = r.getY();
+            ys[static_cast<size_t>(ny++)] = r.getBottom();
+        }
+        long long total = 0;
+        for (int xi = 0; xi + 1 < nx; ++xi)
+            for (int yi = 0; yi + 1 < ny; ++yi)
+            {
+                const int x0 = xs[static_cast<size_t>(xi)], x1 = xs[static_cast<size_t>(xi + 1)];
+                const int y0 = ys[static_cast<size_t>(yi)], y1 = ys[static_cast<size_t>(yi + 1)];
+                if (x1 <= x0 || y1 <= y0)
+                    continue;
+                bool covered = false;
+                for (int i = 0; i < count && ! covered; ++i)
+                    covered = rects[static_cast<size_t>(i)].contains(x0, y0)
+                              && rects[static_cast<size_t>(i)].contains(x1 - 1, y1 - 1);
+                if (covered)
+                    total += static_cast<long long>(x1 - x0) * static_cast<long long>(y1 - y0);
+            }
+        return static_cast<int>(total);
+    }
+};
+
 class ConsoleBackground final : public juce::Component
 {
 public:
@@ -34,10 +84,15 @@ public:
     void setStagePosition(float stagePos) noexcept { stagePos_ = stagePos; }
     float stagePosition() const noexcept { return stagePos_; }
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
+    void repaintTracked(juce::Rectangle<int> area);
+    const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
 
 private:
     const SpriteMipCache& cache_;
     const UiLayout& layout_;
+    UiDirtyAudit lastDirty_;
+    juce::Image frameCache_;
+    float cachePos_ = -1.0f;
     float stagePos_ = 0.0f;
     bool reactive_ = true;
 };
@@ -49,12 +104,16 @@ public:
     void paint(juce::Graphics& g) override;
 
     void updateLevels(float dbL, float dbR, float dtSeconds);
+    bool updateLevelsAndDirty(float dbL, float dbR, float dtSeconds);
+    void repaintLastDirty();
     void setSnapshotLevels(float dbL, float dbR);
     bool isSettled() const noexcept;
     void reset();
+    const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
 
 private:
     const UiLayout& layout_;
+    UiDirtyAudit lastDirty_;
     bool isOutput_;
     std::array<float, 2> levelDb_ { -160.0f, -160.0f };
     std::array<float, 2> peakDb_ { -160.0f, -160.0f };
@@ -75,29 +134,9 @@ public:
     void mouseExit(const juce::MouseEvent& e) override;
     juce::String getTooltip() override;
 
-    void setPresetName(const juce::String& name, bool dirty)
-    {
-        presetName_ = name;
-        dirty_ = dirty;
-        repaint();
-    }
-    void setUndoRedoState(bool canUndo, bool canRedo)
-    {
-        if (canUndo_ != canUndo || canRedo_ != canRedo)
-        {
-            canUndo_ = canUndo;
-            canRedo_ = canRedo;
-            repaint();
-        }
-    }
-    void setAbSlot(int slot)
-    {
-        if (abSlot_ != slot)
-        {
-            abSlot_ = slot;
-            repaint();
-        }
-    }
+    void setPresetName(const juce::String& name, bool dirty);
+    void setUndoRedoState(bool canUndo, bool canRedo);
+    void setAbSlot(int slot);
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
 
     std::function<void()> onAbout, onPrevious, onNext, onPresetMenu, onSave;
@@ -105,6 +144,7 @@ public:
 
 private:
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
+    juce::Rectangle<int> toPx(juce::Rectangle<float> r) const noexcept;
     const SpriteMipCache& cache_;
     const UiLayout& layout_;
     VesperaAudioProcessor& processor_;
@@ -142,9 +182,17 @@ public:
     }
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
     void syncHarmonyState();
+    const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
+    bool isDragging() const noexcept
+    {
+        return dragKnob_ >= 0 || draggingVoicing_ || pressedFootswitch_ >= 0;
+    }
     std::function<void()> onWake;
 
 private:
+    void markDirty(juce::Rectangle<int> area);
+    juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
+    juce::Rectangle<int> knobDirtyPx(int knobIndex, bool withReadout) const noexcept;
     void timerCallback() override;
     void startHarmonyTransition(int from, int to);
     int harmonyIndexFromPoint(juce::Point<float> p) const noexcept;
@@ -168,6 +216,7 @@ private:
     const UiLayout& layout_;
     juce::AudioProcessorValueTreeState& apvts_;
     VesperaAudioProcessor& processor_;
+    UiDirtyAudit lastDirty_;
     int hoverKnob_ = -1;
     int dragKnob_ = -1;
     float dragStartNorm_ = 0.0f;
@@ -205,8 +254,13 @@ public:
 
     std::function<void()> onWake;
     std::function<void()> onAdvancedClicked;
+    const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
+    bool isDragging() const noexcept { return dragJack_ >= 0; }
 
 private:
+    void markDirty(juce::Rectangle<int> area);
+    juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
+    juce::Rectangle<int> jackDirtyPx(int jackIndex, bool withReadout) const noexcept;
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
     int jackAt(juce::Point<float> p) const noexcept;
     bool inMixLock(juce::Point<float> p) const noexcept;
@@ -222,6 +276,7 @@ private:
     const UiLayout& layout_;
     juce::AudioProcessorValueTreeState& apvts_;
     VesperaAudioProcessor& processor_;
+    UiDirtyAudit lastDirty_;
     int hoverJack_ = -1;
     int dragJack_ = -1;
     float dragStartNorm_ = 0.0f;

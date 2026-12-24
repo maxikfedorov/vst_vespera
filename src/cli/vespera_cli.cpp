@@ -1381,6 +1381,110 @@ int runRtAllocTest(const Args& args)
     return pass ? 0 : 1;
 }
 
+int runKnobSweepBench(const Args& args)
+{
+    const int sr = 48000;
+    const int block = std::max(1, args.block);
+    const int sweepBlocks = std::max(64, (6 * sr) / block);
+    auto snapshot = makeDefaultSnapshot();
+    snapshot[Param::CORE_CHAMBER_ON] = 1.0f;
+    snapshot[Param::CORE_AETHER_ON] = 1.0f;
+    snapshot[Param::SYS_MIX] = 100.0f;
+    snapshot[Param::SYS_OUTPUT] = 0.0f;
+    snapshot[Param::CORE_HARMONY] = 1.0f;
+    snapshot[Param::CORE_VOICING] = 0.0f;
+
+    std::vector<float> inL(static_cast<std::size_t>(block));
+    std::vector<float> inR(static_cast<std::size_t>(block));
+    std::vector<float> outL(static_cast<std::size_t>(block), 0.0f);
+    std::vector<float> outR(static_cast<std::size_t>(block), 0.0f);
+    const double pi = 3.14159265358979323846;
+    for (int i = 0; i < block; ++i)
+    {
+        const double t = static_cast<double>(i) / sr;
+        const double v = 0.18 * std::sin(2 * pi * 110.0 * t)
+                       + 0.10 * std::sin(2 * pi * 220.0 * t)
+                       + 0.06 * std::sin(2 * pi * 440.0 * t);
+        inL[static_cast<std::size_t>(i)] = static_cast<float>(v);
+        inR[static_cast<std::size_t>(i)] = static_cast<float>(v * 0.92 + 0.02 * std::sin(2 * pi * 330.0 * t));
+    }
+    const float* inPtrs[2] = {inL.data(), inR.data()};
+    float* outPtrs[2] = {outL.data(), outR.data()};
+
+    VesperaEngine engine;
+    engine.prepare(static_cast<double>(sr), block, 2);
+
+    const int periodBlocks = std::max(16, (2 * sr) / block);
+    auto updateSweep = [&](int b) {
+        const double phase = static_cast<double>(b % periodBlocks) / static_cast<double>(periodBlocks);
+        const double tri = 1.0 - std::fabs(2.0 * phase - 1.0);
+        snapshot[Param::CORE_WARMTH] = static_cast<float>(tri * 100.0);
+        snapshot[Param::CORE_CHAMBER] = static_cast<float>(tri * 100.0);
+        snapshot[Param::CORE_STRINGS] = static_cast<float>(tri * 100.0);
+        snapshot[Param::CORE_STRETCH] = static_cast<float>(0.5 + tri * (12.0 - 0.5));
+        snapshot[Param::CORE_SHEEN] = static_cast<float>(tri * 100.0);
+        snapshot[Param::CORE_PEDAL] = static_cast<float>(tri * 100.0);
+    };
+
+    // Warm-up (fills engine state; counter disarmed).
+    for (int b = 0; b < 8; ++b)
+    {
+        updateSweep(b);
+        engine.process(inPtrs, outPtrs, 2, block, snapshot);
+    }
+    engine.reset();
+
+    std::vector<double> blockUs;
+    blockUs.reserve(static_cast<std::size_t>(sweepBlocks));
+    double maxBlockMs = 0.0;
+    double totalSec = 0.0;
+    long long nonFinite = 0;
+    gAllocCount.store(0, std::memory_order_relaxed);
+    gCountAllocs.store(true, std::memory_order_relaxed);
+    for (int b = 0; b < sweepBlocks; ++b)
+    {
+        updateSweep(b);
+        const auto t0 = std::chrono::steady_clock::now();
+        engine.process(inPtrs, outPtrs, 2, block, snapshot);
+        const auto t1 = std::chrono::steady_clock::now();
+        const double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
+        totalSec += ms * 0.001;
+        maxBlockMs = std::max(maxBlockMs, ms);
+        blockUs.push_back(ms * 1000.0);
+        for (int i = 0; i < block; ++i)
+        {
+            if (! std::isfinite(outL[static_cast<std::size_t>(i)]) ||
+                ! std::isfinite(outR[static_cast<std::size_t>(i)]))
+                ++nonFinite;
+        }
+    }
+    gCountAllocs.store(false, std::memory_order_relaxed);
+    const long long allocations = gAllocCount.load(std::memory_order_relaxed);
+    nonFinite += static_cast<long long>(engine.diagnostics().nonFiniteCount);
+
+    const double audioSec = static_cast<double>(sweepBlocks) * block / static_cast<double>(sr);
+    const double rtf = totalSec / audioSec;
+    std::sort(blockUs.begin(), blockUs.end());
+    const double p95Us = blockUs.empty() ? 0.0 : blockUs[static_cast<std::size_t>(
+        std::min<double>(static_cast<double>(blockUs.size() - 1),
+                         std::ceil(0.95 * static_cast<double>(blockUs.size())) - 1.0))];
+    const bool pass = rtf < 0.015 && nonFinite == 0 && allocations == 0;
+    Json j;
+    j.key("mode"); j.value(std::string("knob-sweep-bench"));
+    j.key("sample_rate"); j.value(static_cast<long long>(sr));
+    j.key("block_size"); j.value(static_cast<long long>(block));
+    j.key("blocks"); j.value(static_cast<long long>(sweepBlocks));
+    j.key("sweep_seconds"); j.value(audioSec);
+    j.key("sweep_rtf_48k"); j.value(rtf);
+    j.key("max_block_us"); j.value(maxBlockMs * 1000.0);
+    j.key("p95_block_us"); j.value(p95Us);
+    j.key("non_finite"); j.value(nonFinite);
+    j.key("allocations"); j.value(allocations);
+    j.key("pass"); j.value(pass);
+    std::cout << j.finish() << std::endl;
+    return pass ? 0 : 1;
+}
+
 int runMultiSrTest(const Args& args)
 {
     (void) args;
@@ -2536,7 +2640,7 @@ void printHelp()
 {
     std::cout << "vespera_cli --dump-params | --in file.wav --out out.wav [--preset P1..P6] [--param ID=VAL ...]\n"
                  "            | --null-test --in file.wav\n"
-                 "            | --silence-test | --rt-alloc-test | --multi-sr-test\n"
+                 "            | --silence-test | --rt-alloc-test | --multi-sr-test | --knob-sweep-bench\n"
                  "            | --hibernation-test | --limiter-test\n"
                  "            | --dead-control-2b [--in file.wav] | --feedback-stress-test\n"
                  "            | --ml-dump --in file.wav [--out json]\n"
@@ -2573,6 +2677,8 @@ int main(int argc, char** argv)
             args.mode = "rt-alloc-test";
         else if (a == "--multi-sr-test")
             args.mode = "multi-sr-test";
+        else if (a == "--knob-sweep-bench")
+            args.mode = "knob-sweep-bench";
         else if (a == "--hibernation-test")
             args.mode = "hibernation-test";
         else if (a == "--limiter-test")
@@ -2727,6 +2833,8 @@ int main(int argc, char** argv)
         return runRtAllocTest(args);
     if (args.mode == "multi-sr-test")
         return runMultiSrTest(args);
+    if (args.mode == "knob-sweep-bench")
+        return runKnobSweepBench(args);
     if (args.mode == "hibernation-test")
         return runHibernationTest(args);
     if (args.mode == "limiter-test")

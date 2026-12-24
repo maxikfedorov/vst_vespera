@@ -6,6 +6,8 @@
 
 namespace vespera
 {
+struct UiLayout;
+
 /** Synchronous image cache for every embedded UI asset.
     All BinaryData PNG/JPEG assets are decoded before the first paint(); no
     file or image decoding happens in paint().  Pedal plates are pre-composited
@@ -16,13 +18,32 @@ class SpriteMipCache
 public:
     SpriteMipCache();
 
+    /** Rebuilds exact 1:1 physical-size plates and knob mips for the viewport. */
+    void prepareViewport(const UiLayout& layout, int viewW, int viewH);
+
     const juce::Image& consolePlate() const noexcept { return consolePlate_; }
     const juce::Image& pedalPlate(int stage) const noexcept
     {
         return pedalPlates_[static_cast<std::size_t>(juce::jlimit(0, 4, stage))];
     }
+    const juce::Image& consolePlateScaled() const noexcept { return consolePlateScaled_; }
+    const juce::Image& pedalComposite(int stage) const noexcept
+    {
+        return pedalComposites_[static_cast<std::size_t>(juce::jlimit(0, 4, stage))];
+    }
+    const juce::Rectangle<int>& pedalScaledRect() const noexcept { return pedalScaledRect_; }
+    const juce::Rectangle<int>& pedalGlowDirtyRect() const noexcept { return pedalGlowDirtyRect_; }
     const juce::Image& knobPedal() const noexcept { return knobPedal_; }
     const juce::Image& knobBrass() const noexcept { return knobBrass_; }
+    const juce::Image& knobPedalMip() const noexcept
+    {
+        return knobPedalMip_.isValid() ? knobPedalMip_ : knobPedal_;
+    }
+    const juce::Image& knobBrassMip() const noexcept
+    {
+        return knobBrassMip_.isValid() ? knobBrassMip_ : knobBrass_;
+    }
+    bool hasViewportCache() const noexcept { return consolePlateScaled_.isValid(); }
     const juce::Image& harmonyAtlas() const noexcept { return harmonyAtlas_; }
     const juce::Image& voicingHighlightAtlas() const noexcept { return voicingHighlightAtlas_; }
     const juce::Image& abAtlas() const noexcept { return abAtlas_; }
@@ -37,8 +58,14 @@ public:
 private:
     juce::Image consolePlate_;
     std::array<juce::Image, 5> pedalPlates_;
+    juce::Image consolePlateScaled_;
+    std::array<juce::Image, 5> pedalComposites_;
+    juce::Rectangle<int> pedalScaledRect_;
+    juce::Rectangle<int> pedalGlowDirtyRect_;
     juce::Image knobPedal_;
     juce::Image knobBrass_;
+    juce::Image knobPedalMip_;
+    juce::Image knobBrassMip_;
     juce::Image harmonyAtlas_;
     juce::Image voicingHighlightAtlas_;
     juce::Image abAtlas_;
@@ -58,8 +85,12 @@ private:
     ScopedSaveState + opaque white colour + opacity 1 + high-resampling quality.
 */
 void drawSprite(juce::Graphics& g, const juce::Image& image, juce::Rectangle<float> dest);
+void drawSpriteAlpha(juce::Graphics& g, const juce::Image& image,
+                     juce::Rectangle<float> dest, float opacity);
 void drawSpriteRotated(juce::Graphics& g, const juce::Image& image,
                        juce::Rectangle<float> dest, float angleRadians);
+void drawSpriteRotatedFast(juce::Graphics& g, const juce::Image& image,
+                           juce::Rectangle<float> dest, float angleRadians);
 void drawSpriteCentred(juce::Graphics& g, const juce::Image& image,
                        juce::Rectangle<float> area, float opacity = 1.0f);
 } // namespace vespera

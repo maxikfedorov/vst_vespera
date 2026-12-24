@@ -59,12 +59,16 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     {
         presetManager_.loadPrevious();
         refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
         wakeTimer();
     };
     topBar_.onNext = [this]
     {
         presetManager_.loadNext();
         refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
         wakeTimer();
     };
     topBar_.onPresetMenu = [this] { showPresetMenu(); };
@@ -74,6 +78,8 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         if (processor_.undoManager().canUndo())
             processor_.undoManager().undo();
         refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
         wakeTimer();
     };
     topBar_.onRedo = [this]
@@ -81,6 +87,8 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         if (processor_.undoManager().canRedo())
             processor_.undoManager().redo();
         refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
         wakeTimer();
     };
     topBar_.onGear = [this] { showSettingsMenu(); };
@@ -133,6 +141,7 @@ VesperaAudioProcessorEditor::~VesperaAudioProcessorEditor()
 void VesperaAudioProcessorEditor::resized()
 {
     const auto b = getLocalBounds();
+    cache_.prepareViewport(layout_, getWidth(), getHeight());
     background_.setBounds(b);
     pedalFaceplate_.setBounds(b);
     meterIn_.setBounds(b);
@@ -171,8 +180,13 @@ void VesperaAudioProcessorEditor::handleAsyncUpdate()
 {
     wakeTimer();
     refreshUiState();
-    pedalControls_.repaint();
-    bottomBar_.repaint();
+    // During a knob/jack drag the owning control already invalidated its exact
+    // dirty rect; only external/automation changes repaint the controls here.
+    if (! pedalControls_.isDragging() && ! bottomBar_.isDragging())
+    {
+        pedalControls_.repaint();
+        bottomBar_.repaint();
+    }
 }
 
 void VesperaAudioProcessorEditor::wakeTimer()
@@ -257,18 +271,14 @@ void VesperaAudioProcessorEditor::onTimerTick()
     const float outR = forcedIdleForTest_ ? -160.0f : processor_.outputPeakRdb();
 
     bool repainted = false;
-    const bool inWasSettled = meterIn_.isSettled();
-    const bool outWasSettled = meterOut_.isSettled();
-    meterIn_.updateLevels(inL, inR, dt);
-    meterOut_.updateLevels(outL, outR, dt);
-    if (! inWasSettled || ! meterIn_.isSettled())
+    if (meterIn_.updateLevelsAndDirty(inL, inR, dt))
     {
-        meterIn_.repaint();
+        meterIn_.repaintLastDirty();
         repainted = true;
     }
-    if (! outWasSettled || ! meterOut_.isSettled())
+    if (meterOut_.updateLevelsAndDirty(outL, outR, dt))
     {
-        meterOut_.repaint();
+        meterOut_.repaintLastDirty();
         repainted = true;
     }
 
@@ -284,7 +294,9 @@ void VesperaAudioProcessorEditor::onTimerTick()
     if (std::abs(stagePos_ - prevStage) > 0.0005f)
     {
         pedalFaceplate_.setStagePosition(stagePos_);
-        pedalFaceplate_.repaint();
+        const auto pr = cache_.pedalGlowDirtyRect()
+                            .getIntersection(pedalFaceplate_.getLocalBounds());
+        pedalFaceplate_.repaintTracked(pr);
         repainted = true;
     }
 
@@ -349,6 +361,7 @@ void VesperaAudioProcessorEditor::setSnapshotPreview(bool active, float stage, f
         stopIdleTimer();
         stagePos_ = stage;
         pedalFaceplate_.setStagePosition(stage);
+        pedalFaceplate_.repaintTracked(pedalFaceplate_.getLocalBounds());
         pedalFaceplate_.setReactive(true);
         meterIn_.setSnapshotLevels(inL, inR);
         meterOut_.setSnapshotLevels(outL, outR);
@@ -363,6 +376,7 @@ void VesperaAudioProcessorEditor::setSnapshotPreview(bool active, float stage, f
         meterOut_.reset();
         stagePos_ = 0.0f;
         pedalFaceplate_.setStagePosition(0.0f);
+        pedalFaceplate_.repaintTracked(pedalFaceplate_.getLocalBounds());
         chamberLed_ = 0.0f;
         aetherLed_ = 0.0f;
         pedalControls_.setLedBrightness(0.0f, 0.0f);
@@ -445,6 +459,8 @@ void VesperaAudioProcessorEditor::showPresetMenu()
                                return;
                            safe->presetManager_.loadPreset(result - 1);
                            safe->refreshUiState();
+                           safe->pedalControls_.repaint();
+                           safe->bottomBar_.repaint();
                            safe->wakeTimer();
                        });
 }
@@ -495,7 +511,9 @@ void VesperaAudioProcessorEditor::showSettingsMenu()
                                {
                                    safe->stagePos_ = 0.0f;
                                    safe->pedalFaceplate_.setStagePosition(0.0f);
-                                   safe->pedalFaceplate_.repaint();
+                                   safe->pedalFaceplate_.repaintTracked(
+                                       safe->cache_.pedalScaledRect().expanded(2)
+                                           .getIntersection(safe->pedalFaceplate_.getLocalBounds()));
                                }
                                safe->refreshUiState();
                            }
@@ -503,6 +521,8 @@ void VesperaAudioProcessorEditor::showSettingsMenu()
                            {
                                safe->presetManager_.resetToInit();
                                safe->refreshUiState();
+                               safe->pedalControls_.repaint();
+                               safe->bottomBar_.repaint();
                                safe->wakeTimer();
                            }
                        });
@@ -520,6 +540,8 @@ void VesperaAudioProcessorEditor::toggleAbSlot()
         processor_.setAbSlotValues(other, currentValues);
     processor_.setActiveAbSlot(other);
     refreshUiState();
+    pedalControls_.repaint();
+    bottomBar_.repaint();
     wakeTimer();
 }
 

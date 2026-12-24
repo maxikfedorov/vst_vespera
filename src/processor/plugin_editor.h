@@ -46,6 +46,12 @@ public:
     int idleRepaintCountForTest() const noexcept { return idleRepaintCount_; }
     int windowWidthForTest() const noexcept { return getWidth(); }
     int windowHeightForTest() const noexcept { return getHeight(); }
+    PedalFaceplate& pedalFaceplateForTest() noexcept { return pedalFaceplate_; }
+    LedSegmentMeter& meterInForTest() noexcept { return meterIn_; }
+    LedSegmentMeter& meterOutForTest() noexcept { return meterOut_; }
+    PedalControls& pedalControlsForTest() noexcept { return pedalControls_; }
+    BottomConsoleBar& bottomBarForTest() noexcept { return bottomBar_; }
+    void perfFlushAsyncForTest() { handleAsyncUpdate(); }
 
 private:
     void timerCallback() override;

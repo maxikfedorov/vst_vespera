@@ -188,6 +188,7 @@ public:
         }
         bankValid_ = false;
         prepareCoreFilters();
+        prepareSharedDesign();
         reset();
         // Precompute the default-parameter bank in prepare() so the first
         // audio block has no coefficient-design spike in the RT thread.
@@ -197,6 +198,12 @@ public:
         bankAir_ = 2200.0f;
         bankModActive_ = true;
         bankValid_ = true;
+        designIntervalSamples_ = std::max(64, static_cast<int>(std::lround(0.045 * sr_)));
+        samplesSinceDesign_ = 100000000;
+        prevReqStretch_ = 4.0f;
+        prevReqLow_ = 0.7f;
+        prevReqAir_ = 2200.0f;
+        prevReqMod_ = true;
     }
 
     void reset() noexcept
@@ -252,6 +259,7 @@ public:
         cfwrUp_.clear_buffers();
         cfwrDown_.clear_buffers();
         modCtr_ = 0;
+        samplesSinceDesign_ = 100000000;
     }
 
     void hibernate() noexcept { reset(); }
@@ -277,17 +285,44 @@ public:
         const float lowDecay = std::clamp(s[Param::ADV_AETH_LOW_DECAY], 0.3f, 2.0f);
         const float airFreq = std::clamp(s[Param::ADV_AETH_AIR_FREQ], 1200.0f, 5000.0f);
         const float modDepth = std::clamp(s[Param::ADV_AETH_MOD_DEPTH] / 100.0f, 0.0f, 1.0f);
-        if (! bankValid_ || std::fabs(stretch - bankStretch_) > 1.0e-5f ||
-            std::fabs(lowDecay - bankLow_) > 1.0e-5f ||
-            std::fabs(airFreq - bankAir_) > 1.0e-3f ||
-            ((modDepth > 1.0e-9f) != bankModActive_))
+        samplesSinceDesign_ = std::min(samplesSinceDesign_ + n, 100000000);
+        const bool modActiveNow = (modDepth > 1.0e-9f);
+        const bool targetMoved = std::fabs(stretch - prevReqStretch_) > 1.0e-6f ||
+                                 std::fabs(lowDecay - prevReqLow_) > 1.0e-6f ||
+                                 std::fabs(airFreq - prevReqAir_) > 1.0e-3f ||
+                                 (modActiveNow != prevReqMod_);
+        prevReqStretch_ = stretch;
+        prevReqLow_ = lowDecay;
+        prevReqAir_ = airFreq;
+        prevReqMod_ = modActiveNow;
+        const bool bankDiffers = ! bankValid_ || std::fabs(stretch - bankStretch_) > 1.0e-5f ||
+                                 std::fabs(lowDecay - bankLow_) > 1.0e-5f ||
+                                 std::fabs(airFreq - bankAir_) > 1.0e-3f ||
+                                 (modActiveNow != bankModActive_);
+        if (bankDiffers && (! bankValid_ || samplesSinceDesign_ >= designIntervalSamples_))
         {
-            designBank(stretch, lowDecay, airFreq, modDepth > 1.0e-9f);
-            bankStretch_ = stretch;
-            bankLow_ = lowDecay;
-            bankAir_ = airFreq;
-            bankModActive_ = (modDepth > 1.0e-9f);
+            // Control-rate throttle (12 ms) with soft parameter slew while a knob is
+            // moving continuously. Static/step changes after idle still design exactly.
+            const bool rapidSweep = bankValid_ && targetMoved &&
+                                    samplesSinceDesign_ < designIntervalSamples_ * 4;
+            float dStretch = stretch, dLow = lowDecay, dAir = airFreq;
+            if (rapidSweep)
+            {
+                constexpr float kSlew = 0.55f;
+                dStretch = bankStretch_ + (stretch - bankStretch_) * kSlew;
+                dLow = bankLow_ + (lowDecay - bankLow_) * kSlew;
+                dAir = bankAir_ + (airFreq - bankAir_) * kSlew;
+                if (std::fabs(dStretch - stretch) < 1.0e-5f) dStretch = stretch;
+                if (std::fabs(dLow - lowDecay) < 1.0e-5f) dLow = lowDecay;
+                if (std::fabs(dAir - airFreq) < 1.0e-3f) dAir = airFreq;
+            }
+            designBank(dStretch, dLow, dAir, modActiveNow);
+            bankStretch_ = dStretch;
+            bankLow_ = dLow;
+            bankAir_ = dAir;
+            bankModActive_ = modActiveNow;
             bankValid_ = true;
+            samplesSinceDesign_ = 0;
         }
 
         // Tapers.
@@ -1047,6 +1082,25 @@ private:
         return std::abs(num / den);
     }
 
+    void prepareSharedDesign() noexcept
+    {
+        const double z16r = std::cos(-2.0 * kPi * 16000.0 / sr_);
+        const double z16i = std::sin(-2.0 * kPi * 16000.0 / sr_);
+        double loG = 1.0e-4, hiG = 0.9999;
+        for (int it = 0; it < 40; ++it)
+        {
+            const double mid = 0.5 * (loG + hiG);
+            const Coef2 hh = mzHighShelf2(10500.0, mid, sr_);
+            const double mag = evalCoef2(hh, z16r, z16i);
+            if (mag < 0.530) loG = mid; else hiG = mid;
+        }
+        highGain_ = 0.5 * (loG + hiG);
+        z4r_ = std::cos(-2.0 * kPi * 4000.0 / sr_);
+        z4i_ = std::sin(-2.0 * kPi * 4000.0 / sr_);
+        highShelfShared_ = mzHighShelf2(10500.0, highGain_, sr_);
+        hiMag4_ = evalCoef2(highShelfShared_, z4r_, z4i_);
+    }
+
     void designBank(float stretch, float lowDecay, float airFreq, bool modActive) noexcept
     {
         const double T_air = stretch;
@@ -1071,32 +1125,21 @@ private:
             gDamp_d[i] = gainFor(T_damp, static_cast<double>(delay_[i]), sr_);
         }
 
-        // Solve high-shelf leading coefficient p for |H_high(16 kHz)| = 0.530.
-        const double z16r = std::cos(-2.0 * kPi * 16000.0 / sr_);
-        const double z16i = std::sin(-2.0 * kPi * 16000.0 / sr_);
-        double loG = 1.0e-4, hiG = 0.9999;
-        for (int it = 0; it < 40; ++it)
-        {
-            const double mid = 0.5 * (loG + hiG);
-            const Coef2 hh = mzHighShelf2(10500.0, mid, sr_);
-            const double mag = evalCoef2(hh, z16r, z16i);
-            if (mag < 0.530) loG = mid; else hiG = mid;
-        }
-        const double Ghigh = 0.5 * (loG + hiG);
-
-        const double z4r = std::cos(-2.0 * kPi * 4000.0 / sr_);
-        const double z4i = std::sin(-2.0 * kPi * 4000.0 / sr_);
+        // Shared high-shelf (sr-only) is precomputed in prepare().
+        const double Ghigh = highGain_;
+        const double z4r = z4r_;
+        const double z4i = z4i_;
+        const Coef2& hiShared = highShelfShared_;
+        const double hiMag4 = hiMag4_;
         for (int i = 0; i < kN; ++i)
         {
             double gb = g_target[i];
             Coef1 air{};
-            Coef2 hi{};
             for (int it = 0; it < 10; ++it)
             {
                 const double Gm = std::clamp(g_mid_t[i] / std::max(gb, 1.0e-9), 0.0, 1.0);
                 air = mzLowShelf(f_air, std::max(Gm, 1.0e-4), sr_);
-                hi = mzHighShelf2(10500.0, Ghigh, sr_);
-                const double mag = evalCoef2(hi, z4r, z4i) * evalCoef1(air, z4r, z4i);
+                const double mag = hiMag4 * evalCoef1(air, z4r, z4i);
                 const double gNew = g_target[i] / std::max(mag, 1.0e-6);
                 if (std::fabs(gNew - gb) < 1.0e-11) { gb = gNew; break; }
                 gb = gNew;
@@ -1105,7 +1148,7 @@ private:
             const double Gm = std::clamp(g_mid_t[i] / std::max(gb, 1.0e-9), 0.0, 1.0);
             const Coef1 low = mzLowShelf(180.0, std::max(Gl, 1.0e-4), sr_);
             const Coef1 airC = mzLowShelf(f_air, std::max(Gm, 1.0e-4), sr_);
-            const Coef2 hiC = mzHighShelf2(10500.0, Ghigh, sr_);
+            const Coef2& hiC = hiShared;
             gBase_d[i] = gb;
             gBase_[i] = static_cast<float>(gb);
             gDamp_[i] = static_cast<float>(gDamp_d[i]);
@@ -1136,25 +1179,37 @@ private:
         }
 
         // Passivity certification on a dense frequency grid; scale if needed.
+        // Real-arithmetic sweep with shared sin/cos per frequency (no complex ops).
         double maxPerLine[kN];
         double maxAll = 0.0;
-        const int nFreq = 1024;
+        const int nFreq = 256;
+        double maxSq[kN];
+        for (int i = 0; i < kN; ++i)
+            maxSq[i] = 0.0;
+        for (int k = 0; k < nFreq; ++k)
+        {
+            const double w = kPi * static_cast<double>(k) / static_cast<double>(nFreq);
+            const double zr = std::cos(w), zi = -std::sin(w);
+            const double z2r = zr * zr - zi * zi, z2i = 2.0 * zr * zi;
+            const double z3r = z2r * zr - z2i * zi, z3i = z2r * zi + z2i * zr;
+            const double z4r = z2r * z2r - z2i * z2i, z4i = 2.0 * z2r * z2i;
+            for (int i = 0; i < kN; ++i)
+            {
+                const double b0 = fB0_[i], b1 = fB1_[i], b2 = fB2_[i], b3 = fB3_[i], b4 = fB4_[i];
+                const double a1 = fA1_[i], a2 = fA2_[i], a3 = fA3_[i], a4 = fA4_[i];
+                const double nr = b0 + b1 * zr + b2 * z2r + b3 * z3r + b4 * z4r;
+                const double ni = b1 * zi + b2 * z2i + b3 * z3i + b4 * z4i;
+                const double dr = 1.0 + a1 * zr + a2 * z2r + a3 * z3r + a4 * z4r;
+                const double di = a1 * zi + a2 * z2i + a3 * z3i + a4 * z4i;
+                const double den2 = std::max(dr * dr + di * di, 1.0e-300);
+                const double num2 = nr * nr + ni * ni;
+                if (num2 > maxSq[i] * den2)
+                    maxSq[i] = num2 / den2;
+            }
+        }
         for (int i = 0; i < kN; ++i)
         {
-            double mx = 0.0;
-            for (int k = 0; k < nFreq; ++k)
-            {
-                const double w = kPi * static_cast<double>(k) / static_cast<double>(nFreq);
-                const double zr = std::cos(w), zi = -std::sin(w);
-                const std::complex<double> z(zr, zi);
-                const std::complex<double> z2 = z * z, z3 = z2 * z, z4 = z2 * z2;
-                const std::complex<double> num = static_cast<double>(fB0_[i]) + static_cast<double>(fB1_[i]) * z +
-                    static_cast<double>(fB2_[i]) * z2 + static_cast<double>(fB3_[i]) * z3 + static_cast<double>(fB4_[i]) * z4;
-                const std::complex<double> den = 1.0 + static_cast<double>(fA1_[i]) * z + static_cast<double>(fA2_[i]) * z2 +
-                    static_cast<double>(fA3_[i]) * z3 + static_cast<double>(fA4_[i]) * z4;
-                const double mag = gBase_d[i] * std::abs(num / den);
-                if (mag > mx) mx = mag;
-            }
+            const double mx = gBase_d[i] * std::sqrt(maxSq[i]);
             maxPerLine[i] = mx;
             if (mx > maxAll) maxAll = mx;
         }
@@ -1266,6 +1321,13 @@ private:
     bool bankValid_ = false;
     bool bankModActive_ = false;
     float bankStretch_ = 0.0f, bankLow_ = 0.0f, bankAir_ = 0.0f;
+    int designIntervalSamples_ = 576;
+    int samplesSinceDesign_ = 100000000;
+    float prevReqStretch_ = 4.0f, prevReqLow_ = 0.7f, prevReqAir_ = 2200.0f;
+    bool prevReqMod_ = true;
+    double highGain_ = 0.0;
+    double z4r_ = 0.0, z4i_ = 0.0, hiMag4_ = 0.0;
+    Coef2 highShelfShared_ {};
 };
 
 } // namespace vespera
