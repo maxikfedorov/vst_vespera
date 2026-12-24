@@ -4,12 +4,12 @@
   "version": "1.0.0",
   "out": "docs/iterations/iter_6/plots/validation_iter_6.json",
   "summary": {
-    "passed": 28,
+    "passed": 32,
     "failed": 0,
-    "total": 28,
+    "total": 32,
     "all_pass": true
   },
-  "elapsed_s": 9.79,
+  "elapsed_s": 18.18,
   "gate_results": {
     "apvts_48_frozen": "PASS",
     "dsp_rt_alloc_zero": "PASS",
@@ -26,6 +26,8 @@
     "assets_le_6mib": "PASS",
     "no_low_resampling_zero_layers": "PASS",
     "vespera_ico_7layer_dib": "PASS",
+    "nsis_branding_bmps_valid": "PASS",
+    "installer_branding_preview_valid": "PASS",
     "ui_snapshots_v100_suite": "PASS",
     "gui_idle_zero_cpu": "PASS",
     "readme_screenshots_valid": "PASS",
@@ -33,12 +35,14 @@
     "license_gplv3": "PASS",
     "readme_links_and_content_valid": "PASS",
     "deploy_doc_complete": "PASS",
+    "english_public_facade_valid": "PASS",
     "windows_v100_binaries_resources": "PASS",
     "windows_system_deploy_v100": "PASS",
     "installer_setup_exe_valid": "PASS",
     "portable_zip_structure_valid": "PASS",
     "sha256sums_verify_ok": "PASS",
-    "demo_audio_loudness_matched": "PASS"
+    "demo_audio_loudness_matched": "PASS",
+    "demo_audio_zip_valid": "PASS"
   },
   "gate_details": {
     "apvts_48_frozen": {
@@ -172,15 +176,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0130550089,
-        "rtf_96k": 0.024986546,
+        "rtf_48k": 0.0132458788,
+        "rtf_96k": 0.0252805955,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.002523675,
-        "strings_stage_rtf_48k": 0.0031298205,
-        "ml_brain_rtf_48k": 0.0016132875,
-        "chamber_stage_rtf_48k": 0.002128683,
-        "aether_stage_rtf_48k": 0.0027985375,
+        "warmth_stage1_rtf_48k": 0.0025320655,
+        "strings_stage_rtf_48k": 0.003116212,
+        "ml_brain_rtf_48k": 0.001605131,
+        "chamber_stage_rtf_48k": 0.0021229105,
+        "aether_stage_rtf_48k": 0.002786395,
         "stage_cpu_ok": true,
         "pass": true
       }
@@ -197,12 +201,12 @@
           "wake_transitions": 1,
           "waited_blocks_to_sleep": 595,
           "waited_seconds_to_sleep": 6.34666667,
-          "active_seconds": 0.024755409,
-          "sleep_seconds_per_run": 0.000133957545,
-          "speedup": 184.800408,
+          "active_seconds": 0.024749387,
+          "sleep_seconds_per_run": 0.00012836327,
+          "speedup": 192.80739,
           "woke": true,
           "zero_sample_wake": true,
-          "denormal_tail_cpu_ratio": 0.971648232,
+          "denormal_tail_cpu_ratio": 1.00407284,
           "denormal_tail_ok": true,
           "locked_sleeping": false,
           "locked_sleep_transitions": 0,
@@ -247,9 +251,9 @@
           "block_size": 512,
           "blocks": 562,
           "sweep_seconds": 5.99466667,
-          "sweep_rtf_48k": 0.0142565555,
-          "max_block_us": 290.125,
-          "p95_block_us": 189.842,
+          "sweep_rtf_48k": 0.014613213,
+          "max_block_us": 1138.135,
+          "p95_block_us": 190.3,
           "non_finite": 0,
           "allocations": 0,
           "pass": true
@@ -471,6 +475,118 @@
         ]
       }
     },
+    "nsis_branding_bmps_valid": {
+      "id": "nsis_branding_bmps_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bmps": {
+          "vespera_wizard_164x314.bmp": {
+            "file_size": 154542,
+            "pixel_offset": 54,
+            "dib_size": 40,
+            "width": 164,
+            "height": 314,
+            "planes": 1,
+            "bpp": 24,
+            "compression": 0,
+            "image_size": 154488,
+            "bytes": 154542,
+            "im_format": "BMP",
+            "im_mode": "RGB",
+            "rgb_mean": 39.17,
+            "lum_std": 30.46,
+            "pixel_data_size": 154488
+          },
+          "vespera_header_150x57.bmp": {
+            "file_size": 25818,
+            "pixel_offset": 54,
+            "dib_size": 40,
+            "width": 150,
+            "height": 57,
+            "planes": 1,
+            "bpp": 24,
+            "compression": 0,
+            "image_size": 25764,
+            "bytes": 25818,
+            "im_format": "BMP",
+            "im_mode": "RGB",
+            "rgb_mean": 58.69,
+            "lum_std": 29.66,
+            "pixel_data_size": 25764
+          }
+        }
+      }
+    },
+    "installer_branding_preview_valid": {
+      "id": "installer_branding_preview_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "size": [
+          1920,
+          1200
+        ],
+        "expected_size": [
+          1920,
+          1200
+        ],
+        "bytes": 527896,
+        "std": 98.422,
+        "regions": {
+          "wizard_in_welcome": {
+            "box": [
+              32,
+              66,
+              164,
+              314
+            ],
+            "scale": 1,
+            "source_bmp": "vespera_wizard_164x314.bmp",
+            "max_abs_diff": 0.0,
+            "mean_abs_diff": 0.0
+          },
+          "header_in_components": {
+            "box": [
+              1724,
+              70,
+              150,
+              57
+            ],
+            "scale": 1,
+            "source_bmp": "vespera_header_150x57.bmp",
+            "max_abs_diff": 0.0,
+            "mean_abs_diff": 0.0
+          },
+          "wizard_zoom_2x": {
+            "box": [
+              120,
+              512,
+              328,
+              628
+            ],
+            "scale": 2,
+            "source_bmp": "vespera_wizard_164x314.bmp",
+            "max_abs_diff": 0.0,
+            "mean_abs_diff": 0.0
+          },
+          "header_zoom_4x": {
+            "box": [
+              1000,
+              600,
+              600,
+              228
+            ],
+            "scale": 4,
+            "source_bmp": "vespera_header_150x57.bmp",
+            "max_abs_diff": 0.0,
+            "mean_abs_diff": 0.0
+          }
+        }
+      }
+    },
     "ui_snapshots_v100_suite": {
       "id": "ui_snapshots_v100_suite",
       "status": "PASS",
@@ -677,7 +793,7 @@
         "issues": [],
         "local_refs": 20,
         "broken": [],
-        "readme_bytes": 15714
+        "readme_bytes": 15901
       }
     },
     "deploy_doc_complete": {
@@ -686,8 +802,31 @@
       "pass": true,
       "detail": {
         "issues": [],
-        "bytes": 9830,
-        "lines": 187
+        "bytes": 9055,
+        "lines": 198,
+        "cyrillic_chars": 0,
+        "language": "English"
+      }
+    },
+    "english_public_facade_valid": {
+      "id": "english_public_facade_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "cyrillic_chars": {
+          "README.md": 0,
+          "DEPLOY.md": 0,
+          "RELEASE_NOTES_v1.0.0.md": 0
+        },
+        "release_notes_path": "installer/RELEASE_NOTES_v1.0.0.md",
+        "release_notes_bytes": 6677,
+        "asset_hashes_in_notes": {
+          "VESPERA_v1.0.0_Win64_Setup.exe": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995",
+          "VESPERA_v1.0.0_Win64_Portable.zip": "9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307",
+          "VESPERA_v1.0.0_Demo_Audio.zip": "eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd",
+          "SHA256SUMS.txt": "d4b869590e5a63d9a280b5d85e80fee77f8fdd43d079a2455eb06b7a276515e5"
+        }
       }
     },
     "windows_v100_binaries_resources": {
@@ -793,8 +932,8 @@
       "pass": true,
       "detail": {
         "issues": [],
-        "bytes": 11232859,
-        "sha256": "7886c4c1b0d054ecd98f1633f8cc60090441b2b2fb6132ad55a495920394e571",
+        "bytes": 11337912,
+        "sha256": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995",
         "pe_ok": true,
         "nsis_marker": true,
         "resources": {
@@ -810,7 +949,17 @@
           "version_1_0_0_0": true,
           "company": true
         },
-        "nsis_script_bytes": 6290
+        "nsis_script_bytes": 7075,
+        "embedded_bmps": 2,
+        "embedded_bmp_files": [
+          "installer/vespera_wizard_164x314.bmp",
+          "installer/vespera_header_150x57.bmp"
+        ],
+        "embedding": "NSIS MUI2 File -> $PLUGINSDIR modern-wizard.bmp / modern-header.bmp (LZMA), verifyloadimage at compile",
+        "makensis_rebuild_ok": true,
+        "makensis_log_has_wizard_bmp": true,
+        "makensis_log_has_header_bmp": true,
+        "rebuild_byte_identical": true
       }
     },
     "portable_zip_structure_valid": {
@@ -820,7 +969,7 @@
       "detail": {
         "issues": [],
         "bytes": 12316372,
-        "sha256": "5637756fec51c675255bcc0b4dc9226ffe3b5b753166177aa59471609bf75e60",
+        "sha256": "9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307",
         "entries": [
           "LICENSE",
           "README_PORTABLE.txt",
@@ -831,7 +980,9 @@
         "vst3_matches_build": true,
         "exe_matches_build": true,
         "license_matches_root": true,
-        "readme_has_gplv3": true
+        "readme_has_gplv3": true,
+        "readme_cyrillic_chars": 0,
+        "readme_has_tokens": true
       }
     },
     "sha256sums_verify_ok": {
@@ -841,18 +992,20 @@
       "detail": {
         "issues": [],
         "returncode": 0,
+        "cwd": "dist",
+        "command": "cd dist && sha256sum -c SHA256SUMS.txt",
         "stdout": [
-          "dist/VESPERA_v1.0.0_Win64_Setup.exe: OK",
-          "dist/VESPERA_v1.0.0_Win64_Portable.zip: OK",
-          "dist/Vespera.vst3: OK",
-          "dist/Vespera.exe: OK"
+          "VESPERA_v1.0.0_Win64_Setup.exe: OK",
+          "VESPERA_v1.0.0_Win64_Portable.zip: OK",
+          "VESPERA_v1.0.0_Demo_Audio.zip: OK"
         ],
         "entries": {
-          "dist/VESPERA_v1.0.0_Win64_Setup.exe": "7886c4c1b0d054ecd98f1633f8cc60090441b2b2fb6132ad55a495920394e571",
-          "dist/VESPERA_v1.0.0_Win64_Portable.zip": "5637756fec51c675255bcc0b4dc9226ffe3b5b753166177aa59471609bf75e60",
-          "dist/Vespera.vst3": "d4a9c4db9d18882220d33c10fe32122db82c5710cd4d98173b1f24f7a563793f",
-          "dist/Vespera.exe": "2b5d934686ab491053dce0cb12bf9b69943599b2b3b8fe886295f4e095c8af58"
-        }
+          "VESPERA_v1.0.0_Win64_Setup.exe": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995",
+          "VESPERA_v1.0.0_Win64_Portable.zip": "9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307",
+          "VESPERA_v1.0.0_Demo_Audio.zip": "eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd"
+        },
+        "bare_names_only": true,
+        "legacy_raw_binaries_absent": true
       }
     },
     "demo_audio_loudness_matched": {
@@ -926,6 +1079,35 @@
             "bytes": 2649404
           }
         ]
+      }
+    },
+    "demo_audio_zip_valid": {
+      "id": "demo_audio_zip_valid",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "bytes": 11874525,
+        "sha256": "eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd",
+        "entries": [
+          "01_dry.wav",
+          "02_rachmaninoff_concert_grand.wav",
+          "03_solo_cello_cantilena.wav",
+          "04_cathedral_principal.wav",
+          "05_crystal_halo.wav",
+          "README_DEMO.txt"
+        ],
+        "testzip": null,
+        "no_manifest_inside": true,
+        "readme_cyrillic_chars": 0,
+        "readme_has_tokens": true,
+        "wavs_match_dist": {
+          "01_dry.wav": true,
+          "02_rachmaninoff_concert_grand.wav": true,
+          "03_solo_cello_cantilena.wav": true,
+          "04_cathedral_principal.wav": true,
+          "05_crystal_halo.wav": true
+        }
       }
     }
   }

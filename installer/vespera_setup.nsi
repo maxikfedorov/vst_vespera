@@ -43,8 +43,19 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) FEDOROV - GNU GPLv3"
 !define MUI_ICON "${ROOT}/assets/vespera.ico"
 !define MUI_UNICON "${ROOT}/assets/vespera.ico"
 !define MUI_ABORTWARNING
-!define MUI_WELCOMEPAGE_TITLE "VESPERA ${APP_VERSION} by FEDOROV"
-!define MUI_WELCOMEPAGE_TEXT "Luthier Resonator, Embedded ML Sympathetic Harp and Bright Stretch Reverb for Baritone and Guitar.$\r$\n$\r$\nThis wizard installs the 64-bit VST3 plugin and the Standalone application.$\r$\n$\r$\n$(^ClickNext)"
+
+; Branding artwork: 24-bit uncompressed RGB BMPs (no alpha channel).
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ROOT}/installer/vespera_wizard_164x314.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${ROOT}/installer/vespera_wizard_164x314.bmp"
+!define MUI_HEADERIMAGE
+!define MUI_HEADERIMAGE_RIGHT
+!define MUI_HEADERIMAGE_BITMAP "${ROOT}/installer/vespera_header_150x57.bmp"
+!define MUI_HEADERIMAGE_UNBITMAP "${ROOT}/installer/vespera_header_150x57.bmp"
+
+!define MUI_WELCOMEPAGE_TITLE "Welcome to VESPERA ${APP_VERSION}"
+!define MUI_WELCOMEPAGE_TEXT "Luthier Resonator, Embedded ML Sympathetic Harp and Bright Stretch Reverb for Baritone and Guitar.$\r$\n$\r$\nThis assistant installs the 64-bit VST3 plugin and the Standalone application on Windows x64.$\r$\n$\r$\nClick Next to continue."
+!define MUI_FINISHPAGE_TITLE "VESPERA ${APP_VERSION} is ready"
+!define MUI_FINISHPAGE_TEXT "VESPERA has been installed on your computer.$\r$\n$\r$\nThe VST3 plugin is available to your 64-bit host, and the Standalone application is ready from the Start Menu.$\r$\n$\r$\nClick Finish to close this wizard."
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "${ROOT}/LICENSE"

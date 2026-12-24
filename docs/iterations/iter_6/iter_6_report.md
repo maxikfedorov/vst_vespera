@@ -288,3 +288,103 @@ dist/Vespera.exe: OK
  src/scripts/validate_iter_6.py                                       | 1026 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++  — новый сквозной релизный валидатор v1.0.0: 28 гейтов (DSP/CLI, UI, ассеты/иконка, медиа, docs, Windows/NSIS/Portable/SHA, demo audio)
  51 files changed, 4170 insertions(+), 265 deletions(-)
 ```
+
+### Итерация 6.1 — Полировка релиза `v1.0.0`: NSIS-баннеры, чистый `SHA256SUMS.txt`, `Demo_Audio.zip`, английский фасад
+
+Короткая пост-релизная итерация без изменений боевого C++ (`src/dsp/`, `src/processor/`, `src/ui/`,
+`src/cli/`): `Vespera.vst3`/`Vespera.exe` не пересобирались. Сделаны два фирменных 24-bit
+uncompressed RGB BMP для MUI2 (`164×314` wizard + `150×57` header), контрольный макет
+`installer_branding_preview.png` (`1920×1200`), `VESPERA_v1.0.0_Demo_Audio.zip` (5 WAV +
+`README_DEMO.txt`, без `demo_manifest.json`), пересобран `Setup.exe`, `SHA256SUMS.txt` теперь
+с голыми именами 3 пакетов (`(cd dist && sha256sum -c SHA256SUMS.txt)` → 3× `OK`), а `DEPLOY.md`,
+`README_PORTABLE.txt` и GitHub Release `v1.0.0` переведены на единый английский.
+
+**Фактический stdout `validate_iter_6.py` (32 PASS / 0 FAIL):**
+
+```text
+[gate] apvts_48_frozen: PASS {"issues": [], "count": 48, "unique": 48, "required_ids_present": true, "ids": ["CORE_WARMTH", "CORE_CHAMBER", "CORE_STRINGS", "CORE_STRETCH", "CORE_SHEEN", "CORE_PEDAL", "CORE_HARMONY", "CORE_VOICING", "CORE_CHAMBER_ON", "CORE_AETHER_ON", "SYS_MIX", "SYS_OUTPUT", "SYS_MIDI_CHANNEL", "ADV_INPUT_TRIM", "ADV_HAMMER_ATTAC
+[gate] dsp_rt_alloc_zero: PASS {"mode": "rt-alloc-test", "allocations": 0, "blocks": 64, "samples": 32768, "non_finite": 0, "pass": true}
+[gate] dsp_null_test_bitexact: PASS {"mode": "null-test", "frames": 576000, "channels": 1, "sample_rate": 48000, "max_abs_diff": 0, "max_abs_diff_l": 0, "max_abs_diff_r": 0, "stereo_isolation": true, "non_finite": 0, "pass": true}
+[gate] dsp_silence_sweep_lt_minus120: PASS {"mode": "silence-test", "worst_peak_db": -1000, "max_abs_dc": 0, "dc_offset": 0, "peak_db": -1000, "non_finite": 0, "pass": true}
+[gate] dsp_limiter_ceiling_le_minus0p09: PASS {"mode": "limiter-test", "input_peak_dbfs": 12, "output_peak_dbfs": -0.0999998934, "output_peak_db": -0.0999998934, "peak_db": -0.0999998934, "ceiling_dbfs": -0.1, "non_finite": 0, "pass": true}
+[gate] dsp_multi_sr_25_25_rtf_lt_0p015_0p030: PASS {"mode": "multi-sr-test", "combinations_total": 25, "combinations_passed": 25, "total": 25, "passed": 25, "all_finite": true, "rtf_48k": 0.0132458788, "rtf_96k": 0.0252805955, "rtf_48k_ok": true, "rtf_96k_ok": true, "warmth_stage1_rtf_48k": 0.0025320655, "strings_stage_rtf_48k": 0.003116212, "ml_brain_rtf_48k": 0.00160
+[gate] dsp_hibernation_ge_3x_lock_freeze: PASS {"hibernation": {"mode": "hibernation-test", "sleeping": true, "sleep_transitions": 1, "wake_transitions": 1, "waited_blocks_to_sleep": 595, "waited_seconds_to_sleep": 6.34666667, "active_seconds": 0.024749387, "sleep_seconds_per_run": 0.00012836327, "speedup": 192.80739, "woke": true, "zero_sample_wake": true, "denorm
+[gate] dsp_feedback_stress_and_knob_sweep: PASS {"feedback_stress": {"mode": "feedback-stress-test", "frames": 480000, "pre_limiter_peak_dbfs": -13.4316397, "post_limiter_peak_dbfs": -0.124381033, "dc_offset_dbfs": -100.567984, "non_finite": 0, "pass": true}, "knob_sweep": {"mode": "knob-sweep-bench", "sample_rate": 48000, "block_size": 512, "blocks": 562, "sweep_se
+[gate] dsp_isolation_no_juce: PASS {"offenders": [], "files": 10}
+[gate] sse2_flags_no_avx2: PASS {"linux": {"required_missing": [], "forbidden_found": []}, "windows": {"required_missing": [], "forbidden_found": []}, "cmake_required": true}
+[gate] utf8_source_audit_zero: PASS {"offenders": []}
+[gate] no_modal_loops_in_vst3: PASS {"windows_ninja_hits": 0, "linux_snapshot_blocks": 14, "linux_bad_blocks": [], "cmake_in_snapshot_only": true, "plugin_source_hits": []}
+[gate] assets_le_6mib: PASS {"total_bytes": 3380381, "budget_bytes": 6291456, "total_mib": 3.2238, "file_count": 28, "ico_bytes": 372526}
+[gate] no_low_resampling_zero_layers: PASS {"issues": [], "low": 0, "medium": 0, "layers": 0, "high": 9}
+[gate] vespera_ico_7layer_dib: PASS {"issues": [], "bytes": 372526, "sizes": [16, 24, 32, 48, 64, 128, 256], "layers": [{"w": 16, "h": 16, "colors": 0, "planes": 1, "bpp": 32, "bytes": 1128, "offset": 118, "in_bounds": true, "dib_header_size": 40, "dib_width": 16, "dib_height": 32, "dib_planes": 1, "dib_bpp": 32, "is_dib": true, "opaque_fraction": 1.0, "
+[gate] nsis_branding_bmps_valid: PASS {"issues": [], "bmps": {"vespera_wizard_164x314.bmp": {"file_size": 154542, "pixel_offset": 54, "dib_size": 40, "width": 164, "height": 314, "planes": 1, "bpp": 24, "compression": 0, "image_size": 154488, "bytes": 154542, "im_format": "BMP", "im_mode": "RGB", "rgb_mean": 39.17, "lum_std": 30.46, "pixel_data_size": 1544
+[gate] installer_branding_preview_valid: PASS {"issues": [], "size": [1920, 1200], "expected_size": [1920, 1200], "bytes": 527896, "std": 98.422, "regions": {"wizard_in_welcome": {"box": [32, 66, 164, 314], "scale": 1, "source_bmp": "vespera_wizard_164x314.bmp", "max_abs_diff": 0.0, "mean_abs_diff": 0.0}, "header_in_components": {"box": [1724, 70, 150, 57], "scale
+[gate] ui_snapshots_v100_suite: PASS {"issues": [], "status_utf8": "VESPERA v1.0.0 · 48 APVTS · Stereo", "sprite_decoded_count": 20, "tab_stats": {"tab1": {"size": [960, 720], "bytes": 472729, "mean": 32.375, "std": 25.518}, "tab2": {"size": [960, 720], "bytes": 471416, "mean": 32.235, "std": 25.543}, "tab3": {"size": [960, 720], "bytes": 475569, "mean":
+[gate] gui_idle_zero_cpu: PASS {"issues": [], "drawer": {"idle_timer_stops": true, "idle_repaint_count": 0, "timer_running": false}, "main": {"idle_timer_stops": true, "idle_repaint_count": 0, "timer_running": false}}
+[gate] readme_screenshots_valid: PASS {"issues": [], "screenshots": {"ui_main_console.png": {"size": [960, 720], "bytes": 829097, "std": 33.215, "md5": "d3b8dc504eb263cceb65d13848f15fd8", "sha256": "8187f61ff74a9be5654edc1c7dc9dd9e2c5a8894bfc4bdd6e1d577c49e54954a"}, "ui_advanced_astrolabe.png": {"size": [960, 720], "bytes": 512499, "std": 27.959, "md5": "d
+[gate] media_brand_assets_optimized: PASS {"issues": [], "files": {"vespera_hero.jpg": {"format": "JPEG", "size": [1600, 900], "bytes": 194018, "exif": 0, "icc": false}, "vespera_piano_editorial.jpg": {"format": "JPEG", "size": [1600, 900], "bytes": 241523, "exif": 0, "icc": false}, "vespera_macro_fholes.jpg": {"format": "JPEG", "size": [1600, 900], "bytes": 2
+[gate] license_gplv3: PASS {"issues": [], "lines": 674, "bytes": 35147, "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"}
+[gate] readme_links_and_content_valid: PASS {"issues": [], "local_refs": 20, "broken": [], "readme_bytes": 15901}
+[gate] deploy_doc_complete: PASS {"issues": [], "bytes": 9055, "lines": 198, "cyrillic_chars": 0, "language": "English"}
+[gate] english_public_facade_valid: PASS {"issues": [], "cyrillic_chars": {"README.md": 0, "DEPLOY.md": 0, "RELEASE_NOTES_v1.0.0.md": 0}, "release_notes_path": "installer/RELEASE_NOTES_v1.0.0.md", "release_notes_bytes": 6677, "asset_hashes_in_notes": {"VESPERA_v1.0.0_Win64_Setup.exe": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995", "VESPER
+[gate] windows_v100_binaries_resources: PASS {"issues": [], "vst3": {"bytes": 10312682, "md5": "2c9059c14f64faf832e9ffd5c96d4fac", "sha256": "d4a9c4db9d18882220d33c10fe32122db82c5710cd4d98173b1f24f7a563793f", "dll_count": 17, "bad_dlls": [], "exports": ["ExitDll", "GetPluginFactory", "InitDll"], "debug_sections": [], "sections": [".text", ".data", ".rdata", ".pda
+[gate] windows_system_deploy_v100: PASS {"issues": [], "source_md5": "2c9059c14f64faf832e9ffd5c96d4fac", "dest_md5": "2c9059c14f64faf832e9ffd5c96d4fac", "md5_match": true, "dest_bytes": 10312682, "source_bytes": 10312682, "dest_strings_v1": true, "per_user_duplicate_present": false}
+[gate] installer_setup_exe_valid: PASS {"issues": [], "bytes": 11337912, "sha256": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995", "pe_ok": true, "nsis_marker": true, "resources": {"2": 1, "3": 7, "5": 6, "14": 1, "16": 1, "24": 1}, "version_strings": {"installer": true, "version_1_0_0_0": true, "company": true}, "nsis_script_bytes": 707
+[gate] portable_zip_structure_valid: PASS {"issues": [], "bytes": 12316372, "sha256": "9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307", "entries": ["LICENSE", "README_PORTABLE.txt", "Vespera.exe", "Vespera.vst3/Contents/x86_64-win/Vespera.vst3"], "testzip": null, "vst3_matches_build": true, "exe_matches_build": true, "license_matches_root": t
+[gate] sha256sums_verify_ok: PASS {"issues": [], "returncode": 0, "cwd": "dist", "command": "cd dist && sha256sum -c SHA256SUMS.txt", "stdout": ["VESPERA_v1.0.0_Win64_Setup.exe: OK", "VESPERA_v1.0.0_Win64_Portable.zip: OK", "VESPERA_v1.0.0_Demo_Audio.zip: OK"], "entries": {"VESPERA_v1.0.0_Win64_Setup.exe": "7958d7fc73a49083bc2163cacd664c0fee081f4973e38
+[gate] demo_audio_loudness_matched: PASS {"issues": [], "source": "user/gtr_audio/my_di/G2_TT-Custom_Rakhmaninov_Prelyudiya-Cis-moll_pervye-4-takta-agitato_korotkaya-fraza-4-trioli.wav", "target_lufs": -20.0, "max_lufs_spread_db": 0.0, "files": [{"file": "01_dry.wav", "label": "Dry DI", "sr": 48000, "channels": 2, "subtype": "PCM_24", "frames": 441560, "durat
+[gate] demo_audio_zip_valid: PASS {"issues": [], "bytes": 11874525, "sha256": "eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd", "entries": ["01_dry.wav", "02_rachmaninoff_concert_grand.wav", "03_solo_cello_cantilena.wav", "04_cathedral_principal.wav", "05_crystal_halo.wav", "README_DEMO.txt"], "testzip": null, "no_manifest_inside": tr
+{"summary": {"passed": 32, "failed": 0, "total": 32, "all_pass": true}, "elapsed_s": 18.18}
+```
+
+**`(cd dist && sha256sum -c SHA256SUMS.txt)`:**
+
+```text
+VESPERA_v1.0.0_Win64_Setup.exe: OK
+VESPERA_v1.0.0_Win64_Portable.zip: OK
+VESPERA_v1.0.0_Demo_Audio.zip: OK
+```
+
+**`gh release view v1.0.0` (после обновления релиза):**
+
+```text
+name: VESPERA v1.0.0 — Luthier Resonator, ML Sympathetic Harp & Bright Stretch Reverb
+tagName: v1.0.0
+isDraft: false
+isPrerelease: false
+url: https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0
+assets (4):
+  SHA256SUMS.txt                             293 B      uploaded
+  VESPERA_v1.0.0_Demo_Audio.zip              11874525 B uploaded
+  VESPERA_v1.0.0_Win64_Portable.zip          12316372 B uploaded
+  VESPERA_v1.0.0_Win64_Setup.exe             11337912 B uploaded
+```
+
+**Релизные пакеты 6.1:** `VESPERA_v1.0.0_Win64_Setup.exe` `11 337 912 B` (SHA-256
+`7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995`),
+`VESPERA_v1.0.0_Win64_Portable.zip` `12 316 372 B` (SHA-256
+`9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307`),
+`VESPERA_v1.0.0_Demo_Audio.zip` `11 874 525 B` (SHA-256
+`eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd`), `SHA256SUMS.txt` `293 B`
+(SHA-256 `d4b869590e5a63d9a280b5d85e80fee77f8fdd43d079a2455eb06b7a276515e5`).
+
+### `git diff --stat` Итерации 6.1 (с пояснением по каждому файлу)
+
+```text
+ CHANGELOG.md                                                |   7 ++++++  — запись Итерации 6.1 под `[1.0.0]`: NSIS-баннеры, Demo_Audio.zip, голые имена SHA, английский фасад, 32/32 гейта
+ DEPLOY.md                                                   | 167 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------------------------------------  — полный перевод на технический английский; NSIS BMP-баннеры, `Demo_Audio.zip`, `cd dist && sha256sum -c SHA256SUMS.txt`, `RELEASE_NOTES_v1.0.0.md`
+ README.md                                                   |   8 +++---  — ссылка на GitHub Release v1.0.0; таблица ассетов с `VESPERA_v1.0.0_Demo_Audio.zip` и голыми именами `SHA256SUMS.txt`
+ TODO.md                                                     |   1 +  — отметка о выполненной Итерации 6.1 (баннеры, Demo ZIP, чистый SHA, английский Release, 4 ассета)
+ docs/SPEC.md                                                |  45 +++++++++++++++++++++------------  — As-Is v1.0.0 6.1: installer BMP/RELEASE_NOTES, 32/32 гейтов, 4 чистых ассета, `docs/media`/ассеты без изменений; 233 строки, 7 разделов
+ docs/iterations/iter_6/iter_6_report.md                     | 100 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++  — секция 6.1: stdout `validate_iter_6.py` (32/32), `sha256sum -c` 3× OK, ассеты `gh release view`, хэши пакетов и diffstat с пояснениями
+ docs/iterations/iter_6/plots/installer_branding_preview.png | Bin 0 -> 527896 bytes  — контрольный макет `1920×1200`: 2 окна установщика + увеличенные BMP (4 точных региона)
+ docs/iterations/iter_6/plots/validation_iter_6.json         | 252 +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++--------------------------  — обновлённый JSON валидатора: 32 PASS / 0 FAIL, новые гейты BMP/preview/Demo ZIP/English facade
+ installer/RELEASE_NOTES_v1.0.0.md                           |  97 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++  — английские заметки GitHub Release: hero, 3 скриншота, 4 модуля, 15 пресетов, цифры QA, установка, таблица SHA-256
+ installer/vespera_header_150x57.bmp                         | Bin 0 -> 25818 bytes  — 24-bit uncompressed RGB BMP `150×57` (`25 818 B`, BI_RGB, без alpha) для `MUI_HEADERIMAGE_RIGHT`
+ installer/vespera_setup.nsi                                 |  15 +++++++++--  — MUI2 BMP-баннеры (`MUI_WELCOMEFINISHPAGE_BITMAP`/`UN`, `MUI_HEADERIMAGE*`), чистые английские Welcome/Finish тексты
+ installer/vespera_wizard_164x314.bmp                        | Bin 0 -> 154542 bytes  — 24-bit uncompressed RGB BMP `164×314` (`154 542 B`, BI_RGB, без alpha) для Welcome/Finish
+ src/scripts/build_iter_6_media.py                           | 244 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++-----------------  — генерация 2 NSIS BMP (24-bit RGB) из read-only `user/media/` + контрольный макет `installer_branding_preview.png`
+ src/scripts/package_release.sh                              |  86 ++++++++++++++++++++++++++++++++++++++++++++++----------------  — пересборка Setup с BMP, `VESPERA_v1.0.0_Demo_Audio.zip` (5 WAV + `README_DEMO.txt`), чистка сырых бинарников, `SHA256SUMS.txt` с голыми именами в `dist/`
+ src/scripts/validate_iter_6.py                              | 323 ++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++------------------  — расширение до 32 гейтов: валидация 24-bit BMP, preview-регионов, `makensis`-rebuild Setup байт-в-байт, Demo ZIP, английского фасада и SHA из `dist/`
+ 15 files changed, 1142 insertions(+), 203 deletions(-)
+```

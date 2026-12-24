@@ -5,6 +5,13 @@
 
 ## [1.0.0] - 2026-12-24
 
+### Changed — Итерация 6.1 (NSIS-баннеры, чистый `SHA256SUMS.txt`, `Demo_Audio.zip`, английский фасад)
+
+- **Фирменный визуал NSIS MUI2:** `src/scripts/build_iter_6_media.py` генерирует из read-only `user/media/` два 24-bit uncompressed RGB BMP без alpha: `installer/vespera_wizard_164x314.bmp` (`164×314`, `154 542 B`, боковая панель Welcome/Finish, латунная рамка 1 px) и `installer/vespera_header_150x57.bmp` (`150×57`, `25 818 B`, тёмный графит + золотой акцент эф); собран контрольный макет `docs/iterations/iter_6/plots/installer_branding_preview.png` (`1920×1200`, 2 окна установщика + увеличенные BMP). В `installer/vespera_setup.nsi` подключены `MUI_WELCOMEFINISHPAGE_BITMAP`, `MUI_UNWELCOMEFINISHPAGE_BITMAP`, `MUI_HEADERIMAGE`, `MUI_HEADERIMAGE_RIGHT`, `MUI_HEADERIMAGE_BITMAP`, `MUI_HEADERIMAGE_UNBITMAP`; обновлены чистые английские `MUI_WELCOMEPAGE_TITLE/TEXT` и Finish-тексты.
+- **Упаковка и контрольные суммы:** `src/scripts/package_release.sh` пересобирает `dist/VESPERA_v1.0.0_Win64_Setup.exe` (`11 337 912 B`, SHA-256 `7958d7fc…`), пакует 5 демо-WAV + `README_DEMO.txt` в `dist/VESPERA_v1.0.0_Demo_Audio.zip` (`11 874 525 B`, SHA-256 `eadb04df…`, без `demo_manifest.json`), удаляет сырые копии бинарников из `dist/` и пишет `dist/SHA256SUMS.txt` с голыми именами 3 пакетов (`cd dist && sha256sum -c SHA256SUMS.txt` → 3× `OK`). `Vespera.vst3`/`Vespera.exe` не пересобирались (DSP/UI C++ не менялись).
+- **Английский публичный фасад:** `DEPLOY.md` полностью переведён на технический английский (WSL2/MinGW/NSIS/Portable/Demo ZIP/SHA/валидаторы); `README_PORTABLE.txt` подтверждён на английском; добавлены `installer/RELEASE_NOTES_v1.0.0.md` (hero, 3 скриншота, 4 модуля, 15 пресетов, инженерные цифры, установка, таблица SHA-256 с голыми именами) и ссылка на GitHub Release в `README.md`.
+- **Валидация и публикация:** `src/scripts/validate_iter_6.py` расширен до **32 PASS / 0 FAIL** (`nsis_branding_bmps_valid`, `installer_branding_preview_valid`, `demo_audio_zip_valid`, `english_public_facade_valid`; `sha256sums_verify_ok` из `dist/`, проверка `makensis`-rebuild Setup байт-в-байт); GitHub Release `v1.0.0` обновлён на английские заметки и 4 чистых ассета (`Setup.exe`, `Portable.zip`, `Demo_Audio.zip`, `SHA256SUMS.txt`), тег `v1.0.0` передвинут на финальный коммит 6.1.
+
 ### Added / Released — Итерация 6 (`v1.0.0`: релизная витрина, установщик Windows x64, документация и сквозной QA)
 
 - **Релизная версия `1.0.0`:** бамп `0.6.4 → 1.0.0` в `CMakeLists.txt`, `AboutOverlay` (`layout.json`, `advanced_layout.json`, `calibrate_ui_5a.py`), `vespera_ui_snapshot` (`VESPERA v1.0.0 · 48 APVTS · Stereo`), NSIS-скрипте, валидаторах и документации; 48 APVTS ID заморожены без изменений.

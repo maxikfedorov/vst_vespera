@@ -1,6 +1,9 @@
 #!/usr/bin/env bash
-# VESPERA v1.0.0 release packaging: NSIS Setup.exe, Portable.zip, SHA256SUMS.txt,
-# raw binaries and loudness-matched demo audio in gitignored dist/.
+# VESPERA v1.0.0 release packaging:
+#   dist/VESPERA_v1.0.0_Win64_Setup.exe    (NSIS MUI2 with branded BMP banners)
+#   dist/VESPERA_v1.0.0_Win64_Portable.zip (VST3 + Standalone + LICENSE + README_PORTABLE.txt)
+#   dist/VESPERA_v1.0.0_Demo_Audio.zip     (5 loudness-matched WAV + README_DEMO.txt)
+#   dist/SHA256SUMS.txt                    (bare file names, run from inside dist/)
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -8,12 +11,21 @@ VERSION="1.0.0"
 DIST="$ROOT/dist"
 VST3_BIN="$ROOT/build_win/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
 EXE_BIN="$ROOT/build_win/Vespera_artefacts/Release/Standalone/Vespera.exe"
-SETUP="$DIST/VESPERA_v${VERSION}_Win64_Setup.exe"
-PORTABLE="$DIST/VESPERA_v${VERSION}_Win64_Portable.zip"
+
+SETUP_NAME="VESPERA_v${VERSION}_Win64_Setup.exe"
+PORTABLE_NAME="VESPERA_v${VERSION}_Win64_Portable.zip"
+DEMO_NAME="VESPERA_v${VERSION}_Demo_Audio.zip"
+SETUP="$DIST/$SETUP_NAME"
+PORTABLE="$DIST/$PORTABLE_NAME"
+DEMO_ZIP="$DIST/$DEMO_NAME"
 STAGE="$ROOT/.temp/iter_6/portable_stage"
+DEMO_STAGE="$ROOT/.temp/iter_6/demo_zip_stage"
 
 for f in "$VST3_BIN" "$EXE_BIN" "$ROOT/assets/vespera.ico" "$ROOT/LICENSE" \
-         "$ROOT/installer/vespera_setup.nsi" "$ROOT/build_linux/vespera_cli"; do
+         "$ROOT/installer/vespera_setup.nsi" \
+         "$ROOT/installer/vespera_wizard_164x314.bmp" \
+         "$ROOT/installer/vespera_header_150x57.bmp" \
+         "$ROOT/build_linux/vespera_cli"; do
   [[ -f "$f" ]] || { echo "ERROR: missing required file: $f" >&2; exit 1; }
 done
 
@@ -62,33 +74,65 @@ rm -f "$PORTABLE"
     "Vespera.exe" "LICENSE" "README_PORTABLE.txt" ) > /dev/null
 
 # ---------------------------------------------------------------------------
-# NSIS Setup.exe
+# NSIS Setup.exe (branded MUI2 BMP banners)
 # ---------------------------------------------------------------------------
 rm -f "$SETUP"
 makensis -V2 -DROOT="$ROOT" -DOUTFILE="$SETUP" "$ROOT/installer/vespera_setup.nsi"
 
 # ---------------------------------------------------------------------------
-# Raw release binaries (for checksums / direct use)
-# ---------------------------------------------------------------------------
-cp "$VST3_BIN" "$DIST/Vespera.vst3"
-cp "$EXE_BIN" "$DIST/Vespera.exe"
-
-# ---------------------------------------------------------------------------
-# Loudness-matched demo audio (dist/demo_audio/)
+# Loudness-matched demo audio (dist/demo_audio/) + clean Demo_Audio.zip
 # ---------------------------------------------------------------------------
 "$ROOT/.venv/bin/python" "$ROOT/src/scripts/render_demo_audio.py" > "$ROOT/.temp/iter_6/demo_audio.log"
 
+mkdir -p "$DEMO_STAGE"
+rm -f "$DEMO_STAGE"/*.wav "$DEMO_STAGE/README_DEMO.txt"
+cp "$DIST/demo_audio/01_dry.wav" "$DEMO_STAGE/"
+cp "$DIST/demo_audio/02_rachmaninoff_concert_grand.wav" "$DEMO_STAGE/"
+cp "$DIST/demo_audio/03_solo_cello_cantilena.wav" "$DEMO_STAGE/"
+cp "$DIST/demo_audio/04_cathedral_principal.wav" "$DEMO_STAGE/"
+cp "$DIST/demo_audio/05_crystal_halo.wav" "$DEMO_STAGE/"
+cat > "$DEMO_STAGE/README_DEMO.txt" <<'EOF'
+VESPERA v1.0.0 by FEDOROV — Demo Audio
+=======================================
+
+Five loudness-matched WAV files (48 kHz / 24-bit stereo, -20 LUFS integrated,
+peak ceiling -1 dBFS, 9.199 s each), rendered through the release vespera_cli
+from a single Dry DI performance (read-only source in user/gtr_audio/my_di/).
+
+Files
+-----
+  01_dry.wav                            — Dry DI reference
+  02_rachmaninoff_concert_grand.wav     — Rachmaninoff Concert Grand
+  03_solo_cello_cantilena.wav           — Solo Cello Cantilena
+  04_cathedral_principal.wav            — Cathedral Principal 8'+4'
+  05_crystal_halo.wav                   — Crystal Halo (No Shimmer)
+
+All files share the same integrated loudness (spread 0.0 dB), so you can
+A/B compare the presets directly in any audio player or DAW.
+
+License: GNU General Public License v3.0 (see LICENSE in the release package).
+Copyright (C) FEDOROV.
+EOF
+
+rm -f "$DEMO_ZIP"
+( cd "$DEMO_STAGE" && zip -r -9 -X "$DEMO_ZIP" \
+    "01_dry.wav" \
+    "02_rachmaninoff_concert_grand.wav" \
+    "03_solo_cello_cantilena.wav" \
+    "04_cathedral_principal.wav" \
+    "05_crystal_halo.wav" \
+    "README_DEMO.txt" ) > /dev/null
+
+# Remove legacy raw-binary copies from dist/ (release ships user-facing packages only).
+rm -f "$DIST/Vespera.vst3" "$DIST/Vespera.exe"
+
 # ---------------------------------------------------------------------------
-# SHA-256 checksums (paths relative to repo root: `sha256sum -c dist/SHA256SUMS.txt`)
+# SHA-256 checksums: bare names, verified from inside dist/
+# (cd dist && sha256sum -c SHA256SUMS.txt)
 # ---------------------------------------------------------------------------
 (
-  cd "$ROOT"
-  sha256sum \
-    "dist/VESPERA_v${VERSION}_Win64_Setup.exe" \
-    "dist/VESPERA_v${VERSION}_Win64_Portable.zip" \
-    "dist/Vespera.vst3" \
-    "dist/Vespera.exe" \
-    > "$DIST/SHA256SUMS.txt"
+  cd "$DIST"
+  sha256sum "$SETUP_NAME" "$PORTABLE_NAME" "$DEMO_NAME" > SHA256SUMS.txt
 )
 
 echo "Packaged VESPERA v${VERSION}:"

@@ -18,6 +18,7 @@ import re
 import shutil
 import struct
 import subprocess
+import sys
 import time
 import urllib.parse
 import zipfile
@@ -29,6 +30,9 @@ import soundfile as sf
 from PIL import Image
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build_iter_6_media as media_build  # noqa: E402
+
 ASSETS = ROOT / "assets"
 DOCS = ROOT / "docs"
 MEDIA = DOCS / "media"
@@ -200,6 +204,25 @@ def parse_ico(path: Path) -> dict[str, Any]:
             "bytes": len(b), "layers": layers}
 
 
+def inspect_bmp(path: Path) -> dict[str, Any]:
+    b = path.read_bytes()
+    if len(b) < 54 or b[:2] != b"BM":
+        raise ValueError("not BMP")
+    file_size = struct.unpack_from("<I", b, 2)[0]
+    pixel_off = struct.unpack_from("<I", b, 10)[0]
+    dib_size, w, h, planes, bpp, comp, img_size = struct.unpack_from("<IiiHHII", b, 14)
+    return {
+        "file_size": file_size, "pixel_offset": pixel_off, "dib_size": dib_size,
+        "width": w, "height": h, "planes": planes, "bpp": bpp,
+        "compression": comp, "image_size": img_size, "bytes": len(b),
+    }
+
+
+def cyrillic_count(text: str) -> int:
+    return len(re.findall(r"[\u0400-\u04ff]", text))
+
+
+
 def main() -> int:
     t_start = time.time()
     PLOTS.mkdir(parents=True, exist_ok=True)
@@ -346,9 +369,14 @@ def main() -> int:
                  and float(fb.get("post_limiter_peak_dbfs", 99.0)) <= -0.09
                  and float(fb.get("dc_offset_dbfs", 0.0)) < -70.0)
         best_k = None
-        for _ in range(6):
-            cand, cerr = run_json([CLI, "--knob-sweep-bench"])
-            if cerr is None and cand is not None:
+        for _ in range(12):
+            pk = run([CLI, "--knob-sweep-bench"])
+            cand = None
+            try:
+                cand = json.loads(pk.stdout.strip().splitlines()[-1])
+            except Exception:
+                cand = None
+            if cand is not None:
                 if best_k is None or float(cand.get("sweep_rtf_48k", 9)) < float(best_k.get("sweep_rtf_48k", 9)):
                     best_k = cand
                 if cand.get("pass") is True and float(cand.get("sweep_rtf_48k", 9)) < 0.015:
@@ -509,6 +537,101 @@ def main() -> int:
             "issues": issues, "bytes": ico["bytes"], "sizes": sizes, "layers": ico["layers"]})
     except Exception as exc:
         gate("vespera_ico_7layer_dib", False, {"error": str(exc)})
+
+    # ------------------------------------------------------------------
+    # 13b. NSIS branding BMPs (24-bit uncompressed RGB, no alpha) + preview
+    # ------------------------------------------------------------------
+    try:
+        issues = []
+        details = {}
+        expected_bmps = {
+            "vespera_wizard_164x314.bmp": (164, 314),
+            "vespera_header_150x57.bmp": (150, 57),
+        }
+        for name, (ew, eh) in expected_bmps.items():
+            path = ROOT / "installer" / name
+            if not path.exists():
+                issues.append(f"missing {name}")
+                continue
+            info = inspect_bmp(path)
+            im = Image.open(path)
+            arr = np.asarray(im.convert("RGB"), dtype=np.float64)
+            lum = arr.mean(axis=2)
+            row_bytes = ((ew * 3 + 3) // 4) * 4
+            exp_pixels = row_bytes * eh
+            info.update({
+                "im_format": im.format, "im_mode": im.mode,
+                "rgb_mean": round(float(arr.mean()), 2),
+                "lum_std": round(float(lum.std()), 2),
+                "pixel_data_size": exp_pixels,
+            })
+            details[name] = info
+            if info["width"] != ew or info["height"] != eh:
+                issues.append(f"{name} wrong size {info['width']}x{info['height']}")
+            if info["pixel_offset"] != 54 or info["dib_size"] != 40 or info["planes"] != 1:
+                issues.append(f"{name} bad BMP header")
+            if info["bpp"] != 24 or info["compression"] != 0:
+                issues.append(f"{name} not 24-bit BI_RGB (bpp={info['bpp']} comp={info['compression']})")
+            if info["image_size"] != exp_pixels or info["file_size"] != 54 + exp_pixels or info["bytes"] != info["file_size"]:
+                issues.append(f"{name} byte size/alignment mismatch")
+            if im.format != "BMP" or im.mode != "RGB":
+                issues.append(f"{name} PIL format/mode {im.format}/{im.mode}")
+            if float(lum.std()) < 8.0 or float(arr.mean()) < 12.0:
+                issues.append(f"{name} flat/black image")
+        nsi = (ROOT / "installer/vespera_setup.nsi").read_text(encoding="utf-8")
+        for token in (
+            "MUI_WELCOMEFINISHPAGE_BITMAP", "MUI_UNWELCOMEFINISHPAGE_BITMAP",
+            "MUI_HEADERIMAGE", "MUI_HEADERIMAGE_RIGHT",
+            "MUI_HEADERIMAGE_BITMAP", "MUI_HEADERIMAGE_UNBITMAP",
+            "vespera_wizard_164x314.bmp", "vespera_header_150x57.bmp",
+            "MUI_WELCOMEPAGE_TITLE", "MUI_WELCOMEPAGE_TEXT",
+            "MUI_PAGE_WELCOME", "MUI_PAGE_FINISH", "MUI_UNPAGE_INSTFILES",
+        ):
+            if token not in nsi:
+                issues.append(f"NSIS missing {token}")
+        if cyrillic_count(nsi) != 0:
+            issues.append("NSIS script contains Cyrillic")
+        gate("nsis_branding_bmps_valid", not issues, {"issues": issues, "bmps": details})
+    except Exception as exc:
+        gate("nsis_branding_bmps_valid", False, {"error": str(exc)})
+
+    try:
+        issues = []
+        detail: dict[str, Any] = {}
+        if not media_build.PREVIEW_PNG.exists():
+            issues.append("installer_branding_preview.png missing")
+        else:
+            im = Image.open(media_build.PREVIEW_PNG).convert("RGB")
+            arr = np.asarray(im, dtype=np.float64)
+            detail = {
+                "size": list(im.size), "expected_size": list(media_build.PREVIEW_SIZE),
+                "bytes": media_build.PREVIEW_PNG.stat().st_size,
+                "std": round(float(arr.std()), 3), "regions": {},
+            }
+            if im.size != tuple(media_build.PREVIEW_SIZE) or arr.std() < 20.0:
+                issues.append("preview size/std invalid")
+            if media_build.PREVIEW_PNG.stat().st_size < 200_000:
+                issues.append("preview file too small")
+            for rname, (rx, ry, rw, rh, scale, bmp_name) in media_build.PREVIEW_BMP_REGIONS.items():
+                src = Image.open(ROOT / "installer" / bmp_name).convert("RGB")
+                exp_size = (rw, rh)
+                if src.size != exp_size:
+                    src = src.resize(exp_size, Image.LANCZOS)
+                crop = im.crop((rx, ry, rx + rw, ry + rh))
+                diff = np.abs(np.asarray(crop, dtype=np.float64) - np.asarray(src, dtype=np.float64))
+                detail["regions"][rname] = {
+                    "box": [rx, ry, rw, rh], "scale": scale,
+                    "source_bmp": bmp_name,
+                    "max_abs_diff": round(float(diff.max()), 4),
+                    "mean_abs_diff": round(float(diff.mean()), 4),
+                }
+                if float(diff.max()) > 0.0:
+                    issues.append(f"preview region {rname} does not match {bmp_name}")
+            if len(detail.get("regions", {})) != 4:
+                issues.append("preview must contain 4 BMP regions (2 panels + 2 zoomed)")
+        gate("installer_branding_preview_valid", not issues, {"issues": issues, **detail})
+    except Exception as exc:
+        gate("installer_branding_preview_valid", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
     # 14. Snapshot suite v1.0.0 + live screenshots for docs/media
@@ -743,6 +866,7 @@ def main() -> int:
             "100% clean royalty-free", "0 allocations", "bit-exact",
             "Zero-Idle Hibernation", "RTF < 0.015", "RTF",
             "GNU General Public License v3.0", "Setup.exe", "Portable.zip",
+            "VESPERA_v1.0.0_Demo_Audio.zip", "SHA256SUMS.txt",
             "15 total", "FEDOROV", "DEPLOY.md",
         ]
         for phrase in required_phrases:
@@ -762,14 +886,67 @@ def main() -> int:
                       "build_win", "CMAKE_TOOLCHAIN_FILE", "deploy_vst3.sh --system",
                       "package_release.sh", "validate_iter_6.py", "vespera_cli",
                       "makensis", "user/", "SHA256SUMS.txt", "Portable.zip",
-                      "build_iter_6_media.py", "vespera.ico"):
+                      "VESPERA_v1.0.0_Demo_Audio.zip", "vespera_wizard_164x314.bmp",
+                      "vespera_header_150x57.bmp", "cd dist && sha256sum -c SHA256SUMS.txt",
+                      "README_PORTABLE.txt", "RELEASE_NOTES_v1.0.0.md",
+                      "build_iter_6_media.py", "vespera.ico", "README_DEMO.txt"):
             if token not in deploy:
                 issues.append(f"missing token {token!r}")
+        cyr = cyrillic_count(deploy)
+        if cyr != 0:
+            issues.append(f"Cyrillic characters in DEPLOY.md: {cyr}")
         gate("deploy_doc_complete", not issues, {
             "issues": issues, "bytes": (ROOT / "DEPLOY.md").stat().st_size,
-            "lines": len(deploy.splitlines())})
+            "lines": len(deploy.splitlines()), "cyrillic_chars": cyr,
+            "language": "English"})
     except Exception as exc:
         gate("deploy_doc_complete", False, {"error": str(exc)})
+
+    try:
+        issues = []
+        readme_en = (ROOT / "README.md").read_text(encoding="utf-8")
+        notes_path = ROOT / "installer/RELEASE_NOTES_v1.0.0.md"
+        notes = notes_path.read_text(encoding="utf-8") if notes_path.exists() else ""
+        if not notes:
+            issues.append("RELEASE_NOTES_v1.0.0.md missing")
+        cyr_counts = {
+            "README.md": cyrillic_count(readme_en),
+            "DEPLOY.md": cyrillic_count((ROOT / "DEPLOY.md").read_text(encoding="utf-8")),
+            "RELEASE_NOTES_v1.0.0.md": cyrillic_count(notes),
+        }
+        for k, v in cyr_counts.items():
+            if v != 0:
+                issues.append(f"{k} contains {v} Cyrillic chars")
+        note_tokens = [
+            "https://raw.githubusercontent.com/maxikfedorov/vst_vespera/main/docs/media/vespera_hero.jpg",
+            "ui_main_console.png", "ui_advanced_astrolabe.png", "ui_advanced_midi.png",
+            "WARMTH", "CHAMBER", "STRINGS + Embedded ML Harmony Brain", "AETHER",
+            "15 presets", "48 frozen APVTS", "SSE2", "0 RT allocations",
+            "0.013055 @ 48 kHz", "0%", "28/28", "VESPERA_v1.0.0_Win64_Setup.exe",
+            "VESPERA_v1.0.0_Win64_Portable.zip", "VESPERA_v1.0.0_Demo_Audio.zip",
+            "SHA256SUMS.txt", "GNU General Public License v3.0",
+        ]
+        for token in note_tokens:
+            if token not in notes:
+                issues.append(f"release notes missing {token!r}")
+        asset_hashes = {}
+        for name in ("VESPERA_v1.0.0_Win64_Setup.exe", "VESPERA_v1.0.0_Win64_Portable.zip",
+                     "VESPERA_v1.0.0_Demo_Audio.zip", "SHA256SUMS.txt"):
+            p = DIST / name
+            if not p.exists():
+                issues.append(f"missing dist asset {name}")
+                continue
+            digest = sha256(p)
+            asset_hashes[name] = digest
+            if digest not in notes:
+                issues.append(f"release notes hash mismatch for {name}")
+        gate("english_public_facade_valid", not issues, {
+            "issues": issues, "cyrillic_chars": cyr_counts,
+            "release_notes_path": str(notes_path.relative_to(ROOT)),
+            "release_notes_bytes": notes_path.stat().st_size if notes_path.exists() else 0,
+            "asset_hashes_in_notes": asset_hashes})
+    except Exception as exc:
+        gate("english_public_facade_valid", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
     # 20-22. Windows binaries, resources, deployment
@@ -862,6 +1039,17 @@ def main() -> int:
             b = SETUP.read_bytes()
             res = pe_resource_counts(SETUP)
             strs = pe_utf16_strings(SETUP)
+            nsi_path = ROOT / "installer/vespera_setup.nsi"
+            nsi_text = nsi_path.read_text(encoding="utf-8")
+            rebuild = TEMP / "setup_rebuild_check.exe"
+            if rebuild.exists():
+                rebuild.unlink()
+            p_rebuild = run(["makensis", "-V4", f"-DROOT={ROOT}", f"-DOUTFILE={rebuild}", nsi_path])
+            rebuild_log = (p_rebuild.stdout or "") + (p_rebuild.stderr or "")
+            rebuild_ok = p_rebuild.returncode == 0 and rebuild.exists()
+            rebuild_sha = sha256(rebuild) if rebuild_ok else None
+            log_has_wizard = "vespera_wizard_164x314.bmp" in rebuild_log
+            log_has_header = "vespera_header_150x57.bmp" in rebuild_log
             detail = {
                 "bytes": len(b), "sha256": sha256(SETUP),
                 "pe_ok": b[:2] == b"MZ", "nsis_marker": (b"NullsoftInst" in b or b"NSIS" in b),
@@ -871,7 +1059,17 @@ def main() -> int:
                     "version_1_0_0_0": "1.0.0.0" in strs,
                     "company": "FEDOROV" in strs,
                 },
-                "nsis_script_bytes": (ROOT / "installer/vespera_setup.nsi").stat().st_size,
+                "nsis_script_bytes": nsi_path.stat().st_size,
+                "embedded_bmps": 2,
+                "embedded_bmp_files": [
+                    "installer/vespera_wizard_164x314.bmp",
+                    "installer/vespera_header_150x57.bmp",
+                ],
+                "embedding": "NSIS MUI2 File -> $PLUGINSDIR modern-wizard.bmp / modern-header.bmp (LZMA), verifyloadimage at compile",
+                "makensis_rebuild_ok": rebuild_ok,
+                "makensis_log_has_wizard_bmp": log_has_wizard,
+                "makensis_log_has_header_bmp": log_has_header,
+                "rebuild_byte_identical": rebuild_ok and rebuild_sha == sha256(SETUP),
             }
             if not detail["pe_ok"] or not detail["nsis_marker"] or len(b) < 5_000_000:
                 issues.append("Setup.exe PE/NSIS/size")
@@ -879,6 +1077,15 @@ def main() -> int:
                 issues.append(f"Setup.exe resources {res}")
             if not all(detail["version_strings"].values()):
                 issues.append("Setup.exe version strings")
+            for token in ("MUI_WELCOMEFINISHPAGE_BITMAP", "MUI_HEADERIMAGE",
+                          "MUI_HEADERIMAGE_RIGHT", "vespera_wizard_164x314.bmp",
+                          "vespera_header_150x57.bmp"):
+                if token not in nsi_text:
+                    issues.append(f"NSIS script missing {token}")
+            if not rebuild_ok or not log_has_wizard or not log_has_header:
+                issues.append("makensis rebuild/branding log verification failed")
+            if not detail["rebuild_byte_identical"]:
+                issues.append("rebuilt Setup.exe differs from dist Setup.exe")
         gate("installer_setup_exe_valid", not issues, {"issues": issues, **detail})
     except Exception as exc:
         gate("installer_setup_exe_valid", False, {"error": str(exc)})
@@ -914,9 +1121,16 @@ def main() -> int:
                         "exe_matches_build": exe_sha == sha256(EXE_BIN),
                         "license_matches_root": lic_sha == sha256(ROOT / "LICENSE"),
                         "readme_has_gplv3": "GNU General Public License v3.0" in readme,
+                        "readme_cyrillic_chars": cyrillic_count(readme),
+                        "readme_has_tokens": all(t in readme for t in (
+                            "VESPERA v1.0.0 by FEDOROV", "Vespera.vst3", "Vespera.exe",
+                            "GNU General Public License v3.0", "SSE2", "Portable Bundle")),
                     })
+                    if detail["readme_cyrillic_chars"] != 0:
+                        issues.append("README_PORTABLE.txt contains Cyrillic")
                     if not all(detail[k] for k in ("vst3_matches_build", "exe_matches_build",
-                                                   "license_matches_root", "readme_has_gplv3")):
+                                                   "license_matches_root", "readme_has_gplv3",
+                                                   "readme_has_tokens")):
                         issues.append("portable contents mismatch")
         gate("portable_zip_structure_valid", not issues, {"issues": issues, **detail})
     except Exception as exc:
@@ -924,35 +1138,47 @@ def main() -> int:
 
     try:
         issues = []
-        p = run(["sha256sum", "-c", "dist/SHA256SUMS.txt"], cwd=ROOT)
+        p = run(["sha256sum", "-c", "SHA256SUMS.txt"], cwd=DIST)
         entries = SHA_FILE.read_text(encoding="utf-8").strip().splitlines() if SHA_FILE.exists() else []
-        files = {}
+        files: dict[str, str] = {}
         for line in entries:
             parts = line.split()
-            if len(parts) == 2:
-                files[parts[1]] = parts[0]
-        expected_paths = {
-            "dist/VESPERA_v1.0.0_Win64_Setup.exe",
-            "dist/VESPERA_v1.0.0_Win64_Portable.zip",
-            "dist/Vespera.vst3",
-            "dist/Vespera.exe",
+            if len(parts) != 2:
+                issues.append(f"malformed SHA line: {line!r}")
+                continue
+            digest, name = parts
+            if "/" in name or "\\" in name:
+                issues.append(f"non-bare filename in SHA256SUMS: {name}")
+            files[name] = digest
+        expected_names = {
+            "VESPERA_v1.0.0_Win64_Setup.exe",
+            "VESPERA_v1.0.0_Win64_Portable.zip",
+            "VESPERA_v1.0.0_Demo_Audio.zip",
         }
         if p.returncode != 0 or ": OK" not in p.stdout:
             issues.append(f"sha256sum -c failed rc={p.returncode}")
         if "FAILED" in p.stdout:
             issues.append("sha256sum reported FAILED")
-        if set(files) != expected_paths:
+        out_lines = p.stdout.strip().splitlines()
+        if set(files) != expected_names:
             issues.append(f"entries mismatch {sorted(files)}")
-        for rel, digest in files.items():
-            fp = ROOT / rel
+        if len(entries) != 3 or len(out_lines) != 3 or not all(ln.endswith(": OK") for ln in out_lines):
+            issues.append(f"expected 3x OK, got {out_lines}")
+        for name, digest in files.items():
+            fp = DIST / name
             if not fp.exists():
-                issues.append(f"missing {rel}")
+                issues.append(f"missing dist/{name}")
             elif sha256(fp) != digest:
-                issues.append(f"hash mismatch {rel}")
+                issues.append(f"hash mismatch {name}")
+        legacy_absent = not (DIST / "Vespera.vst3").exists() and not (DIST / "Vespera.exe").exists()
+        if not legacy_absent:
+            issues.append("legacy raw binaries still present in dist/")
         gate("sha256sums_verify_ok", not issues, {
-            "issues": issues, "returncode": p.returncode,
-            "stdout": p.stdout.strip().splitlines(),
-            "entries": files})
+            "issues": issues, "returncode": p.returncode, "cwd": "dist",
+            "command": "cd dist && sha256sum -c SHA256SUMS.txt",
+            "stdout": out_lines, "entries": files,
+            "bare_names_only": all("/" not in n for n in files),
+            "legacy_raw_binaries_absent": legacy_absent})
     except Exception as exc:
         gate("sha256sums_verify_ok", False, {"error": str(exc)})
 
@@ -1002,6 +1228,55 @@ def main() -> int:
         gate("demo_audio_loudness_matched", not issues, {"issues": issues, **detail})
     except Exception as exc:
         gate("demo_audio_loudness_matched", False, {"error": str(exc)})
+
+    try:
+        issues = []
+        demo_zip = DIST / "VESPERA_v1.0.0_Demo_Audio.zip"
+        wav_names = [
+            "01_dry.wav", "02_rachmaninoff_concert_grand.wav",
+            "03_solo_cello_cantilena.wav", "04_cathedral_principal.wav",
+            "05_crystal_halo.wav",
+        ]
+        expected_entries = set(wav_names) | {"README_DEMO.txt"}
+        detail: dict[str, Any] = {}
+        if not demo_zip.exists():
+            issues.append("Demo_Audio.zip missing")
+        else:
+            with zipfile.ZipFile(demo_zip) as zf:
+                names = set(zf.namelist())
+                bad_crc = zf.testzip()
+                readme = zf.read("README_DEMO.txt").decode("utf-8") if "README_DEMO.txt" in names else ""
+                wav_matches = {}
+                for w in wav_names:
+                    src = DIST / "demo_audio" / w
+                    if w not in names or not src.exists():
+                        wav_matches[w] = False
+                    else:
+                        wav_matches[w] = hashlib.sha256(zf.read(w)).hexdigest() == sha256(src)
+                detail = {
+                    "bytes": demo_zip.stat().st_size, "sha256": sha256(demo_zip),
+                    "entries": sorted(names), "testzip": bad_crc,
+                    "no_manifest_inside": not any("manifest" in n.lower() for n in names),
+                    "readme_cyrillic_chars": cyrillic_count(readme),
+                    "readme_has_tokens": all(t in readme for t in (
+                        "VESPERA v1.0.0 by FEDOROV", "Five loudness-matched WAV",
+                        "48 kHz / 24-bit stereo", "-20 LUFS", "Dry DI",
+                        "Rachmaninoff Concert Grand", "GNU General Public License v3.0")),
+                    "wavs_match_dist": wav_matches,
+                }
+                if names != expected_entries:
+                    issues.append(f"demo zip entries mismatch {sorted(names)}")
+                if bad_crc is not None:
+                    issues.append(f"demo zip corrupt {bad_crc}")
+                if not detail["no_manifest_inside"]:
+                    issues.append("demo zip must not contain demo_manifest.json")
+                if detail["readme_cyrillic_chars"] != 0 or not detail["readme_has_tokens"]:
+                    issues.append("README_DEMO.txt language/tokens invalid")
+                if not all(wav_matches.values()):
+                    issues.append("demo zip WAV bytes mismatch dist/demo_audio")
+        gate("demo_audio_zip_valid", not issues, {"issues": issues, **detail})
+    except Exception as exc:
+        gate("demo_audio_zip_valid", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
     # Summary

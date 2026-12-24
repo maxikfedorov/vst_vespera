@@ -34,7 +34,9 @@
 - `installer/`: `vespera.rc` (`IDI_ICON1 ICON "../assets/vespera.ico"` + `VERSIONINFO 1.0.0.0`,
   `FEDOROV`, `VESPERA`), `vespera_setup.nsi` (NSIS MUI2 `v1.0.0`: `VST3 Plugin (64-bit)`,
   `Standalone Application`, опциональный `Desktop Shortcut`, лицензия GPLv3, `Uninstall.exe` +
-  HKLM64 `Uninstall`, очистка per-user дубля VST3).
+  HKLM64 `Uninstall`, очистка per-user дубля VST3, фирменные 24-bit BMP `MUI_WELCOMEFINISHPAGE_BITMAP`
+  + `MUI_HEADERIMAGE_RIGHT`), `vespera_wizard_164x314.bmp` (`154 542 B`), `vespera_header_150x57.bmp`
+  (`25 818 B`), `RELEASE_NOTES_v1.0.0.md` (английские заметки GitHub Release).
 - `src/dsp/`: `parameter_registry.h`, `fast_math.h`, `warmth_stage.h`, `chamber_stage.h`,
   `ml_harmony_brain.h`, `vespera_harmnet_weights.h` (50 745 B), `strings_stage.h`, `aether_stage.h`,
   `vespera_engine.h/.cpp`.
@@ -54,7 +56,8 @@
   `ui_1_0_0`: 5 вкладок, about, hover-снимок шеврона, `mid_close_0p5`, масштабы 85/150%, 9 self-tests,
   idle-аудит, `--perf-bench`, `--hidpi-parity-test`, `--slide-close-ghosting-test`).
 - `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `package_release.sh`,
-  `build_iter_6_media.py`, `render_demo_audio.py`, `calibrate_ui_5a.py`, `audit_iter_0.py`,
+  `build_iter_6_media.py` (web-JPEG, аватар, 7-слойный `.ico`, 2 NSIS BMP, preview-макет
+  `installer_branding_preview.png`), `render_demo_audio.py`, `calibrate_ui_5a.py`, `audit_iter_0.py`,
   `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..`validate_iter_5b2_8.py`,
   `validate_iter_6.py`, прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`.
 - `assets/` (`28` файлов, `3 380 381 B` = `3.2238 MiB` при бюджете `6.0 MiB`): 4 TTF,
@@ -179,7 +182,7 @@
 ## 6. Валидация `validate_iter_6.py` и результаты
 
 - `src/scripts/validate_iter_6.py` → `docs/iterations/iter_6/plots/validation_iter_6.json`:
-  **28 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`).
+  **32 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`).
 - DSP/CLI: `apvts_48_frozen` (48 уникальных ID), `dsp_rt_alloc_zero` (`0` alloc, `0` NaN),
   `dsp_null_test_bitexact` (`0.0`), `dsp_silence_sweep_lt_minus120` (`-1000 dBFS`, DC `0.0`),
   `dsp_limiter_ceiling_le_minus0p09` (`-0.0999999 dBFS`), `dsp_multi_sr_25_25_rtf_lt_0p015_0p030`
@@ -195,26 +198,36 @@
   (`idle_repaint_count=0`, таймеры остановлены), `no_low_resampling_zero_layers` (`0/0/0`, high=9),
   `readme_screenshots_valid` (`960×720`, `ui_main_console.png` `829 097 B`, `ui_advanced_astrolabe.png`
   `512 499 B`, `ui_advanced_midi.png` `466 537 B`), `media_brand_assets_optimized`
-  (`docs/media` 8 файлов, `2 997 414 B` = `2.8586 MiB`).
-- Документация: `license_gplv3` (`674` строки, `35 147 B`), `readme_links_and_content_valid`
-  (20 локальных ссылок, 0 битых), `deploy_doc_complete`.
+  (`docs/media` 8 файлов, `2 997 414 B` = `2.8586 MiB`), `nsis_branding_bmps_valid` (2 BMP 24 bpp
+  RI_RGB без alpha, 164×314 / 150×57), `installer_branding_preview_valid`
+  (`installer_branding_preview.png` `1920×1200`, 4 точных региона BMP `max_abs_diff=0.0`).
+- Документация (единый английский фасад): `license_gplv3` (`674` строки, `35 147 B`),
+  `readme_links_and_content_valid` (20 локальных ссылок, 0 битых), `deploy_doc_complete`
+  (`DEPLOY.md`, 0 кириллицы), `english_public_facade_valid` (`README.md`, `DEPLOY.md`,
+  `installer/RELEASE_NOTES_v1.0.0.md` — 0 кириллицы, хэши 4 ассетов в заметках актуальны).
 - Windows/релиз: `windows_v100_binaries_resources` (VST3/EXE: 17 DLL, 0 MinGW, 3 экспорта, stripped,
   7 `RT_ICON`/1 `RT_GROUP_ICON`/1 `RT_VERSION`, строки `1.0.0.0`), `windows_system_deploy_v100`
   (MD5 source==dest `2c9059c14f64faf832e9ffd5c96d4fac`, per-user дубля нет),
-  `installer_setup_exe_valid` (`dist/VESPERA_v1.0.0_Win64_Setup.exe`, `11 232 859 B`, SHA-256
-  `7886c4c1b0d054ecd98f1633f8cc60090441b2b2fb6132ad55a495920394e571`), `portable_zip_structure_valid`
-  (`12 316 372 B`, SHA-256 `5637756fec51c675255bcc0b4dc9226ffe3b5b753166177aa59471609bf75e60`,
-  4 файла, CRC OK), `sha256sums_verify_ok` (4× `OK`), `demo_audio_loudness_matched` (5 WAV 24-bit/
-  48 kHz, `-20 LUFS`, разброс `0.0 dB`, пик `<= -5.126 dBFS`).
+  `installer_setup_exe_valid` (`dist/VESPERA_v1.0.0_Win64_Setup.exe`, `11 337 912 B`, SHA-256
+  `7958d7fc73a49083bc2163cacd664c0fee081f4973e38a2dc50cfce682130995`, 2 BMP-баннера, makensis-rebuild
+  байт-в-байт), `portable_zip_structure_valid` (`12 316 372 B`, SHA-256
+  `9d417d5e60da1e8da99a8d211ee31f25eac04b7fac1f53e9dd58eabad1966307`, 4 файла, CRC OK),
+  `sha256sums_verify_ok` (`cd dist && sha256sum -c SHA256SUMS.txt` → 3× `OK`, голые имена),
+  `demo_audio_loudness_matched` (5 WAV 24-bit/48 kHz, `-20 LUFS`, разброс `0.0 dB`, пик
+  `<= -5.126 dBFS`), `demo_audio_zip_valid` (`VESPERA_v1.0.0_Demo_Audio.zip`, `11 874 525 B`,
+  SHA-256 `eadb04dfeb3671bcd535f74eff6c6b59e1e98682847abc6585bf2a716db4f2bd`, 5 WAV + `README_DEMO.txt`,
+  без `demo_manifest.json`).
 
 ## 7. Текущая граница: что отсутствует в git-репозитории
 
-- `dist/` (`Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, `Vespera.vst3`, `Vespera.exe`,
+- `dist/` (`VESPERA_v1.0.0_Win64_Setup.exe`, `VESPERA_v1.0.0_Win64_Portable.zip`,
+  `VESPERA_v1.0.0_Demo_Audio.zip`, `SHA256SUMS.txt` — голые имена для 3 пакетов; локальный
   `demo_audio/`), `build_linux/`, `build_win/`, `external/`, `.venv/` — gitignored и в git не входят;
   релизные артефакты воспроизводятся `src/scripts/package_release.sh`.
 - `user/` — read-only материал Заказчика, исключён из git (`.gitignore`) и из релизных пакетов.
-- Git-тег `v1.0.0` (annotated, `336a65c`) и GitHub Release
+- Git-тег `v1.0.0` (annotated, финальный коммит Итерации 6.1) и GitHub Release
   `https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0` опубликованы (Latest,
-  11 ассетов: `Setup.exe`, `Portable.zip`, `SHA256SUMS.txt`, `Vespera.vst3`, `Vespera.exe`,
-  5 демо-WAV, `demo_manifest.json`); репозиторий `maxikfedorov/vst_vespera` оформлен (описание,
-  homepage на `/releases/latest`, 13 тем, Issues включены), `main` синхронизирован с `origin`.
+  4 чистых ассета: `VESPERA_v1.0.0_Win64_Setup.exe`, `VESPERA_v1.0.0_Win64_Portable.zip`,
+  `VESPERA_v1.0.0_Demo_Audio.zip`, `SHA256SUMS.txt`, английские release notes); репозиторий
+  `maxikfedorov/vst_vespera` оформлен (описание, homepage на `/releases/latest`, 13 тем, Issues
+  включены), `main` синхронизирован с `origin`.

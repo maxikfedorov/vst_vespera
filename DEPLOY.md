@@ -1,19 +1,19 @@
-# DEPLOY — сборка, деплой и упаковка VESPERA v1.0.0
+# DEPLOY — VESPERA v1.0.0 build, deployment and packaging guide
 
-Практическое руководство для WSL2 (Ubuntu 24.04) + MinGW-w64 cross-compile. Все внешние
-зависимости (`external/JUCE`, `external/hiir`) и артефакты сборки (`build_linux/`, `build_win/`,
-`dist/`, `.venv/`) gitignored и не коммитятся. Каталог `user/` строго read-only.
+Practical runbook for **WSL2 (Ubuntu 24.04) + MinGW-w64 cross-compilation**. All external dependencies
+(`external/JUCE`, `external/hiir`) and build artifacts (`build_linux/`, `build_win/`, `dist/`, `.venv/`)
+are gitignored and never committed. The `user/` directory is strictly read-only.
 
-## 1. Требования к хосту
+## 1. Host requirements
 
-- WSL2 Ubuntu 24.04, доступ в Интернет для `bootstrap_deps.sh`.
+- WSL2 Ubuntu 24.04 with Internet access for `bootstrap_deps.sh`.
 - `cmake >= 3.22`, `ninja`, `g++` (C++20), `python3-venv`.
-- MinGW-w64 **posix**-вариант: `x86_64-w64-mingw32-g++-posix`, `x86_64-w64-mingw32-gcc-posix`,
+- MinGW-w64 **posix** flavour: `x86_64-w64-mingw32-g++-posix`, `x86_64-w64-mingw32-gcc-posix`,
   `x86_64-w64-mingw32-windres`, `x86_64-w64-mingw32-strip`, `x86_64-w64-mingw32-objdump`.
-- Упаковка: `makensis` (NSIS 3.x), `zip`, `unzip`, `sha256sum`, `md5sum`.
-- Доступ к `/mnt/c/...` и `powershell.exe` (для `deploy_vst3.sh --system` и UAC-подтверждения).
+- Packaging tools: `makensis` (NSIS 3.x), `zip`, `unzip`, `sha256sum`, `md5sum`.
+- Access to `/mnt/c/...` and `powershell.exe` for `deploy_vst3.sh --system` and the UAC prompt.
 
-Проверка инструментов:
+Toolchain check:
 
 ```bash
 cmake --version && ninja --version
@@ -21,29 +21,29 @@ x86_64-w64-mingw32-g++-posix --version
 makensis -VERSION
 ```
 
-## 2. Зависимости и Python-окружение
+## 2. Dependencies and Python environment
 
 ```bash
-bash src/scripts/bootstrap_deps.sh   # JUCE 7.0.12 @ pin + HIIR v1.50 @ pin в external/
-bash src/scripts/bootstrap_env.sh    # изолированный .venv (numpy/scipy/soundfile/Pillow/fonttools)
+bash src/scripts/bootstrap_deps.sh   # JUCE 7.0.12 @ pin + HIIR v1.50 @ pin into external/
+bash src/scripts/bootstrap_env.sh    # isolated .venv (numpy/scipy/soundfile/Pillow/fonttools)
 ```
 
-`bootstrap_deps.sh` жёстко проверяет пины commit'ов; `bootstrap_env.sh` повторно идемпотентен.
-Системный Python не изменяется.
+`bootstrap_deps.sh` verifies pinned commits; `bootstrap_env.sh` is idempotent. The system Python is
+never modified.
 
-## 3. Сборка Linux Release (CLI QA + snapshot + Linux VST3/Standalone)
+## 3. Linux Release build (CLI QA + snapshot + Linux VST3/Standalone)
 
 ```bash
 cmake -S . -B build_linux -G Ninja -DCMAKE_BUILD_TYPE=Release
 cmake --build build_linux -j4
 ```
 
-Артефакты: `build_linux/vespera_cli`, `build_linux/vespera_ui_snapshot` (только здесь включён
-`JUCE_MODAL_LOOPS_PERMITTED=1`), а также Linux `Vespera.vst3` и `Vespera` Standalone.
-Все цели компилируются со строгими SSE2-флагами:
-`-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2` (без AVX2 и `-march=native`).
+Artifacts: `build_linux/vespera_cli`, `build_linux/vespera_ui_snapshot`
+(`JUCE_MODAL_LOOPS_PERMITTED=1` only on this target), plus Linux `Vespera.vst3` and Standalone.
+Every target uses the strict SSE2 baseline:
+`-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2` (no AVX2, no `-march=native`).
 
-## 4. Сборка Windows x64 Release (MinGW-w64 posix)
+## 4. Windows x64 Release build (MinGW-w64 posix)
 
 ```bash
 cmake -S . -B build_win -G Ninja -DCMAKE_BUILD_TYPE=Release \
@@ -51,88 +51,97 @@ cmake -S . -B build_win -G Ninja -DCMAKE_BUILD_TYPE=Release \
 cmake --build build_win -j4
 ```
 
-- Toolchain задаёт `-static` (никаких `libstdc++-6.dll`/`libgcc_s_*.dll`/`libwinpthread-1.dll`),
-  `VST3_AUTO_MANIFEST=FALSE`, `JUCE_DISPLAY_SPLASH_SCREEN=0`, `JUCE_MODAL_LOOPS_PERMITTED` отсутствует.
-- Post-build `strip --strip-unneeded` для `Vespera_VST3` и `Vespera_Standalone`.
-- `installer/vespera.rc` (7-слойная DIB-иконка `assets/vespera.ico` + `VERSIONINFO 1.0.0.0`,
-  `FEDOROV` / `VESPERA`) подключается вместо устаревшего JUCE resource file: в `CMakeLists.txt`
-  из списка линковки `Vespera_VST3`/`Vespera_Standalone` удаляется `Vespera_rc_lib`, а в ресурсы
-  добавляется `installer/vespera.rc` с include-путём `installer/`.
+- The toolchain sets `-static` (no `libstdc++-6.dll`, `libgcc_s_*.dll` or `libwinpthread-1.dll`),
+  `VST3_AUTO_MANIFEST=FALSE`, `JUCE_DISPLAY_SPLASH_SCREEN=0`, and no `JUCE_MODAL_LOOPS_PERMITTED`.
+- Post-build `strip --strip-unneeded` runs for `Vespera_VST3` and `Vespera_Standalone`.
+- `installer/vespera.rc` (7-layer DIB icon `assets/vespera.ico` + `VERSIONINFO 1.0.0.0`,
+  `FEDOROV` / `VESPERA`) replaces the stale JUCE resource file: `CMakeLists.txt` removes
+  `Vespera_rc_lib` from `Vespera_VST3`/`Vespera_Standalone` link libraries and adds
+  `installer/vespera.rc` with the `installer/` include path.
 
-Результат:
+Output:
 
 ```text
 build_win/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3
 build_win/Vespera_artefacts/Release/Standalone/Vespera.exe
 ```
 
-Проверка Windows-бинарников:
+Verify the Windows binaries:
 
 ```bash
 VST3=build_win/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3
 EXE=build_win/Vespera_artefacts/Release/Standalone/Vespera.exe
-x86_64-w64-mingw32-objdump -p "$VST3" | grep "DLL Name:"      # 17 системных DLL, 0 MinGW DLL
+x86_64-w64-mingw32-objdump -p "$VST3" | grep "DLL Name:"      # 17 system DLLs, 0 MinGW DLLs
 x86_64-w64-mingw32-objdump -p "$VST3" | sed -n '/Ordinal\/Name Pointer/,/^$/p'
                                                               # ExitDll, GetPluginFactory, InitDll
-x86_64-w64-mingw32-objdump -h "$VST3" | grep -iE 'debug|symtab|rsrc'  # только .rsrc (icon/version)
+x86_64-w64-mingw32-objdump -h "$VST3" | grep -iE 'debug|symtab|rsrc'  # only .rsrc (icon/version)
 strings -el "$EXE" | grep -E "VESPERA by FEDOROV|1\.0\.0\.0|ProductName"
 ```
 
-## 5. Системный деплой VST3 в Windows
+## 5. System-wide VST3 deployment on Windows
 
-Сначала закройте **Ableton Live** (и другие хосты, держащие VST3). Затем:
+Close **Ableton Live** (and any other host holding the VST3), then run:
 
 ```bash
 bash src/scripts/deploy_vst3.sh --system
 ```
 
-Скрипт:
-1. проверяет, что Ableton Live не запущен;
-2. через UAC-повышение копирует бандл в
-   `C:\Program Files\Common Files\VST3\Vespera.vst3`;
-3. сравнивает `md5sum` источника и цели;
-4. проверяет отсутствие устаревшего per-user дубля
-   `%LOCALAPPDATA%\Programs\Common\VST3\Vespera.vst3` (Ableton иначе может загрузить старую копию).
+The script:
+1. checks that Ableton Live is not running;
+2. copies the bundle to `C:\Program Files\Common Files\VST3\Vespera.vst3` via UAC elevation;
+3. compares source and destination `md5sum`;
+4. verifies that no stale per-user duplicate exists at
+   `%LOCALAPPDATA%\Programs\Common\VST3\Vespera.vst3` (Ableton might otherwise load the old copy).
 
-При необходимости удалить дубль: `bash src/scripts/deploy_vst3.sh --system --purge-user`.
-Отладочный per-user деплой (`--user`) только для диагностики.
+To remove the duplicate explicitly: `bash src/scripts/deploy_vst3.sh --system --purge-user`.
+The per-user mode (`--user`) is for debugging only.
 
-## 6. Упаковка релиза (`dist/`, gitignored)
+## 6. Release packaging (`dist/`, gitignored)
 
 ```bash
 bash src/scripts/package_release.sh
 ```
 
-Скрипт создаёт/обновляет:
+The script creates/updates:
 
-- `dist/VESPERA_v1.0.0_Win64_Setup.exe` — NSIS MUI2 (`installer/vespera_setup.nsi`): компоненты
-  `VST3 Plugin (64-bit)` и `Standalone Application`, опциональный `Desktop Shortcut`, экран
-  лицензии GPLv3, `Uninstall.exe` + запись `Uninstall` в HKLM64, удаление per-user дубля VST3.
+- `dist/VESPERA_v1.0.0_Win64_Setup.exe` — NSIS MUI2 installer (`installer/vespera_setup.nsi`) with
+  `VST3 Plugin (64-bit)` and `Standalone Application` components, optional `Desktop Shortcut`, GPLv3
+  license page, `Uninstall.exe` + HKLM64 `Uninstall` entry, per-user VST3 duplicate cleanup, and
+  branded 24-bit uncompressed RGB BMP banners:
+  - `installer/vespera_wizard_164x314.bmp` — MUI2 Welcome/Finish side panel (wizard + uninstaller);
+  - `installer/vespera_header_150x57.bmp` — right-aligned MUI2 header image (installer + uninstaller).
 - `dist/VESPERA_v1.0.0_Win64_Portable.zip` — `Vespera.vst3/Contents/x86_64-win/Vespera.vst3`,
   `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt`.
-- `dist/Vespera.vst3`, `dist/Vespera.exe` — копии релизных бинарников для контрольных сумм.
-- `dist/demo_audio/` — 5 громкостно-выровненных WAV (`-20 LUFS`, 24-bit/48 kHz): `01_dry.wav` и
-  A/B-рендеры `Rachmaninoff Concert Grand`, `Solo Cello Cantilena`, `Cathedral Principal 8'+4'`,
-  `Crystal Halo (No Shimmer)` через `vespera_cli` на `user/gtr_audio/my_di/` (read-only).
-  `src/scripts/render_demo_audio.py` пишет `demo_manifest.json` с измеренными LUFS/пиками.
-- `dist/SHA256SUMS.txt` — пути относительно корня репозитория; проверка:
+- `dist/VESPERA_v1.0.0_Demo_Audio.zip` — 5 loudness-matched WAV files (`-20 LUFS`, 24-bit / 48 kHz)
+  plus `README_DEMO.txt` (no manifest or service files): Dry DI, `Rachmaninoff Concert Grand`,
+  `Solo Cello Cantilena`, `Cathedral Principal 8'+4'`, `Crystal Halo (No Shimmer)`.
+  `src/scripts/render_demo_audio.py` renders them through `vespera_cli` from read-only
+  `user/gtr_audio/my_di/` and writes `dist/demo_audio/demo_manifest.json` as a local build log.
+- `dist/SHA256SUMS.txt` — **bare file names** for the 3 user-facing packages, verified from inside
+  `dist/`:
 
 ```bash
-sha256sum -c dist/SHA256SUMS.txt
-unzip -t dist/VESPERA_v1.0.0_Win64_Portable.zip
+cd dist && sha256sum -c SHA256SUMS.txt
+unzip -t VESPERA_v1.0.0_Win64_Portable.zip
+unzip -t VESPERA_v1.0.0_Demo_Audio.zip
 ```
 
-## 7. Иконка, медиа-витрина и документация
+The release ships exactly 4 assets: `VESPERA_v1.0.0_Win64_Setup.exe`,
+`VESPERA_v1.0.0_Win64_Portable.zip`, `VESPERA_v1.0.0_Demo_Audio.zip`, `SHA256SUMS.txt`.
+Raw `Vespera.vst3` / `Vespera.exe` copies and individual WAV files are not uploaded separately.
 
-Пересборка web-оптимизированных изображений `docs/media/*.jpg` (макс. ширина 1600 px, JPEG q=86,
-без EXIF/ICC), аватара `docs/media/vespera_avatar_512.png` и 7-слойной DIB-иконки
-`assets/vespera.ico` (16/24/32/48/64/128/256 px, Lanczos) из read-only `user/media/`:
+## 7. Branding icon, media showcase and NSIS banners
+
+Regenerate web-optimized `docs/media/*.jpg` images (max width 1600 px, JPEG q=86, no EXIF/ICC),
+the `512×512` avatar `docs/media/vespera_avatar_512.png`, the 7-layer DIB icon `assets/vespera.ico`
+(16/24/32/48/64/128/256 px, Lanczos) and both 24-bit uncompressed RGB NSIS BMPs plus the preview
+sheet `docs/iterations/iter_6/plots/installer_branding_preview.png` from read-only `user/media/`:
 
 ```bash
 .venv/bin/python src/scripts/build_iter_6_media.py
 ```
 
-Живые скриншоты `docs/media/ui_*.png` снимаются на релизной Linux-сборке:
+Live UI screenshots `docs/media/ui_*.png` are captured from the release Linux build:
 
 ```bash
 mkdir -p docs/iterations/iter_6/plots .temp/iter_6
@@ -146,9 +155,9 @@ cp docs/iterations/iter_6/plots/ui_1_0_0_tab4_960x720.png docs/media/ui_advanced
 cp docs/iterations/iter_6/plots/ui_1_0_0_tab5_960x720.png docs/media/ui_advanced_midi.png
 ```
 
-## 8. CLI-пробы и валидаторы
+## 8. CLI probes and validators
 
-Быстрые DSP-пробы на релизном бинарнике:
+Quick DSP probes on the release binary:
 
 ```bash
 build_linux/vespera_cli --dump-params | head -c 200
@@ -161,27 +170,29 @@ build_linux/vespera_cli --hibernation-test
 build_linux/vespera_cli --knob-sweep-bench
 ```
 
-Сквозной релизный QA (пишет `docs/iterations/iter_6/plots/validation_iter_6.json`, ожидается
-`all_pass=true`):
+End-to-end release QA (writes `docs/iterations/iter_6/plots/validation_iter_6.json`, expected
+`all_pass=true`, **32 gates**):
 
 ```bash
 .venv/bin/python src/scripts/validate_iter_6.py
 ```
 
-Исторические регрессионные валидаторы (версии обновлены под текущий `1.0.0`):
+Historical regression validators (version expectations updated to `1.0.0`):
 `validate_iter_4b.py`, `validate_iter_5a.py`, `validate_iter_5b1.py`, `validate_iter_5b1_5.py`,
 `validate_iter_5b1_6.py`, `validate_iter_5b2.py`, `validate_iter_5b2_5.py`, `validate_iter_5b2_6.py`,
 `validate_iter_5b2_7.py`, `validate_iter_5b2_8.py`.
 
-## 9. Частые проблемы
+Release notes for GitHub are maintained in `installer/RELEASE_NOTES_v1.0.0.md`; publish/update the
+GitHub Release only after `validate_iter_6.py` passes.
 
-- **`external/JUCE` или `external/hiir` отсутствуют** — выполните `bash src/scripts/bootstrap_deps.sh`.
-- **Windows VST3 не обновился в Ableton** — проверьте закрыт ли Live, совпадает ли MD5 цели, и
-  удалите per-user дубль `%LOCALAPPDATA%\Programs\Common\VST3\Vespera.vst3`.
-- **`makensis` не находит файлы** — запускайте `package_release.sh` из любого каталога: скрипт сам
-  передаёт абсолютный `ROOT` и `OUTFILE`.
-- **`sha256sum -c` не проходит** — запускайте проверку из корня репозитория: пути в
-  `dist/SHA256SUMS.txt` относительные (`dist/...`).
-- **`user/` изменён или попал в git** — это нарушение контракта; `user/` исключён из релиза и
-  должен оставаться read-only.
-- **`git push/tag/release`** — публикация выполняется только по прямой команде Заказчика.
+## 9. Troubleshooting
+
+- **`external/JUCE` or `external/hiir` missing** — run `bash src/scripts/bootstrap_deps.sh`.
+- **Ableton Live still shows the old VST3** — close Live, verify the destination MD5, and remove the
+  per-user duplicate `%LOCALAPPDATA%\Programs\Common\VST3\Vespera.vst3`.
+- **`makensis` cannot find files** — always use `package_release.sh`: it passes absolute `ROOT` and
+  `OUTFILE` paths. Missing/invalid BMP banners fail the build via `verifyloadimage`.
+- **`sha256sum -c` fails** — run it from inside `dist/`; `SHA256SUMS.txt` uses bare file names.
+- **`user/` modified or tracked** — contract violation; `user/` is excluded from git and releases and
+  must stay read-only.
+- **`git push/tag/release`** — publish only on explicit instruction from the project owner.

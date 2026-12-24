@@ -177,14 +177,14 @@ documented in [`docs/SPEC.md`](docs/SPEC.md).
 ## Installation
 
 Prebuilt **Windows x64** release artifacts (`v1.0.0`) are produced locally in `dist/` (gitignored)
-and attached to the GitHub Release when published:
+and published on the [GitHub Release v1.0.0](https://github.com/maxikfedorov/vst_vespera/releases/tag/v1.0.0):
 
 | Artifact | Contents |
 | :--- | :--- |
-| **`VESPERA_v1.0.0_Win64_Setup.exe`** | NSIS installer: `VST3 Plugin (64-bit)` → `C:\Program Files\Common Files\VST3\Vespera.vst3`, `Standalone Application` → `C:\Program Files\FEDOROV\VESPERA\`, Start Menu / optional Desktop shortcut, `Uninstall.exe` + Windows `Uninstall` registry entry; removes legacy per-user duplicate |
+| **`VESPERA_v1.0.0_Win64_Setup.exe`** | NSIS MUI2 installer with branded 24-bit BMP wizard/header banners: `VST3 Plugin (64-bit)` → `C:\Program Files\Common Files\VST3\Vespera.vst3`, `Standalone Application` → `C:\Program Files\FEDOROV\VESPERA\`, Start Menu / optional Desktop shortcut, `Uninstall.exe` + Windows `Uninstall` registry entry; removes legacy per-user duplicate |
 | **`VESPERA_v1.0.0_Win64_Portable.zip`** | Portable bundle: `Vespera.vst3/Contents/x86_64-win/Vespera.vst3`, `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt` |
-| **`SHA256SUMS.txt`** | SHA-256 checksums for the installer, portable archive, `Vespera.vst3` binary and `Vespera.exe` |
-| **`demo_audio/`** | Loudness-matched A/B WAVs (24-bit / 48 kHz, `-20 LUFS`, peak `<= -1 dBFS`): `Dry DI` vs `Rachmaninoff Concert Grand`, `Solo Cello Cantilena`, `Cathedral Principal 8'+4'`, `Crystal Halo (No Shimmer)` |
+| **`VESPERA_v1.0.0_Demo_Audio.zip`** | 5 loudness-matched A/B WAVs (24-bit / 48 kHz, `-20 LUFS`, peak `<= -1 dBFS`) + `README_DEMO.txt`: `Dry DI` vs `Rachmaninoff Concert Grand`, `Solo Cello Cantilena`, `Cathedral Principal 8'+4'`, `Crystal Halo (No Shimmer)` |
+| **`SHA256SUMS.txt`** | Bare-name SHA-256 checksums for the 3 packages above — verify with `sha256sum -c SHA256SUMS.txt` from inside the download folder |
 
 ### System requirements
 
