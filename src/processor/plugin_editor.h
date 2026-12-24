@@ -3,6 +3,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include "preset_manager.h"
+#include "advanced_drawer.h"
 #include "sprite_mip_cache.h"
 #include "ui_layout.h"
 #include "vespera_console_ui.h"
@@ -45,6 +46,12 @@ public:
     int paintCountForTest() const noexcept { return paintCount_; }
     bool auditIdleStopsTimerForTest();
     int idleRepaintCountForTest() const noexcept { return idleRepaintCount_; }
+    AdvancedDrawer& advancedDrawerForTest() noexcept { return advancedDrawer_; }
+    ChromaAstrolabe& astrolabeForTest() noexcept { return advancedDrawer_.astrolabeForTest(); }
+    MidiCcMapPanel& midiPanelForTest() noexcept { return advancedDrawer_.midiPanelForTest(); }
+    SpotlightOverlay& spotlightForTest() noexcept { return spotlightOverlay_; }
+    void openDrawerForTest(int tab) { advancedDrawer_.openInstantForTest(tab); }
+    void closeDrawerForTest() { advancedDrawer_.closeInstantForTest(); }
     int windowWidthForTest() const noexcept { return getWidth(); }
     int windowHeightForTest() const noexcept { return getHeight(); }
     PedalFaceplate& pedalFaceplateForTest() noexcept { return pedalFaceplate_; }
@@ -69,6 +76,8 @@ private:
     void showSettingsMenu();
     void toggleAbSlot();
     void saveCurrentPresetAsUser();
+    void showParameterContextMenu(int paramIndex, juce::Component* target);
+    void resetParameterToDefault(int paramIndex);
     float rawParam(const char* id) const noexcept;
     float computeTargetStage(float dtSeconds, bool& breathing) const;
 
@@ -84,6 +93,8 @@ private:
     TopConsoleBar topBar_;
     PedalControls pedalControls_;
     BottomConsoleBar bottomBar_;
+    SpotlightOverlay spotlightOverlay_;
+    AdvancedDrawer advancedDrawer_;
     AboutOverlay aboutOverlay_;
     std::unique_ptr<juce::TooltipWindow> tooltipWindow_;
 

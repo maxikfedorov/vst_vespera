@@ -4034,14 +4034,70 @@
       125,
       33
     ],
-    "current_version": "0.5.2",
+    "current_version": "0.6.0",
     "target_version": "1.0.0",
-    "title": "VESPERA by FEDOROV",
-    "subtitle": "Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
+    "title": "VESPERA",
+    "subtitle": "by FEDOROV",
     "lines": [
       "Iteration 5B1.6 - C++20 / JUCE 7.0.12 / SSE2",
       "48 APVTS parameters - 4 DSP modules - 15 factory presets",
       "GNU GPLv3"
+    ],
+    "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
+    "specs": [
+      "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
+      "48 Parameters · 15 Factory Presets · True Stereo"
+    ],
+    "footer": "v0.6.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "title_rect": [
+      270.0,
+      176.0,
+      420.0,
+      44.0
+    ],
+    "subtitle_rect": [
+      270.0,
+      224.0,
+      420.0,
+      22.0
+    ],
+    "divider_rect": [
+      300.0,
+      264.0,
+      360.0,
+      1.0
+    ],
+    "description_rect": [
+      250.0,
+      282.0,
+      460.0,
+      24.0
+    ],
+    "spec_rects": [
+      [
+        250.0,
+        326.0,
+        460.0,
+        20.0
+      ],
+      [
+        250.0,
+        354.0,
+        460.0,
+        20.0
+      ]
+    ],
+    "footer_rect": [
+      250.0,
+      462.0,
+      460.0,
+      20.0
+    ],
+    "close_rect": [
+      440.0,
+      510.0,
+      80.0,
+      28.0
     ]
   },
   "sprites": {

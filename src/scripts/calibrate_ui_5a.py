@@ -1423,14 +1423,20 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
         "about_overlay": {
             "trigger": "FEDOROV wordmark click zone",
             "trigger_bbox": top["about"]["bbox"],
-            "current_version": "0.5.2",
+            "current_version": "0.6.0",
             "target_version": "1.0.0",
-            "title": "VESPERA by FEDOROV",
-            "subtitle": "Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
+            "title": "VESPERA",
+            "subtitle": "by FEDOROV",
+            "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
+            "specs": [
+                "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
+                "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
+            ],
+            "footer": "v0.6.0  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "lines": [
-                "Iteration 5B1.6 - C++20 / JUCE 7.0.12 / SSE2",
-                "48 APVTS parameters - 4 DSP modules - 15 factory presets",
-                "GNU GPLv3",
+                "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
+                "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
+                "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
             ],
         },
         "sprites": sprites,
@@ -1443,33 +1449,34 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         ("tab1", "I. WARMTH & CHAMBER",
          ["ADV_INPUT_TRIM", "ADV_HAMMER_ATTACK", "ADV_TRIODE_BIAS", "ADV_OPTO_SUSTAIN",
           "ADV_BODY_SIZE", "ADV_BODY_DAMPING", "ADV_FHOLE_AIR", "ADV_FEEDBACK_BLOOM"],
-         4, 2, ["WARMTH", "CHAMBER"], 0),
+         4, 2, ["WARMTH", "CHAMBER"], "none"),
         ("tab2", "II. SYMPATHETIC STRINGS",
          ["ADV_STR_MODE", "ADV_STR_DECAY", "ADV_STR_BRIGHTNESS", "ADV_STR_INHARMONICITY",
           "ADV_STR_DETUNE", "ADV_STR_CHAMBER_SEND", "ADV_STR_SWELL_MS", "ADV_STR_OCTAVE_SPAN"],
-         4, 2, ["STRINGS", "CHAMBER"], 1),
+         4, 2, ["STRINGS", "CHAMBER"], "none"),
         ("tab3", "III. AETHER REVERB",
          ["ADV_AETH_TRANSIENT_CUT", "ADV_AETH_LOW_DECAY", "ADV_AETH_AIR_FREQ", "ADV_AETH_CFWR_SHIMMER",
           "ADV_AETH_DISPERSION", "ADV_AETH_PREDELAY_MS", "ADV_AETH_DAMPER_DEPTH", "ADV_AETH_MOD_DEPTH"],
-         4, 2, ["STRETCH", "SHEEN", "PEDAL"], 2),
+         4, 2, ["STRETCH", "SHEEN", "PEDAL"], "none"),
         ("tab4", "IV. ML HARMONY BRAIN",
          ["ADV_ML_ADAPT_SPEED", "ADV_ML_ADAPT_DEPTH", "ADV_ML_ENTROPY_GUARD",
           "ADV_ML_CHORD_SENS", "ADV_ML_DAMPER_HOLD_MS", "ADV_ML_SCALE_BIAS"],
-         3, 2, ["STRINGS", "PEDAL"], 3),
+         3, 2, ["STRINGS", "PEDAL"], "chroma_astrolabe"),
         ("tab5", "V. STAGE & MIDI",
          ["ADV_SOUNDBOARD_WIDTH", "ADV_SUB_ANCHOR_HZ", "ADV_OPTO_POSITION",
           "ADV_AETHER_LATCH", "ADV_ROUTING_MODE", "SYS_MIDI_CHANNEL"],
-         3, 2, ["CHAMBER", "PEDAL"], 4),
+         3, 2, ["CHAMBER", "PEDAL"], "midi_cc_learn_map"),
     ]
     tab_centers = [110.0, 294.0, 480.0, 664.0, 850.0]
     drawer_top = 360.0
-    right_panel = [598.0, 410.0, 326.0, 272.0]
-    cols4 = [105.0, 245.0, 385.0, 525.0]
+    right_panel = [598.0, 410.0, 326.0, 280.0]
+    # Full-width 4x2 grid for tabs I-III (no placeholder paintings on the right).
+    cols4 = [132.0, 364.0, 596.0, 828.0]
     cols3 = [116.0, 297.0, 478.0]
     rows = [478.0, 612.0]
     tabs_out = []
     controls_out = []
-    for i, (tid, title, ids, ncols, nrows, spot, painting_idx) in enumerate(tabs_spec):
+    for i, (tid, title, ids, ncols, nrows, spot, panel) in enumerate(tabs_spec):
         cx = tab_centers[i]
         tab_rect = [round(cx - 86, 2), 368.0, 172.0, 26.0]
         cols = cols4 if ncols == 4 else cols3
@@ -1479,12 +1486,17 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             "label_rect": [round(cx - 80, 2), 373.0, 160.0, 16.0],
             "center_x": cx, "active_default": i == 3,
             "spotlight_controls": spot,
-            "right_panel": "painting" if i < 3 else ("chroma_astrolabe" if i == 3 else "midi_cc_learn_map"),
-            "painting_index": painting_idx,
+            "right_panel": panel,
         })
         for j, pid in enumerate(ids):
             spec = reg[pid]
             ccx, ccy = centers[j]
+            if ncols == 4:
+                label_rect = [round(ccx - 68, 2), round(ccy - 46, 2), 136, 14]
+                value_rect = [round(ccx - 60, 2), round(ccy + 36, 2), 120, 14]
+            else:
+                label_rect = [round(ccx - 60, 2), round(ccy - 46, 2), 120, 14]
+                value_rect = [round(ccx - 52, 2), round(ccy + 36, 2), 104, 14]
             controls_out.append({
                 "id": pid, "display_name": spec["display_name"],
                 "type": spec["type"], "range": spec["range"], "default": spec["default"],
@@ -1492,36 +1504,33 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
                 "log": bool(spec["log"]), "skew": spec["skew"], "choices": spec["choices"],
                 "tab": tid, "tab_index": i,
                 "center": [ccx, ccy],
-                "knob_radius": 18.0,
+                "knob_radius": 20.0,
                 "knob_sprite": "assets/knob_console_brass.png",
-                "label_rect": [round(ccx - 62, 2), round(ccy - 52, 2), 124, 16],
-                "value_rect": [round(ccx - 46, 2), round(ccy + 24, 2), 92, 15],
+                "label_rect": label_rect,
+                "value_rect": value_rect,
                 "spotlight": spec["display_name"].upper() in spot or any(s in spec["display_name"].upper() for s in spot),
             })
-    paintings = [
-        {"index": 0, "name": "Rembrandt - The Luthier's Study", "rect": right_panel, "tab": "tab1"},
-        {"index": 1, "name": "Silver Age - Cello Cantilena", "rect": right_panel, "tab": "tab2"},
-        {"index": 2, "name": "Rembrandt - Cathedral Light", "rect": right_panel, "tab": "tab3"},
-        {"index": 3, "name": "Silver Age - Astrolabe Sky", "rect": right_panel, "tab": "tab4",
-         "backdrop_only": True},
-        {"index": 4, "name": "Rembrandt - Stage & Silhouette", "rect": right_panel, "tab": "tab5",
-         "backdrop_only": True},
-    ]
+    paintings: list[dict[str, Any]] = []
     about = {
         "rect": [230.0, 150.0, 500.0, 420.0],
-        "title_rect": [250.0, 170.0, 460.0, 40.0],
-        "body_rect": [270.0, 220.0, 420.0, 260.0],
-        "close_rect": [670.0, 520.0, 40.0, 28.0],
-        "current_version": "0.5.2",
-        "target_version": "1.0.0",
-        "info": [
-            "VESPERA by FEDOROV - Luthier Resonator",
-            "ML Sympathetic Harp & Bright Stretch Reverb",
-            "Current build: v0.5.2 (Iteration 5B1.6)",
-            "Target release: v1.0.0",
-            "48 APVTS parameters - 4 DSP modules - 15 factory presets",
-            "C++20 / JUCE 7.0.12 / strict SSE2 / GNU GPLv3",
+        "title_rect": [270.0, 176.0, 420.0, 44.0],
+        "subtitle_rect": [270.0, 224.0, 420.0, 22.0],
+        "divider_rect": [300.0, 264.0, 360.0, 1.0],
+        "description_rect": [250.0, 282.0, 460.0, 24.0],
+        "spec_rects": [[250.0, 326.0, 460.0, 20.0], [250.0, 354.0, 460.0, 20.0]],
+        "specs": [
+            "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
+            "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
         ],
+        "footer_rect": [250.0, 462.0, 460.0, 20.0],
+        "close_rect": [440.0, 510.0, 80.0, 28.0],
+        "current_version": "0.6.0",
+        "target_version": "1.0.0",
+        "title": "VESPERA",
+        "subtitle": "by FEDOROV",
+        "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
+        "footer": "v0.6.0  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+        "close_label": "Close",
     }
     # Contrast pairs
     pal = layout["palette"]["colors"]
@@ -1565,9 +1574,11 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         "controls": controls_out,
         "grids": {
             "tabs_I_III": {"cols": 4, "rows": 2, "col_centers_x": cols4,
-                           "row_centers_y": rows, "knob_radius": 18.0},
+                           "row_centers_y": rows, "knob_radius": 20.0,
+                           "full_width": True, "right_panel": "none"},
             "tabs_IV_V": {"cols": 3, "rows": 2, "col_centers_x": cols3,
-                          "row_centers_y": rows, "knob_radius": 18.0},
+                          "row_centers_y": rows, "knob_radius": 20.0,
+                          "right_panel": ["chroma_astrolabe", "midi_cc_learn_map"]},
         },
         "right_panel": {
             "rect": right_panel,
@@ -1596,11 +1607,15 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             "midi_cc_learn_map": {
                 "tab": "tab5",
                 "title_rect": [598.0, 414.0, 326.0, 20.0],
-                "table_rect": [606.0, 438.0, 310.0, 232.0],
+                "table_rect": [606.0, 438.0, 310.0, 196.0],
                 "columns": ["CC", "PARAMETER", "LEARN", "VALUE"],
                 "column_x": [606.0, 650.0, 830.0, 876.0],
-                "row_height": 22.0,
-                "visible_rows": 10,
+                "row_height": 21.0,
+                "visible_rows": 8,
+                "clear_selected_rect": [606.0, 640.0, 148.0, 24.0],
+                "clear_all_rect": [768.0, 640.0, 148.0, 24.0],
+                "hint_rect": [606.0, 668.0, 310.0, 16.0],
+                "default_test_mappings": [[1, "CORE_WARMTH"], [11, "CORE_CHAMBER"], [13, "CORE_STRETCH"]],
                 "rows": [
                     {"cc": 1, "param": "CORE_WARMTH"}, {"cc": 11, "param": "CORE_CHAMBER"},
                     {"cc": 12, "param": "CORE_STRINGS"}, {"cc": 13, "param": "CORE_STRETCH"},
@@ -2116,17 +2131,14 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
             txt += (" " + c["skew"].split("/")[0].strip()) if "/" in c["skew"] else ""
         d.text((vr[0], vr[1]), txt, font=font("UISans-Regular.ttf", 9),
                fill=hex_rgb(PALETTE["honey_amber"]))
-    # right panel
-    rp = adv["right_panel"]["rect"]
-    rx, ry, rw, rh = rp
-    d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=6, fill=(16, 14, 12, 255),
-                        outline=hex_rgb(PALETTE["antique_brass"]) + (180,), width=2)
+    # right panel only on tabs IV/V (tabs I-III use full-width 4x2 grid)
     if tab_index < 3:
-        draw_painting(img, rp, variant=tab_index)
-        d = ImageDraw.Draw(img, "RGBA")
-        d.text((rx + 10, ry + 8), adv["paintings"][tab_index]["name"],
-               font=font("EBGaramond12-Regular.ttf", 12), fill=hex_rgb(PALETTE["aged_ivory"]))
+        pass
     elif tab_index == 3:
+        rp = adv["right_panel"]["rect"]
+        rx, ry, rw, rh = rp
+        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=6, fill=(16, 14, 12, 255),
+                            outline=hex_rgb(PALETTE["antique_brass"]) + (180,), width=2)
         ca = adv["right_panel"]["chroma_astrolabe"]
         d.text((rx + 12, ry + 5), "CHROMA ASTROLABE", font=font("EBGaramond12-Bold.ttf", 15),
                fill=hex_rgb(PALETTE["antique_brass"]))
@@ -2167,6 +2179,10 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
         d.text((dm[0], dm[1]), "DAMPER: ARMED", font=font("UISans-Bold.ttf", 9),
                fill=hex_rgb(PALETTE["honey_amber"]))
     else:
+        rp = adv["right_panel"]["rect"]
+        rx, ry, rw, rh = rp
+        d.rounded_rectangle([rx, ry, rx + rw, ry + rh], radius=6, fill=(16, 14, 12, 255),
+                            outline=hex_rgb(PALETTE["antique_brass"]) + (180,), width=2)
         mm = adv["right_panel"]["midi_cc_learn_map"]
         d.text((rx + 12, ry + 5), "MIDI CC LEARN MAP", font=font("EBGaramond12-Bold.ttf", 15),
                fill=hex_rgb(PALETTE["antique_brass"]))

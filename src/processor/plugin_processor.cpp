@@ -36,12 +36,18 @@ VesperaAudioProcessor::VesperaAudioProcessor()
                                .withInput("Input", juce::AudioChannelSet::stereo(), true)
                                .withOutput("Output", juce::AudioChannelSet::stereo(), true))
     , apvts_(*this, &undoManager_, "VESPERA", createParameterLayout())
+    , midiRouter_(apvts_)
 {
     for (std::size_t i = 0; i < kParamCount; ++i)
     {
         rawParameters_[i] = apvts_.getRawParameterValue(kParamSpecs[i].id);
         apvts_.addParameterListener(kParamSpecs[i].id, this);
     }
+    midiRouter_.setActivityCallback([this]
+    {
+        if (uiWakeCallback_)
+            uiWakeCallback_();
+    });
 }
 
 VesperaAudioProcessor::~VesperaAudioProcessor()
@@ -82,7 +88,6 @@ bool VesperaAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 
 void VesperaAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
 {
-    juce::ignoreUnused(midiMessages);
     juce::ScopedNoDenormals noDenormals;
 
     const int totalIn = getTotalNumInputChannels();
@@ -95,6 +100,12 @@ void VesperaAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     {
         if (rawParameters_[i] != nullptr)
             snapshot_.values[i] = rawParameters_[i]->load(std::memory_order_relaxed);
+    }
+
+    if (! midiMessages.isEmpty())
+    {
+        const int midiChannel = static_cast<int>(snapshot_.values[12] + 0.5f);
+        midiRouter_.handleMidiBuffer(midiMessages, midiChannel);
     }
 
     const int numSamples = buffer.getNumSamples();
@@ -132,6 +143,7 @@ void VesperaAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
         state.setProperty("abSlotBValid", abSlotBValid_, nullptr);
         state.setProperty("abSlotA", encodeValues(abSlotA_), nullptr);
         state.setProperty("abSlotB", encodeValues(abSlotB_), nullptr);
+        state.setProperty("MIDI_CC_MAP", midiRouter_.encodeMapping(), nullptr);
         if (auto xml = state.createXml())
             copyXmlToBinary(*xml, destData);
     }
@@ -155,6 +167,7 @@ void VesperaAudioProcessor::setStateInformation(const void* data, int sizeInByte
             abSlotBValid_ = static_cast<bool>(root.getProperty("abSlotBValid", false));
             abSlotA_ = decodeValues(root.getProperty("abSlotA", "").toString());
             abSlotB_ = decodeValues(root.getProperty("abSlotB", "").toString());
+            midiRouter_.decodeMapping(root.getProperty("MIDI_CC_MAP", "").toString());
             apvts_.replaceState(root);
         }
     }

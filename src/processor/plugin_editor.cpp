@@ -31,6 +31,8 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     , topBar_(cache_, layout_, processor)
     , pedalControls_(cache_, layout_, processor.parameters(), processor)
     , bottomBar_(cache_, layout_, processor.parameters(), processor)
+    , spotlightOverlay_(layout_)
+    , advancedDrawer_(cache_, layout_, processor.parameters(), processor)
     , aboutOverlay_(layout_)
 {
     setName("VESPERA");
@@ -48,6 +50,10 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     addAndMakeVisible(topBar_);
     addAndMakeVisible(pedalControls_);
     addAndMakeVisible(bottomBar_);
+    addAndMakeVisible(spotlightOverlay_);
+    spotlightOverlay_.setVisible(false);
+    addAndMakeVisible(advancedDrawer_);
+    advancedDrawer_.setVisible(false);
     addAndMakeVisible(aboutOverlay_);
     aboutOverlay_.setVisible(false);
 
@@ -97,12 +103,32 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     topBar_.setReactive(processor_.reactiveArtwork());
 
     pedalControls_.onWake = [this] { wakeTimer(); };
+    pedalControls_.onParamContextMenu = [this](int idx, juce::Component* target)
+    {
+        showParameterContextMenu(idx, target);
+    };
     pedalControls_.setReactive(processor_.reactiveArtwork());
     bottomBar_.onWake = [this] { wakeTimer(); };
+    bottomBar_.onParamContextMenu = [this](int idx, juce::Component* target)
+    {
+        showParameterContextMenu(idx, target);
+    };
     bottomBar_.onAdvancedClicked = [this]
     {
-        // 5B1: ADVANCED is a clickable indicator only; the drawer arrives in 5B2.
+        advancedDrawer_.toggle();
         wakeTimer();
+    };
+
+    advancedDrawer_.onWake = [this] { wakeTimer(); };
+    advancedDrawer_.onParamContextMenu = [this](int idx, juce::Component* target)
+    {
+        showParameterContextMenu(idx, target);
+    };
+    advancedDrawer_.onSlideState = [this](float progress, const juce::StringArray& targets,
+                                          bool visible)
+    {
+        spotlightOverlay_.setState(progress, targets, visible);
+        spotlightOverlay_.setVisible(visible && progress > 0.001f);
     };
 
     aboutOverlay_.onClose = [this] { hideAboutOverlay(); };
@@ -149,6 +175,8 @@ void VesperaAudioProcessorEditor::resized()
     topBar_.setBounds(b);
     pedalControls_.setBounds(b);
     bottomBar_.setBounds(b);
+    spotlightOverlay_.setBounds(b);
+    advancedDrawer_.setBounds(b);
     aboutOverlay_.setBounds(b);
 }
 
@@ -185,11 +213,14 @@ void VesperaAudioProcessorEditor::handleAsyncUpdate()
     refreshUiState();
     // During a knob/jack drag the owning control already invalidated its exact
     // dirty rect; only external/automation changes repaint the controls here.
-    if (! pedalControls_.isDragging() && ! bottomBar_.isDragging())
+    if (! pedalControls_.isDragging() && ! bottomBar_.isDragging()
+        && ! advancedDrawer_.isDragging())
     {
         pedalControls_.repaint();
         bottomBar_.repaint();
     }
+    advancedDrawer_.refreshValues();
+    advancedDrawer_.refreshMidiPanel();
 }
 
 void VesperaAudioProcessorEditor::wakeTimer()
@@ -319,16 +350,24 @@ void VesperaAudioProcessorEditor::onTimerTick()
         repainted = true;
     }
 
+    const bool astroChanged = advancedDrawer_.tickTelemetry(forcedIdleForTest_);
+    const bool midiPanelChanged = advancedDrawer_.tickMidiPanel(forcedIdleForTest_);
+    if (astroChanged || midiPanelChanged)
+        repainted = true;
+
     if (forcedIdleForTest_ && repainted)
         ++idleRepaintCount_;
 
     refreshUiState();
+    if (advancedDrawer_.isOpen() && ! forcedIdleForTest_)
+        advancedDrawer_.refreshValues();
 
     const bool pedalAnimating = std::abs(targetStage - stagePos_) > 0.001f || breathing;
     const bool ledAnimating = std::abs((chamberOn ? 1.0f : 0.0f) - chamberLed_) > 0.002f
                               || std::abs((aetherOn ? 1.0f : 0.0f) - aetherLed_) > 0.002f;
     const bool anyActive = ! meterIn_.isSettled() || ! meterOut_.isSettled()
-                           || pedalAnimating || ledAnimating;
+                           || pedalAnimating || ledAnimating
+                           || astroChanged || midiPanelChanged;
     if (! anyActive)
         stopIdleTimer();
 }
@@ -422,6 +461,53 @@ bool VesperaAudioProcessorEditor::auditIdleStopsTimerForTest()
     const bool stopped = ! timerRunning_;
     forcedIdleForTest_ = false;
     return stopped;
+}
+
+void VesperaAudioProcessorEditor::resetParameterToDefault(int paramIndex)
+{
+    if (paramIndex < 0 || paramIndex >= static_cast<int>(kParamCount))
+        return;
+    const auto& spec = kParamSpecs[static_cast<std::size_t>(paramIndex)];
+    if (auto* p = processor_.parameters().getParameter(spec.id))
+    {
+        p->beginChangeGesture();
+        p->setValueNotifyingHost(p->convertTo0to1(spec.defaultValue));
+        p->endChangeGesture();
+    }
+    refreshUiState();
+    pedalControls_.repaint();
+    bottomBar_.repaint();
+    advancedDrawer_.refreshValues();
+    wakeTimer();
+}
+
+void VesperaAudioProcessorEditor::showParameterContextMenu(int paramIndex,
+                                                           juce::Component* target)
+{
+    if (paramIndex < 0 || paramIndex >= static_cast<int>(kParamCount))
+        return;
+    const int cc = processor_.midiRouter().mappedCcForParam(paramIndex);
+    juce::PopupMenu menu;
+    menu.addItem(1, "MIDI Learn (CC)");
+    menu.addItem(2, cc >= 0 ? ("Clear MIDI CC (CC " + juce::String(cc) + ")") : "Clear MIDI CC",
+                 cc >= 0);
+    menu.addSeparator();
+    menu.addItem(3, "Reset to Default");
+    juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
+    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),
+                       [safe, paramIndex](int result)
+                       {
+                           if (safe == nullptr || result <= 0)
+                               return;
+                           if (result == 1)
+                               safe->processor_.midiRouter().startLearn(paramIndex);
+                           else if (result == 2)
+                               safe->processor_.midiRouter().clearMappingForParam(paramIndex);
+                           else if (result == 3)
+                               safe->resetParameterToDefault(paramIndex);
+                           safe->advancedDrawer_.refreshMidiPanel();
+                           safe->wakeTimer();
+                       });
 }
 
 void VesperaAudioProcessorEditor::showAboutOverlay()

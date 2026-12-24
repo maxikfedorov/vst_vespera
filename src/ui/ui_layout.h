@@ -74,6 +74,70 @@ struct UiDbTick
     float y = 0.0f;
 };
 
+struct UiAdvancedControl
+{
+    juce::String id;
+    juce::String displayName;
+    juce::String type;
+    juce::String skew;
+    juce::StringArray choices;
+    float minValue = 0.0f;
+    float maxValue = 1.0f;
+    float defaultValue = 0.0f;
+    bool logarithmic = false;
+    int tabIndex = 0;
+    int paramIndex = -1;
+    UiPoint center;
+    float knobRadius = 20.0f;
+    UiRect labelRect;
+    UiRect valueRect;
+};
+
+struct UiAdvancedTab
+{
+    juce::String id;
+    juce::String title;
+    juce::String rightPanel;
+    int index = 0;
+    UiRect rect;
+    UiRect labelRect;
+    float centerX = 0.0f;
+    juce::StringArray spotlightControls;
+};
+
+struct UiAdvancedLayout
+{
+    UiRect drawerRect { 0.0f, 360.0f, 960.0f, 360.0f };
+    float topY = 360.0f;
+    int slideMs = 170;
+    float separatorY = 399.0f;
+    std::array<UiAdvancedTab, 5> tabs;
+    std::array<UiAdvancedControl, 36> controls;
+    int controlCount = 0;
+    UiRect contentRect;
+
+    UiRect astroTitleRect;
+    UiPoint astroCenter { 761.0f, 516.0f };
+    float astroCompassRadius = 84.0f;
+    float astroHubRadius = 32.0f;
+    std::array<juce::String, 12> astroNotes;
+    UiRect astroKeyRect;
+    UiRect astroEntropyRect;
+    UiRect astroKeyLockRect;
+    UiRect astroDamperRect;
+
+    UiRect midiTitleRect;
+    UiRect midiTableRect;
+    UiRect midiClearSelectedRect;
+    UiRect midiClearAllRect;
+    UiRect midiHintRect;
+    float midiColumnX[4] { 606.0f, 650.0f, 830.0f, 876.0f };
+    float midiRowHeight = 21.0f;
+    int midiVisibleRows = 8;
+
+    UiRect rightPanelRect { 598.0f, 410.0f, 326.0f, 280.0f };
+};
+
 struct UiLayout
 {
     float canvasW = 960.0f;
@@ -125,13 +189,24 @@ struct UiLayout
 
     UiRect aboutPanel;
     UiRect aboutTitleRect;
+    UiRect aboutSubtitleRect;
+    UiRect aboutDividerRect;
+    UiRect aboutDescriptionRect;
+    std::array<UiRect, 2> aboutSpecRects;
+    UiRect aboutFooterRect;
     UiRect aboutBodyRect;
     UiRect aboutCloseRect;
     juce::String aboutTitle;
     juce::String aboutSubtitle;
+    juce::String aboutDescription;
+    std::array<juce::String, 2> aboutSpecs;
+    juce::String aboutFooter;
+    juce::String aboutCloseLabel;
     juce::String aboutCurrentVersion;
     juce::String aboutTargetVersion;
     juce::StringArray aboutLines;
+
+    UiAdvancedLayout advanced;
 
     juce::Colour obsidian { 0xFF151311 };
     juce::Colour graphite { 0xFF1E1B18 };

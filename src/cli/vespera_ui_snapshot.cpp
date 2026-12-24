@@ -5,13 +5,35 @@
 #include "plugin_processor.h"
 
 #include <algorithm>
+#include <atomic>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <fstream>
 #include <iostream>
 #include <memory>
+#include <new>
 #include <string>
 #include <vector>
+
+// Global allocation counter for the MIDI CC processBlock RT-safety self-test.
+static std::atomic<long long> gAllocCount { 0 };
+static std::atomic<bool> gCountAllocs { false };
+
+void* operator new(std::size_t size)
+{
+    if (gCountAllocs.load(std::memory_order_relaxed))
+        gAllocCount.fetch_add(1, std::memory_order_relaxed);
+    void* p = std::malloc(size == 0 ? 1 : size);
+    if (p == nullptr)
+        throw std::bad_alloc();
+    return p;
+}
+void* operator new[](std::size_t size) { return ::operator new(size); }
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete[](void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+void operator delete[](void* p, std::size_t) noexcept { std::free(p); }
 
 namespace
 {
@@ -379,6 +401,27 @@ void paintClipped(juce::Image& img, vespera::VesperaAudioProcessorEditor& editor
     editor.paintEntireComponent(g, true);
 }
 
+void paintComponentClipped(juce::Component& comp, juce::Image& img,
+                           const vespera::UiDirtyAudit& audit, int W, int H,
+                           float dpiScale = 1.0f)
+{
+    juce::RectangleList<int> clip;
+    const juce::Rectangle<int> full(0, 0, W, H);
+    for (int i = 0; i < audit.count; ++i)
+    {
+        const auto r = audit.rects[static_cast<size_t>(i)].getIntersection(full);
+        if (! r.isEmpty())
+            clip.addWithoutMerging(r);
+    }
+    if (clip.isEmpty())
+        clip.addWithoutMerging(full);
+    juce::Graphics g(img);
+    if (dpiScale != 1.0f)
+        g.addTransform(juce::AffineTransform::scale(dpiScale));
+    g.reduceClipRegion(clip);
+    comp.paintEntireComponent(g, true);
+}
+
 juce::MouseEvent makeMouseEvent(juce::Component* comp, juce::Point<float> pos,
                                 juce::Point<float> downPos, juce::Time downTime, bool dragged)
 {
@@ -528,6 +571,416 @@ juce::var benchGlowCrossfade(vespera::VesperaAudioProcessorEditor& editor, int W
     return juce::var(obj);
 }
 
+struct TestBox
+{
+    float x = 0.0f, y = 0.0f, w = 0.0f, h = 0.0f;
+    bool overlaps(const TestBox& o) const noexcept
+    {
+        const float ox = std::min(x + w, o.x + o.w) - std::max(x, o.x);
+        const float oy = std::min(y + h, o.y + o.h) - std::max(y, o.y);
+        return ox > 0.25f && oy > 0.25f;
+    }
+    bool contains(float px, float py) const noexcept
+    {
+        return px >= x - 0.01f && py >= y - 0.01f && px <= x + w + 0.01f && py <= y + h + 0.01f;
+    }
+};
+
+TestBox unionBox(const TestBox& a, const TestBox& b)
+{
+    if (a.w <= 0.0f || a.h <= 0.0f)
+        return b;
+    if (b.w <= 0.0f || b.h <= 0.0f)
+        return a;
+    const float x0 = std::min(a.x, b.x), y0 = std::min(a.y, b.y);
+    const float x1 = std::max(a.x + a.w, b.x + b.w);
+    const float y1 = std::max(a.y + a.h, b.y + b.h);
+    return { x0, y0, x1 - x0, y1 - y0 };
+}
+
+TestBox cellBox(const vespera::UiAdvancedControl& c)
+{
+    TestBox label { c.labelRect.x, c.labelRect.y, c.labelRect.w, c.labelRect.h };
+    TestBox value { c.valueRect.x, c.valueRect.y, c.valueRect.w, c.valueRect.h };
+    TestBox body;
+    if (c.type == "Choice")
+    {
+        if (c.id == "SYS_MIDI_CHANNEL")
+            body = { c.center.x - 64.0f, c.center.y - 18.0f, 128.0f, 36.0f };
+        else
+            body = { c.center.x - 60.0f, c.center.y - 34.0f, 120.0f, 68.0f };
+    }
+    else
+    {
+        const float r = c.knobRadius + 13.0f;
+        body = { c.center.x - r, c.center.y - r, r * 2.0f, r * 2.0f };
+    }
+    return unionBox(unionBox(label, value), body);
+}
+
+juce::var runAdvancedControlsSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                      vespera::VesperaAudioProcessor& processor)
+{
+    const auto& adv = editor.uiLayout().advanced;
+    auto* res = new juce::DynamicObject();
+    int bound = 0;
+    int missingBinding = 0;
+    int overlaps = 0;
+    int outOfBounds = 0;
+    int panelOverlaps = 0;
+    juce::StringArray issues;
+    if (adv.controlCount != 36)
+        issues.add("controlCount=" + juce::String(adv.controlCount));
+    if (adv.tabs[0].id.isEmpty())
+        issues.add("tabs missing");
+    for (int i = 0; i < adv.controlCount && i < 36; ++i)
+    {
+        const auto& c = adv.controls[static_cast<std::size_t>(i)];
+        const int idx = vespera::findParamIndex(c.id.toRawUTF8());
+        const bool hasParam = processor.parameters().getParameter(c.id) != nullptr;
+        if (idx >= 0 && idx == c.paramIndex && hasParam)
+            ++bound;
+        else
+        {
+            ++missingBinding;
+            issues.add("unbound " + c.id);
+        }
+        const auto box = cellBox(c);
+        if (box.x < 0.0f || box.x + box.w > 960.0f || box.y < 360.0f
+            || box.y + box.h > 720.0f)
+        {
+            ++outOfBounds;
+            issues.add("out-of-bounds " + c.id);
+        }
+        if (c.tabIndex >= 3)
+        {
+            const auto& rp = adv.rightPanelRect;
+            TestBox panel { rp.x, rp.y, rp.w, rp.h };
+            if (box.overlaps(panel))
+            {
+                ++panelOverlaps;
+                issues.add("overlaps right panel " + c.id);
+            }
+        }
+        for (int j = 0; j < i; ++j)
+        {
+            const auto& o = adv.controls[static_cast<std::size_t>(j)];
+            if (o.tabIndex != c.tabIndex)
+                continue;
+            if (box.overlaps(cellBox(o)))
+            {
+                ++overlaps;
+                issues.add("overlap " + c.id + "/" + o.id);
+            }
+        }
+    }
+    for (int i = 0; i < 5; ++i)
+        for (int j = 0; j < i; ++j)
+        {
+            TestBox a { adv.tabs[static_cast<std::size_t>(i)].rect.x,
+                        adv.tabs[static_cast<std::size_t>(i)].rect.y,
+                        adv.tabs[static_cast<std::size_t>(i)].rect.w,
+                        adv.tabs[static_cast<std::size_t>(i)].rect.h };
+            TestBox b { adv.tabs[static_cast<std::size_t>(j)].rect.x,
+                        adv.tabs[static_cast<std::size_t>(j)].rect.y,
+                        adv.tabs[static_cast<std::size_t>(j)].rect.w,
+                        adv.tabs[static_cast<std::size_t>(j)].rect.h };
+            if (a.overlaps(b))
+                issues.add("tab overlap");
+        }
+    res->setProperty("ok", issues.isEmpty());
+    res->setProperty("control_count", adv.controlCount);
+    res->setProperty("bound_count", bound);
+    res->setProperty("missing_binding", missingBinding);
+    res->setProperty("overlap_pairs", overlaps);
+    res->setProperty("out_of_bounds", outOfBounds);
+    res->setProperty("right_panel_overlaps", panelOverlaps);
+    res->setProperty("issues", juce::Array<juce::var>());
+    if (! issues.isEmpty())
+    {
+        juce::Array<juce::var> arr;
+        for (const auto& s : issues)
+            arr.add(s);
+        res->setProperty("issues", arr);
+    }
+    res->setProperty("tab_control_counts", juce::Array<juce::var>{
+        juce::Array<juce::var>{ adv.tabs[0].id, 8 }, juce::Array<juce::var>{ adv.tabs[1].id, 8 },
+        juce::Array<juce::var>{ adv.tabs[2].id, 8 }, juce::Array<juce::var>{ adv.tabs[3].id, 6 },
+        juce::Array<juce::var>{ adv.tabs[4].id, 6 } });
+    return juce::var(res);
+}
+
+juce::var runMidiRouterSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    auto& router = processor.midiRouter();
+    auto& pm = editor.presetManager();
+    auto& params = processor.parameters();
+    juce::AudioBuffer<float> buffer(2, 512);
+    auto sendCc = [&](int channel, int cc, int value)
+    {
+        buffer.clear();
+        juce::MidiBuffer midi;
+        midi.addEvent(juce::MidiMessage::controllerEvent(channel, cc, value), 0);
+        processor.processBlock(buffer, midi);
+        router.flushPendingForTest();
+    };
+    auto resetParam = [&](const char* id, float norm)
+    {
+        if (auto* p = params.getParameter(id))
+            p->setValueNotifyingHost(norm);
+    };
+    pm.loadPreset(0);
+    router.clearAllMappings();
+    router.cancelLearn();
+    router.flushPendingForTest();
+    editor.perfFlushAsyncForTest();
+
+    auto* rawTrim = params.getRawParameterValue("ADV_INPUT_TRIM");
+    auto* parTrim = params.getParameter("ADV_INPUT_TRIM");
+    auto* rawHammer = params.getRawParameterValue("ADV_HAMMER_ATTACK");
+    const bool paramsOk = rawTrim != nullptr && parTrim != nullptr && rawHammer != nullptr;
+
+    // 1) Channel filter (Ch 3) vs Omni.
+    pm.setParameterValue(12, 3.0f);
+    editor.perfFlushAsyncForTest();
+    router.setMapping(21, 13); // CC 21 -> ADV_INPUT_TRIM
+    resetParam("ADV_INPUT_TRIM", 0.5f);
+    editor.perfFlushAsyncForTest();
+    sendCc(1, 21, 127); // wrong channel: ignored
+    const float wrongChVal = rawTrim != nullptr ? rawTrim->load() : 999.0f;
+    const bool wrongChIgnored = std::abs(wrongChVal - 0.0f) < 0.05f;
+    sendCc(3, 21, 127); // right channel: applied (normalized 1.0 -> +12 dB)
+    const float rightChVal = rawTrim != nullptr ? rawTrim->load() : -999.0f;
+    const bool rightChApplied = std::abs(rightChVal - 12.0f) < 0.15f;
+
+    pm.setParameterValue(12, 0.0f); // Omni
+    editor.perfFlushAsyncForTest();
+    resetParam("ADV_INPUT_TRIM", 0.5f);
+    editor.perfFlushAsyncForTest();
+    sendCc(1, 21, 64);
+    const float omniVal = rawTrim != nullptr ? rawTrim->load() : -999.0f;
+    const bool omniApplied = std::abs(omniVal - (-12.0f + 24.0f * (64.0f / 127.0f))) < 0.2f;
+
+    // 2) MIDI Learn captures first CC, clears learn mode and routes values.
+    router.clearAllMappings();
+    router.startLearn(14); // ADV_HAMMER_ATTACK
+    const int learnBefore = router.learnTarget();
+    sendCc(1, 55, 127);
+    const bool learnCaptured = router.paramForCc(55) == 14 && router.learnTarget() == -1
+                               && router.takePendingLearnedCc() == 55;
+    resetParam("ADV_HAMMER_ATTACK", 1.0f);
+    editor.perfFlushAsyncForTest();
+    sendCc(1, 55, 0);
+    const float hammerVal = rawHammer != nullptr ? rawHammer->load() : 999.0f;
+    const bool learnedMappingApplies = std::abs(hammerVal - 0.0f) < 0.3f;
+
+    // 3) Preset loading does not overwrite the global MIDI map.
+    router.decodeMapping("1:0;11:1;13:3");
+    pm.loadPreset(1);
+    const bool survivesPreset = router.paramForCc(1) == 0 && router.paramForCc(11) == 1
+                                && router.paramForCc(13) == 3;
+
+    // 4) MIDI_CC_MAP serialization through getStateInformation/setStateInformation.
+    juce::MemoryBlock state;
+    processor.getStateInformation(state);
+    router.clearAllMappings();
+    const bool clearedBeforeRestore = router.mappingCount() == 0;
+    processor.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    const bool persisted = router.paramForCc(1) == 0 && router.paramForCc(11) == 1
+                           && router.paramForCc(13) == 3;
+
+    // 5) 0 allocations in processBlock with a stream of MIDI CC messages.
+    pm.setParameterValue(12, 0.0f);
+    editor.perfFlushAsyncForTest();
+    router.decodeMapping("1:0;11:1;13:3;21:13;55:14");
+    juce::MidiBuffer midiStream;
+    for (int ev = 0; ev < 16; ++ev)
+        midiStream.addEvent(juce::MidiMessage::controllerEvent(1 + (ev % 3),
+            ev % 2 == 0 ? 1 : 11, 20 + ev * 6), ev * 24);
+    buffer.clear();
+    gAllocCount.store(0, std::memory_order_relaxed);
+    gCountAllocs.store(true, std::memory_order_relaxed);
+    for (int block = 0; block < 64; ++block)
+        processor.processBlock(buffer, midiStream);
+    gCountAllocs.store(false, std::memory_order_relaxed);
+    const long long allocations = gAllocCount.load(std::memory_order_relaxed);
+    router.flushPendingForTest();
+    editor.perfFlushAsyncForTest();
+    const bool rtAllocZero = allocations == 0;
+
+    const bool ok = paramsOk && wrongChIgnored && rightChApplied && omniApplied
+                    && learnBefore == 14 && learnCaptured && learnedMappingApplies
+                    && survivesPreset && clearedBeforeRestore && persisted && rtAllocZero;
+    res->setProperty("ok", ok);
+    res->setProperty("wrong_channel_ignored", wrongChIgnored);
+    res->setProperty("wrong_channel_value_db", wrongChVal);
+    res->setProperty("right_channel_applied", rightChApplied);
+    res->setProperty("right_channel_value_db", rightChVal);
+    res->setProperty("omni_applied", omniApplied);
+    res->setProperty("omni_value_db", omniVal);
+    res->setProperty("learn_before", learnBefore);
+    res->setProperty("learn_captured_cc55_to_hammer", learnCaptured);
+    res->setProperty("learned_mapping_applies", learnedMappingApplies);
+    res->setProperty("map_survives_preset_change", survivesPreset);
+    res->setProperty("cleared_before_restore", clearedBeforeRestore);
+    res->setProperty("state_persistence_ok", persisted);
+    res->setProperty("processblock_allocations_with_midi_cc", allocations);
+    res->setProperty("rt_alloc_zero_with_midi_cc", rtAllocZero);
+    res->setProperty("async_triggers", router.asyncTriggerCountForTest());
+
+    // Restore a clean factory state; leave router mapping cleared.
+    router.clearAllMappings();
+    router.cancelLearn();
+    router.flushPendingForTest();
+    pm.loadPreset(0);
+    pm.setParameterValue(12, 0.0f);
+    editor.perfFlushAsyncForTest();
+    return juce::var(res);
+}
+
+juce::var benchAdvancedKnobDrag(vespera::VesperaAudioProcessorEditor& editor,
+                                vespera::VesperaAudioProcessor& processor,
+                                int W, int H, float dpiScale)
+{
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    const auto& adv = editor.uiLayout().advanced;
+    const float sx = static_cast<float>(W) / 960.0f;
+    const float sy = static_cast<float>(H) / 720.0f;
+    // Control index 1 = ADV_HAMMER_ATTACK (float knob on tab I).
+    const auto centre = adv.controls[1].center;
+    auto& cell = editor.advancedDrawerForTest().cellForTest(1);
+    juce::Component* comp = &cell;
+    const juce::Point<float> downPos(centre.x * sx, centre.y * sy);
+    const auto downTime = juce::Time::getCurrentTime();
+    comp->mouseDown(makeMouseEvent(comp, downPos, downPos, downTime, false));
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
+    std::vector<double> times;
+    times.reserve(60);
+    double ratioSum = 0.0;
+    for (int step = 1; step <= 61; ++step)
+    {
+        const juce::Point<float> pos(downPos.x, downPos.y - 0.8f * sy * static_cast<float>(step));
+        const auto ev = makeMouseEvent(comp, pos, downPos, downTime, true);
+        const auto t0 = std::chrono::steady_clock::now();
+        comp->mouseDrag(ev);
+        editor.perfFlushAsyncForTest();
+        const auto& audit = cell.lastDirtyAuditForTest();
+        const bool timed = step > 1;
+        if (timed)
+            ratioSum += dirtyRatio(audit, W, H);
+        paintComponentClipped(cell, img, audit, W, H, dpiScale);
+        const auto t1 = std::chrono::steady_clock::now();
+        if (timed)
+            times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    comp->mouseUp(makeMouseEvent(comp, downPos, downPos, downTime, true));
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("dirty_area_ratio", ratioSum / 60.0);
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+    return juce::var(obj);
+}
+
+juce::var benchAstrolabeTick(vespera::VesperaAudioProcessorEditor& editor,
+                             int W, int H, float dpiScale)
+{
+    editor.applyUiScale(100);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(3);
+    auto& astro = editor.astrolabeForTest();
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
+    std::vector<double> times;
+    times.reserve(60);
+    double ratioSum = 0.0;
+    for (int step = 0; step < 61; ++step)
+    {
+        vespera::HarmonyTelemetry tel {};
+        const float t = static_cast<float>(step) / 60.0f;
+        for (int i = 0; i < 12; ++i)
+        {
+            const float v = 0.5f + 0.45f * std::sin(t * 6.2831853f + static_cast<float>(i) * 0.52f);
+            tel.chroma[i] = juce::jmax(0.0f, v);
+            tel.g_str[i] = juce::jmax(0.0f, v * 0.92f);
+        }
+        tel.key_index = 13; // C# minor
+        tel.entropy = 0.24f + 0.05f * std::sin(t * 3.1f);
+        tel.w_key = 0.82f;
+        tel.damper_gate = 0.65f + 0.15f * std::sin(t * 5.0f);
+        tel.flags = 3;
+        const auto t0 = std::chrono::steady_clock::now();
+        astro.setTelemetryOverrideForTest(tel, true);
+        const auto& audit = astro.lastDirtyAuditForTest();
+        const bool timed = step > 0;
+        if (timed)
+            ratioSum += dirtyRatio(audit, W, H);
+        paintComponentClipped(astro, img, audit, W, H, dpiScale);
+        const auto t1 = std::chrono::steady_clock::now();
+        if (timed)
+            times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    astro.resetTelemetryForTest();
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("dirty_area_ratio", ratioSum / 60.0);
+    return juce::var(obj);
+}
+
+juce::var benchDrawerSlide(vespera::VesperaAudioProcessorEditor& editor,
+                           int W, int H, float dpiScale)
+{
+    editor.applyUiScale(100);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    auto& drawer = editor.advancedDrawerForTest();
+    drawer.beginSlideOpenForTest();
+    juce::Image img(juce::Image::RGB,
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(W) * dpiScale)),
+                    juce::jmax(1, juce::roundToInt(static_cast<float>(H) * dpiScale)), true);
+    // Warm the physical-DPI snapshot once before timing the slide steps.
+    {
+        juce::Graphics g(img);
+        g.addTransform(juce::AffineTransform::scale(dpiScale));
+        editor.paintEntireComponent(g, true);
+    }
+    std::vector<double> times;
+    times.reserve(60);
+    for (int step = 1; step <= 20; ++step)
+    {
+        const auto t0 = std::chrono::steady_clock::now();
+        drawer.advanceSlideForTest(1.0f / 60.0f);
+        const auto& audit = drawer.lastDirtyAuditForTest();
+        paintComponentClipped(drawer, img, audit, W, H, dpiScale);
+        const auto t1 = std::chrono::steady_clock::now();
+        times.push_back(std::chrono::duration<double, std::milli>(t1 - t0).count());
+    }
+    drawer.closeInstantForTest();
+    editor.perfFlushAsyncForTest();
+    const auto st = computeStats(times);
+    auto* obj = new juce::DynamicObject();
+    obj->setProperty("mean_ms", st.mean);
+    obj->setProperty("p95_ms", st.p95);
+    obj->setProperty("snapshot_builds", drawer.slideSnapshotBuildCountForTest());
+    return juce::var(obj);
+}
+
 juce::var runPerfBench(vespera::VesperaAudioProcessorEditor& editor,
                        vespera::VesperaAudioProcessor& processor)
 {
@@ -661,6 +1114,25 @@ juce::var runPerfBench(vespera::VesperaAudioProcessorEditor& editor,
         root->setProperty("hidpi_150", juce::var(hi));
     }
 
+    // HiDPI 1.5x with the Advanced drawer open: cell drag, astrolabe tick, slide.
+    {
+        editor.applyUiScale(100);
+        const int W = editor.getWidth();
+        const int H = editor.getHeight();
+        const float dpi = 1.5f;
+        auto* adv = new juce::DynamicObject();
+        adv->setProperty("dpi_scale", dpi);
+        adv->setProperty("logical_window", juce::Array<juce::var>{ W, H });
+        adv->setProperty("physical_window", juce::Array<juce::var>{
+            juce::roundToInt(static_cast<float>(W) * dpi),
+            juce::roundToInt(static_cast<float>(H) * dpi) });
+        adv->setProperty("adv_knob_drag_ms", benchAdvancedKnobDrag(editor, processor, W, H, dpi));
+        adv->setProperty("astrolabe_tick_ms", benchAstrolabeTick(editor, W, H, dpi));
+        adv->setProperty("drawer_slide_step_ms", benchDrawerSlide(editor, W, H, dpi));
+        root->setProperty("advanced_hidpi_150", juce::var(adv));
+    }
+
+    editor.closeDrawerForTest();
     editor.applyUiScale(100);
     root->setProperty("scales", juce::var(scales));
     return juce::var(root);
@@ -883,7 +1355,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.5.2 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);
@@ -937,7 +1409,132 @@ int main(int argc, char** argv)
             suite->setProperty("about_stats", juce::var(s));
         }
         suite->setProperty("active_vs_about_mean_abs_diff", meanAbsDiff(activeImage, aboutImage));
+        writeSuite(aboutImage, "ui_5b2_about_960x720.png");
+        suite->setProperty("about_clean_png", juce::String("ui_5b2_about_960x720.png"));
         editor->closeAboutForTest();
+
+        // Advanced drawer 5 tabs (open) + astrolabe telemetry + MIDI demo mappings.
+        {
+            auto* tabsJson = new juce::DynamicObject();
+            for (int tab = 0; tab < 5; ++tab)
+            {
+                editor->presetManager().loadPreset(0);
+                processor.setMixLocked(false);
+                editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+                processor.midiRouter().clearAllMappings();
+                editor->openDrawerForTest(tab);
+                vespera::HarmonyTelemetry simTel {};
+                if (tab == 3)
+                {
+                    vespera::HarmonyTelemetry& tel = simTel;
+                    for (int i = 0; i < 12; ++i)
+                    {
+                        tel.chroma[i] = 0.06f;
+                        tel.g_str[i] = 0.05f;
+                    }
+                    // Simulated C# minor telemetry for the review snapshot.
+                    tel.chroma[1] = 0.94f; tel.g_str[1] = 0.90f;
+                    tel.chroma[4] = 0.66f; tel.g_str[4] = 0.62f;
+                    tel.chroma[8] = 0.72f; tel.g_str[8] = 0.68f;
+                    tel.chroma[6] = 0.44f; tel.g_str[6] = 0.40f;
+                    tel.chroma[3] = 0.38f; tel.g_str[3] = 0.35f;
+                    tel.key_index = 13; // C# minor
+                    tel.entropy = 0.24f;
+                    tel.w_key = 0.82f;
+                    tel.damper_gate = 0.65f;
+                    tel.harmony_mode = 2;
+                    tel.scale_bias = 0;
+                    tel.flags = 3;
+                    editor->astrolabeForTest().setTelemetryOverrideForTest(tel, true);
+                }
+                else if (tab == 4)
+                {
+                    processor.midiRouter().decodeMapping("1:0;11:1;13:3");
+                    editor->midiPanelForTest().refreshFromRouter(true);
+                }
+                editor->perfFlushAsyncForTest();
+                juce::Image tabImage = renderEditor(*editor);
+                const ImageStats tabStats = analyse(tabImage);
+                const std::string tabName = "ui_5b2_tab" + std::to_string(tab + 1) + "_960x720.png";
+                writeSuite(tabImage, tabName);
+                auto* s = new juce::DynamicObject();
+                s->setProperty("png", juce::String(tabName));
+                addImageStats(*s, tabStats);
+                s->setProperty("active_tab", editor->advancedDrawerForTest().activeTab());
+                if (tab == 0 || tab == 3)
+                {
+                    juce::Image hiImg = renderEditor(*editor, 1.5f);
+                    const std::string hiName = std::string("hidpi_150_tab") + std::to_string(tab + 1) + ".png";
+                    if (! hidpiDir.empty())
+                        writePng(hiImg, hidpiDir + "/" + hiName);
+                    s->setProperty("hidpi_150_png", juce::String(hiName));
+                    s->setProperty("hidpi_150_size", juce::Array<juce::var>{ hiImg.getWidth(), hiImg.getHeight() });
+                }
+                if (tab == 3)
+                {
+                    s->setProperty("astrolabe_override_csharp_minor", true);
+                    s->setProperty("astrolabe_entropy", editor->astrolabeForTest().telemetryForTest().entropy);
+                    s->setProperty("astrolabe_w_key", editor->astrolabeForTest().telemetryForTest().w_key);
+                    s->setProperty("astrolabe_damper", editor->astrolabeForTest().telemetryForTest().damper_gate);
+                    // Live telemetry difference: same UI with zero telemetry.
+                    vespera::HarmonyTelemetry zeroTel {};
+                    editor->astrolabeForTest().setTelemetryOverrideForTest(zeroTel, true);
+                    juce::Image zeroImg = renderEditor(*editor);
+                    const auto& pr = editor->uiLayout().advanced.rightPanelRect;
+                    const int x0 = juce::jlimit(0, 959, juce::roundToInt(pr.x));
+                    const int y0 = juce::jlimit(0, 719, juce::roundToInt(pr.y));
+                    const int x1 = juce::jlimit(0, 960, juce::roundToInt(pr.x + pr.w));
+                    const int y1 = juce::jlimit(0, 720, juce::roundToInt(pr.y + pr.h));
+                    double sum = 0.0;
+                    long long changed = 0;
+                    long long count = 0;
+                    for (int y = y0; y < y1; ++y)
+                        for (int x = x0; x < x1; ++x)
+                        {
+                            const auto ca = tabImage.getPixelAt(x, y);
+                            const auto cb = zeroImg.getPixelAt(x, y);
+                            const int d = std::abs(int(ca.getRed()) - int(cb.getRed()))
+                                        + std::abs(int(ca.getGreen()) - int(cb.getGreen()))
+                                        + std::abs(int(ca.getBlue()) - int(cb.getBlue()));
+                            sum += d;
+                            if (d > 3)
+                                ++changed;
+                            ++count;
+                        }
+                    s->setProperty("live_vs_zero_panel_mean_abs_diff",
+                                   count > 0 ? (sum / static_cast<double>(count * 3)) : 0.0);
+                    s->setProperty("live_vs_zero_changed_pixels_gt3", changed);
+                    s->setProperty("panel_rect", juce::Array<juce::var>{ x0, y0, x1 - x0, y1 - y0 });
+                    editor->astrolabeForTest().setTelemetryOverrideForTest(simTel, true);
+                }
+                if (tab == 4)
+                    s->setProperty("midi_mapping_count", processor.midiRouter().mappingCount());
+                tabsJson->setProperty(juce::String("tab") + juce::String(tab + 1), juce::var(s));
+            }
+            editor->closeDrawerForTest();
+            editor->astrolabeForTest().resetTelemetryForTest();
+            processor.midiRouter().clearAllMappings();
+            editor->midiPanelForTest().refreshFromRouter(true);
+            suite->setProperty("advanced_tabs", juce::var(tabsJson));
+        }
+
+        // Self-tests: 36/36 controls bound/no-overlap; MIDI CC router RT-safe + persist.
+        suite->setProperty("advanced_controls_selftest", runAdvancedControlsSelfTest(*editor, processor));
+        suite->setProperty("midi_cc_router_selftest", runMidiRouterSelfTest(*editor, processor));
+
+        // Idle timer stop audit with drawer open on tab IV (Chroma Astrolabe).
+        {
+            editor->presetManager().loadPreset(0);
+            processor.setMixLocked(false);
+            editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            editor->openDrawerForTest(3);
+            editor->astrolabeForTest().resetTelemetryForTest();
+            const bool stopped = editor->auditIdleStopsTimerForTest();
+            suite->setProperty("idle_timer_stops_drawer_tab4", stopped);
+            suite->setProperty("idle_repaint_count_drawer_tab4", editor->idleRepaintCountForTest());
+            suite->setProperty("timer_running_after_audit_drawer_tab4", editor->isUiTimerRunningForTest());
+            editor->closeDrawerForTest();
+        }
 
         // Scale checks (85% and 150%), fixed non-resizable window.
         editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);

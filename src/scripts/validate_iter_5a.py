@@ -373,11 +373,30 @@ def main() -> int:
         ca = rp.get("chroma_astrolabe", {})
         if len(ca.get("notes", [])) != 12 or len(set(ca.get("notes", []))) != 12:
             issues.append("astrolabe 12 notes")
-        if len(adv.get("paintings", [])) != 5:
-            issues.append("5 paintings")
+        if adv.get("paintings", []) != []:
+            issues.append("placeholder paintings must be removed (5B2 full-width tabs I-III)")
+        panel_map = {t["id"]: t.get("right_panel") for t in tabs}
+        if [panel_map.get(k) for k in ("tab1", "tab2", "tab3", "tab4", "tab5")] != [
+                "none", "none", "none", "chroma_astrolabe", "midi_cc_learn_map"]:
+            issues.append(f"right_panel map {panel_map}")
+        g13 = adv.get("grids", {}).get("tabs_I_III", {})
+        g45 = adv.get("grids", {}).get("tabs_IV_V", {})
+        cols13 = g13.get("col_centers_x", [])
+        if not (len(cols13) == 4 and cols13[0] < 170 and cols13[-1] > 780 and g13.get("full_width") is True):
+            issues.append(f"tabs I-III not full-width 4x2: {cols13}")
+        for c in ctrls:
+            cx = c["center"][0]
+            if c["tab_index"] < 3 and not (90 <= cx <= 870):
+                issues.append(f"full-width control {c['id']} x={cx}")
+            if c["tab_index"] >= 3 and cx >= 560:
+                issues.append(f"tab IV/V control overlaps right panel: {c['id']} x={cx}")
         ab = adv.get("about_overlay", {})
-        if ab.get("current_version") != "0.5.2" or ab.get("target_version") != "1.0.0":
+        if ab.get("current_version") != "0.6.0" or ab.get("target_version") != "1.0.0":
             issues.append("about versions")
+        if ab.get("title") != "VESPERA" or ab.get("subtitle") != "by FEDOROV":
+            issues.append("about title/subtitle")
+        if "Iteration" in json.dumps(ab, ensure_ascii=False) or "Target release" in json.dumps(ab, ensure_ascii=False):
+            issues.append("about dev jargon present")
         wcag = adv.get("palette_contrast", [])
         if not wcag or not all(p["wcag_aa_normal"] for p in wcag):
             issues.append("advanced wcag")
@@ -390,6 +409,8 @@ def main() -> int:
             "parity": adv["parameter_registry_parity"],
             "chroma_notes": ca.get("notes"),
             "paintings": len(adv.get("paintings", [])),
+            "right_panel_map": panel_map if 'panel_map' in locals() else {},
+            "grids": adv.get("grids", {}),
             "about_versions": [ab.get("current_version"), ab.get("target_version")],
             "wcag_min_ratio": min(p["ratio"] for p in wcag) if wcag else None,
         })
@@ -516,13 +537,16 @@ def main() -> int:
             issues.append("ab frames")
         icon_paths = ["icon_undo.png", "icon_redo.png", "icon_save.png",
                       "icon_gear.png", "icon_mixlock.png"]
+        expected_icon_sizes = {"icon_undo.png": (128, 94), "icon_redo.png": (128, 94),
+                               "icon_save.png": (256, 256), "icon_gear.png": (256, 256),
+                               "icon_mixlock.png": (256, 256)}
         for p in icon_paths:
             fp = ASSETS / p
             if not fp.exists():
                 issues.append(f"missing {p}")
             else:
                 im = Image.open(fp)
-                if list(im.size) != [64, 64] or im.mode != "RGBA":
+                if list(im.size) != list(expected_icon_sizes[p]) or im.mode != "RGBA":
                     issues.append(f"bad icon {p}")
         gate("sprites_centered_5_icons", not issues, {
             "issues": issues,

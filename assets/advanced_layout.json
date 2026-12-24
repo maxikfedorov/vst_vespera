@@ -71,8 +71,7 @@
         "WARMTH",
         "CHAMBER"
       ],
-      "right_panel": "painting",
-      "painting_index": 0
+      "right_panel": "none"
     },
     {
       "id": "tab2",
@@ -96,8 +95,7 @@
         "STRINGS",
         "CHAMBER"
       ],
-      "right_panel": "painting",
-      "painting_index": 1
+      "right_panel": "none"
     },
     {
       "id": "tab3",
@@ -122,8 +120,7 @@
         "SHEEN",
         "PEDAL"
       ],
-      "right_panel": "painting",
-      "painting_index": 2
+      "right_panel": "none"
     },
     {
       "id": "tab4",
@@ -147,8 +144,7 @@
         "STRINGS",
         "PEDAL"
       ],
-      "right_panel": "chroma_astrolabe",
-      "painting_index": 3
+      "right_panel": "chroma_astrolabe"
     },
     {
       "id": "tab5",
@@ -172,8 +168,7 @@
         "CHAMBER",
         "PEDAL"
       ],
-      "right_panel": "midi_cc_learn_map",
-      "painting_index": 4
+      "right_panel": "midi_cc_learn_map"
     }
   ],
   "tab_row": {
@@ -210,22 +205,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        105.0,
+        132.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        426.0,
-        124,
-        16
+        64.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        502.0,
-        92,
-        15
+        72.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -244,22 +239,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        245.0,
+        364.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        426.0,
-        124,
-        16
+        296.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        502.0,
-        92,
-        15
+        304.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -278,22 +273,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        385.0,
+        596.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        426.0,
-        124,
-        16
+        528.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        502.0,
-        92,
-        15
+        536.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -312,22 +307,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        525.0,
+        828.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        426.0,
-        124,
-        16
+        760.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        502.0,
-        92,
-        15
+        768.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -346,22 +341,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        105.0,
+        132.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        560.0,
-        124,
-        16
+        64.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        636.0,
-        92,
-        15
+        72.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -380,22 +375,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        245.0,
+        364.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        560.0,
-        124,
-        16
+        296.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        636.0,
-        92,
-        15
+        304.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -414,22 +409,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        385.0,
+        596.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        560.0,
-        124,
-        16
+        528.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        636.0,
-        92,
-        15
+        536.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -448,22 +443,22 @@
       "tab": "tab1",
       "tab_index": 0,
       "center": [
-        525.0,
+        828.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        560.0,
-        124,
-        16
+        760.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        636.0,
-        92,
-        15
+        768.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -486,22 +481,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        105.0,
+        132.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        426.0,
-        124,
-        16
+        64.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        502.0,
-        92,
-        15
+        72.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -520,22 +515,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        245.0,
+        364.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        426.0,
-        124,
-        16
+        296.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        502.0,
-        92,
-        15
+        304.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -554,22 +549,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        385.0,
+        596.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        426.0,
-        124,
-        16
+        528.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        502.0,
-        92,
-        15
+        536.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -588,22 +583,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        525.0,
+        828.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        426.0,
-        124,
-        16
+        760.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        502.0,
-        92,
-        15
+        768.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -622,22 +617,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        105.0,
+        132.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        560.0,
-        124,
-        16
+        64.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        636.0,
-        92,
-        15
+        72.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -656,22 +651,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        245.0,
+        364.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        560.0,
-        124,
-        16
+        296.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        636.0,
-        92,
-        15
+        304.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -690,22 +685,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        385.0,
+        596.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        560.0,
-        124,
-        16
+        528.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        636.0,
-        92,
-        15
+        536.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -728,22 +723,22 @@
       "tab": "tab2",
       "tab_index": 1,
       "center": [
-        525.0,
+        828.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        560.0,
-        124,
-        16
+        760.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        636.0,
-        92,
-        15
+        768.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -762,22 +757,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        105.0,
+        132.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        426.0,
-        124,
-        16
+        64.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        502.0,
-        92,
-        15
+        72.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -796,22 +791,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        245.0,
+        364.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        426.0,
-        124,
-        16
+        296.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        502.0,
-        92,
-        15
+        304.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -830,22 +825,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        385.0,
+        596.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        426.0,
-        124,
-        16
+        528.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        502.0,
-        92,
-        15
+        536.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -864,22 +859,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        525.0,
+        828.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        426.0,
-        124,
-        16
+        760.0,
+        432.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        502.0,
-        92,
-        15
+        768.0,
+        514.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -898,22 +893,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        105.0,
+        132.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        43.0,
-        560.0,
-        124,
-        16
+        64.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        59.0,
-        636.0,
-        92,
-        15
+        72.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -932,22 +927,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        245.0,
+        364.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        183.0,
-        560.0,
-        124,
-        16
+        296.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        199.0,
-        636.0,
-        92,
-        15
+        304.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -966,22 +961,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        385.0,
+        596.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        323.0,
-        560.0,
-        124,
-        16
+        528.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        339.0,
-        636.0,
-        92,
-        15
+        536.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -1000,22 +995,22 @@
       "tab": "tab3",
       "tab_index": 2,
       "center": [
-        525.0,
+        828.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        463.0,
-        560.0,
-        124,
-        16
+        760.0,
+        566.0,
+        136,
+        14
       ],
       "value_rect": [
-        479.0,
-        636.0,
-        92,
-        15
+        768.0,
+        648.0,
+        120,
+        14
       ],
       "spotlight": false
     },
@@ -1037,19 +1032,19 @@
         116.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        54.0,
-        426.0,
-        124,
-        16
+        56.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        70.0,
-        502.0,
-        92,
-        15
+        64.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1071,19 +1066,19 @@
         297.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        235.0,
-        426.0,
-        124,
-        16
+        237.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        251.0,
-        502.0,
-        92,
-        15
+        245.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1105,19 +1100,19 @@
         478.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        416.0,
-        426.0,
-        124,
-        16
+        418.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        432.0,
-        502.0,
-        92,
-        15
+        426.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1139,19 +1134,19 @@
         116.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        54.0,
-        560.0,
-        124,
-        16
+        56.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        70.0,
-        636.0,
-        92,
-        15
+        64.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1173,19 +1168,19 @@
         297.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        235.0,
-        560.0,
-        124,
-        16
+        237.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        251.0,
-        636.0,
-        92,
-        15
+        245.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1212,19 +1207,19 @@
         478.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        416.0,
-        560.0,
-        124,
-        16
+        418.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        432.0,
-        636.0,
-        92,
-        15
+        426.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1246,19 +1241,19 @@
         116.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        54.0,
-        426.0,
-        124,
-        16
+        56.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        70.0,
-        502.0,
-        92,
-        15
+        64.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1280,19 +1275,19 @@
         297.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        235.0,
-        426.0,
-        124,
-        16
+        237.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        251.0,
-        502.0,
-        92,
-        15
+        245.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1317,19 +1312,19 @@
         478.0,
         478.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        416.0,
-        426.0,
-        124,
-        16
+        418.0,
+        432.0,
+        120,
+        14
       ],
       "value_rect": [
-        432.0,
-        502.0,
-        92,
-        15
+        426.0,
+        514.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1354,19 +1349,19 @@
         116.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        54.0,
-        560.0,
-        124,
-        16
+        56.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        70.0,
-        636.0,
-        92,
-        15
+        64.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1392,19 +1387,19 @@
         297.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        235.0,
-        560.0,
-        124,
-        16
+        237.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        251.0,
-        636.0,
-        92,
-        15
+        245.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     },
@@ -1444,19 +1439,19 @@
         478.0,
         612.0
       ],
-      "knob_radius": 18.0,
+      "knob_radius": 20.0,
       "knob_sprite": "assets/knob_console_brass.png",
       "label_rect": [
-        416.0,
-        560.0,
-        124,
-        16
+        418.0,
+        566.0,
+        120,
+        14
       ],
       "value_rect": [
-        432.0,
-        636.0,
-        92,
-        15
+        426.0,
+        648.0,
+        104,
+        14
       ],
       "spotlight": false
     }
@@ -1466,16 +1461,18 @@
       "cols": 4,
       "rows": 2,
       "col_centers_x": [
-        105.0,
-        245.0,
-        385.0,
-        525.0
+        132.0,
+        364.0,
+        596.0,
+        828.0
       ],
       "row_centers_y": [
         478.0,
         612.0
       ],
-      "knob_radius": 18.0
+      "knob_radius": 20.0,
+      "full_width": true,
+      "right_panel": "none"
     },
     "tabs_IV_V": {
       "cols": 3,
@@ -1489,7 +1486,11 @@
         478.0,
         612.0
       ],
-      "knob_radius": 18.0
+      "knob_radius": 20.0,
+      "right_panel": [
+        "chroma_astrolabe",
+        "midi_cc_learn_map"
+      ]
     }
   },
   "right_panel": {
@@ -1497,7 +1498,7 @@
       598.0,
       410.0,
       326.0,
-      272.0
+      280.0
     ],
     "chroma_astrolabe": {
       "tab": "tab4",
@@ -1574,7 +1575,7 @@
         606.0,
         438.0,
         310.0,
-        232.0
+        196.0
       ],
       "columns": [
         "CC",
@@ -1588,8 +1589,40 @@
         830.0,
         876.0
       ],
-      "row_height": 22.0,
-      "visible_rows": 10,
+      "row_height": 21.0,
+      "visible_rows": 8,
+      "clear_selected_rect": [
+        606.0,
+        640.0,
+        148.0,
+        24.0
+      ],
+      "clear_all_rect": [
+        768.0,
+        640.0,
+        148.0,
+        24.0
+      ],
+      "hint_rect": [
+        606.0,
+        668.0,
+        310.0,
+        16.0
+      ],
+      "default_test_mappings": [
+        [
+          1,
+          "CORE_WARMTH"
+        ],
+        [
+          11,
+          "CORE_CHAMBER"
+        ],
+        [
+          13,
+          "CORE_STRETCH"
+        ]
+      ],
       "rows": [
         {
           "cc": 1,
@@ -1635,65 +1668,7 @@
       "rt_safe": "fixed 128-entry atomic table, no allocation/mutex in processBlock"
     }
   },
-  "paintings": [
-    {
-      "index": 0,
-      "name": "Rembrandt - The Luthier's Study",
-      "rect": [
-        598.0,
-        410.0,
-        326.0,
-        272.0
-      ],
-      "tab": "tab1"
-    },
-    {
-      "index": 1,
-      "name": "Silver Age - Cello Cantilena",
-      "rect": [
-        598.0,
-        410.0,
-        326.0,
-        272.0
-      ],
-      "tab": "tab2"
-    },
-    {
-      "index": 2,
-      "name": "Rembrandt - Cathedral Light",
-      "rect": [
-        598.0,
-        410.0,
-        326.0,
-        272.0
-      ],
-      "tab": "tab3"
-    },
-    {
-      "index": 3,
-      "name": "Silver Age - Astrolabe Sky",
-      "rect": [
-        598.0,
-        410.0,
-        326.0,
-        272.0
-      ],
-      "tab": "tab4",
-      "backdrop_only": true
-    },
-    {
-      "index": 4,
-      "name": "Rembrandt - Stage & Silhouette",
-      "rect": [
-        598.0,
-        410.0,
-        326.0,
-        272.0
-      ],
-      "tab": "tab5",
-      "backdrop_only": true
-    }
-  ],
+  "paintings": [],
   "about_overlay": {
     "rect": [
       230.0,
@@ -1702,33 +1677,66 @@
       420.0
     ],
     "title_rect": [
-      250.0,
-      170.0,
-      460.0,
-      40.0
-    ],
-    "body_rect": [
       270.0,
-      220.0,
+      176.0,
       420.0,
-      260.0
+      44.0
+    ],
+    "subtitle_rect": [
+      270.0,
+      224.0,
+      420.0,
+      22.0
+    ],
+    "divider_rect": [
+      300.0,
+      264.0,
+      360.0,
+      1.0
+    ],
+    "description_rect": [
+      250.0,
+      282.0,
+      460.0,
+      24.0
+    ],
+    "spec_rects": [
+      [
+        250.0,
+        326.0,
+        460.0,
+        20.0
+      ],
+      [
+        250.0,
+        354.0,
+        460.0,
+        20.0
+      ]
+    ],
+    "specs": [
+      "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
+      "48 Parameters · 15 Factory Presets · True Stereo"
+    ],
+    "footer_rect": [
+      250.0,
+      462.0,
+      460.0,
+      20.0
     ],
     "close_rect": [
-      670.0,
-      520.0,
-      40.0,
+      440.0,
+      510.0,
+      80.0,
       28.0
     ],
-    "current_version": "0.5.2",
+    "current_version": "0.6.0",
     "target_version": "1.0.0",
-    "info": [
-      "VESPERA by FEDOROV - Luthier Resonator",
-      "ML Sympathetic Harp & Bright Stretch Reverb",
-      "Current build: v0.5.2 (Iteration 5B1.6)",
-      "Target release: v1.0.0",
-      "48 APVTS parameters - 4 DSP modules - 15 factory presets",
-      "C++20 / JUCE 7.0.12 / strict SSE2 / GNU GPLv3"
-    ]
+    "title": "VESPERA",
+    "subtitle": "by FEDOROV",
+    "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
+    "footer": "v0.6.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "close_label": "Close"
   },
   "param_display_names": {
     "CORE_WARMTH": "Warmth",

@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.22)
 
-project(Vespera VERSION 0.5.2 LANGUAGES C CXX)
+project(Vespera VERSION 0.6.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -67,6 +67,7 @@ juce_add_binary_data(VesperaAssets SOURCES ${VESPERA_ASSET_FILES})
 # ---------------------------------------------------------------------------
 add_library(VesperaPlugin STATIC
     src/processor/parameter_layout.cpp
+    src/processor/midi_cc_router.cpp
     src/processor/plugin_processor.cpp
     src/processor/plugin_editor.cpp
     src/ui/vespera_look_and_feel.cpp
@@ -74,6 +75,7 @@ add_library(VesperaPlugin STATIC
     src/ui/sprite_mip_cache.cpp
     src/ui/preset_manager.cpp
     src/ui/vespera_console_ui.cpp
+    src/ui/advanced_drawer.cpp
 )
 target_include_directories(VesperaPlugin PUBLIC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/processor"
@@ -117,6 +119,7 @@ juce_add_plugin(Vespera
 )
 target_sources(Vespera PRIVATE
     src/processor/parameter_layout.cpp
+    src/processor/midi_cc_router.cpp
     src/processor/plugin_processor.cpp
     src/processor/plugin_editor.cpp
     src/ui/vespera_look_and_feel.cpp
@@ -124,6 +127,7 @@ target_sources(Vespera PRIVATE
     src/ui/sprite_mip_cache.cpp
     src/ui/preset_manager.cpp
     src/ui/vespera_console_ui.cpp
+    src/ui/advanced_drawer.cpp
 )
 target_link_libraries(Vespera PRIVATE
     VesperaPlugin

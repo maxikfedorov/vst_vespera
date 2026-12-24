@@ -2,6 +2,7 @@
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
+#include "midi_cc_router.h"
 #include "parameter_registry.h"
 #include "vespera_engine.h"
 
@@ -45,6 +46,8 @@ public:
     juce::AudioProcessorValueTreeState& parameters() noexcept { return apvts_; }
     const juce::AudioProcessorValueTreeState& parameters() const noexcept { return apvts_; }
     juce::UndoManager& undoManager() noexcept { return undoManager_; }
+    MidiCcRouter& midiRouter() noexcept { return midiRouter_; }
+    const MidiCcRouter& midiRouter() const noexcept { return midiRouter_; }
 
     float snapshotValueForTest(int index) const noexcept
     {
@@ -108,6 +111,7 @@ private:
 
     juce::UndoManager undoManager_;
     juce::AudioProcessorValueTreeState apvts_;
+    MidiCcRouter midiRouter_;
     VesperaEngine engine_;
     ParameterSnapshot snapshot_ = makeDefaultSnapshot();
     std::array<std::atomic<float>*, static_cast<std::size_t>(kParamCount)> rawParameters_{};

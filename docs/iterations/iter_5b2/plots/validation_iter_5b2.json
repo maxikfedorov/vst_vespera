@@ -1,0 +1,566 @@
+{
+  "out": "docs/iterations/iter_5b2/plots/validation_iter_5b2.json",
+  "iteration": "5b2",
+  "version": "0.6.0",
+  "elapsed_sec": 24.77,
+  "summary": {
+    "passed": 21,
+    "failed": 0,
+    "total": 21,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_5b2_suite": "PASS",
+    "advanced_36_controls_bound_no_overlap": "PASS",
+    "astrolabe_live_telemetry_diff": "PASS",
+    "midi_cc_router_rt_safe_and_persist": "PASS",
+    "about_overlay_clean_no_duplicate": "PASS",
+    "advanced_hidpi_150_perf_smooth": "PASS",
+    "gui_idle_timer_stops_with_drawer_open": "PASS",
+    "no_low_resampling_zero_layers": "PASS",
+    "control_sheets_built": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": "PASS",
+    "dsp_knob_sweep_no_spike": "PASS",
+    "dsp_hibernation_ge_3x": "PASS",
+    "dsp_dead_control_48_of_48": "PASS",
+    "windows_vst3_v060_build_deploy": "PASS"
+  },
+  "gate_details": {
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 3008187,
+        "budget_bytes": 6291456,
+        "total_mib": 2.8688,
+        "file_count": 27
+      }
+    },
+    "ui_snapshots_5b2_suite": {
+      "id": "ui_snapshots_5b2_suite",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "status_utf8": "VESPERA v0.6.0 · 48 APVTS · Stereo",
+        "sprite_decoded_count": 20,
+        "tab_stats": {
+          "tab1": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 439674,
+            "mean": 29.981,
+            "std": 23.471
+          },
+          "tab2": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 438864,
+            "mean": 29.908,
+            "std": 23.41
+          },
+          "tab3": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 442593,
+            "mean": 30.395,
+            "std": 23.797
+          },
+          "tab4": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 486944,
+            "mean": 32.189,
+            "std": 24.652
+          },
+          "tab5": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 439222,
+            "mean": 30.923,
+            "std": 23.437
+          }
+        },
+        "about_png_bytes": 394743,
+        "tab5_midi_mappings": 3,
+        "self_test_ok": true
+      }
+    },
+    "advanced_36_controls_bound_no_overlap": {
+      "id": "advanced_36_controls_bound_no_overlap",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "snapshot_selftest": {
+          "ok": true,
+          "control_count": 36,
+          "bound_count": 36,
+          "missing_binding": 0,
+          "overlap_pairs": 0,
+          "out_of_bounds": 0,
+          "right_panel_overlaps": 0,
+          "issues": [],
+          "tab_control_counts": [
+            [
+              "tab1",
+              8
+            ],
+            [
+              "tab2",
+              8
+            ],
+            [
+              "tab3",
+              8
+            ],
+            [
+              "tab4",
+              6
+            ],
+            [
+              "tab5",
+              6
+            ]
+          ]
+        },
+        "tab_control_counts": {
+          "tab1": 8,
+          "tab2": 8,
+          "tab3": 8,
+          "tab4": 6,
+          "tab5": 6
+        },
+        "right_panels": [
+          "none",
+          "none",
+          "none",
+          "chroma_astrolabe",
+          "midi_cc_learn_map"
+        ],
+        "paintings": 0,
+        "float_count": 29,
+        "choice_count": 7,
+        "tabs_I_III_full_width_cols": [
+          132.0,
+          364.0,
+          596.0,
+          828.0
+        ]
+      }
+    },
+    "astrolabe_live_telemetry_diff": {
+      "id": "astrolabe_live_telemetry_diff",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "override": {
+          "key": "C# MINOR (key_index=13)",
+          "entropy": 0.239999994635582,
+          "w_key": 0.8199999928474426,
+          "damper_gate": 0.6499999761581421
+        },
+        "live_vs_zero_panel_mad_0_255": 2.6962,
+        "live_vs_zero_changed_pixels_gt3": 7064,
+        "tab3_vs_tab4_panel_mad_0_255": 21.5235,
+        "panel_rect": [
+          598,
+          410,
+          326,
+          280
+        ]
+      }
+    },
+    "midi_cc_router_rt_safe_and_persist": {
+      "id": "midi_cc_router_rt_safe_and_persist",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "selftest": {
+          "ok": true,
+          "wrong_channel_ignored": true,
+          "wrong_channel_value_db": 0.0,
+          "right_channel_applied": true,
+          "right_channel_value_db": 12.0,
+          "omni_applied": true,
+          "omni_value_db": 0.09448814392089844,
+          "learn_before": 14,
+          "learn_captured_cc55_to_hammer": true,
+          "learned_mapping_applies": true,
+          "map_survives_preset_change": true,
+          "cleared_before_restore": true,
+          "state_persistence_ok": true,
+          "processblock_allocations_with_midi_cc": 0,
+          "rt_alloc_zero_with_midi_cc": true,
+          "async_triggers": 68
+        },
+        "source_audit": {
+          "fixed_128_atomic_table": true,
+          "learn_target_and_pending_learned": true,
+          "pending_norm_48_dirty_mask": true,
+          "no_setValueNotifyingHost_or_String_in_handleMidiBuffer": true,
+          "MIDI_CC_MAP_state_property": true,
+          "processBlock_wired": true
+        }
+      }
+    },
+    "about_overlay_clean_no_duplicate": {
+      "id": "about_overlay_clean_no_duplicate",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "strings": {
+          "title": "VESPERA",
+          "subtitle": "by FEDOROV",
+          "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
+          "specs": [
+            "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
+            "48 Parameters · 15 Factory Presets · True Stereo"
+          ],
+          "footer": "v0.6.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2"
+        },
+        "rects_disjoint": true,
+        "close_centred": true,
+        "about_vs_idle_mad_0_255": 29.33
+      }
+    },
+    "advanced_hidpi_150_perf_smooth": {
+      "id": "advanced_hidpi_150_perf_smooth",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "dpi_scale": 1.5,
+        "logical_window": [
+          960,
+          720
+        ],
+        "physical_window": [
+          1440,
+          1080
+        ],
+        "adv_knob_drag_ms": {
+          "mean_ms": 0.0602388,
+          "p95_ms": 0.068567,
+          "dirty_area_ratio": 0.01746238425925927
+        },
+        "astrolabe_tick_ms": {
+          "mean_ms": 0.50611465,
+          "p95_ms": 0.612242,
+          "dirty_area_ratio": 0.135590277777778
+        },
+        "drawer_slide_step_ms": {
+          "mean_ms": 1.17960785,
+          "p95_ms": 2.3331,
+          "snapshot_builds": 1
+        },
+        "thresholds": {
+          "adv_drag_ms": 2.0,
+          "astrolabe_ms": 2.0,
+          "slide_ms": 3.0,
+          "adv_dirty_ratio": 0.02
+        }
+      }
+    },
+    "gui_idle_timer_stops_with_drawer_open": {
+      "id": "gui_idle_timer_stops_with_drawer_open",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "idle_timer_stops_drawer_tab4": true,
+        "idle_repaint_count_drawer_tab4": 0,
+        "timer_running_after_audit_drawer_tab4": false,
+        "idle_timer_stops_closed": true,
+        "idle_repaint_count_closed": 0
+      }
+    },
+    "no_low_resampling_zero_layers": {
+      "id": "no_low_resampling_zero_layers",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "lowResamplingQuality_all_ui": 0,
+        "mediumResamplingQuality_all_ui": 0,
+        "beginTransparencyLayer_all_ui": 0,
+        "highResamplingQuality_all_ui": 9,
+        "physical_dpi_cache": "Advanced drawer snapshot + ChromaAstrolabe ensureStaticCache"
+      }
+    },
+    "control_sheets_built": {
+      "id": "control_sheets_built",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "tabs_review": {
+          "path": "docs/iterations/iter_5b2/plots/ui_5b2_advanced_tabs_review.png",
+          "size": [
+            1920,
+            2160
+          ],
+          "bytes": 1761342,
+          "std": 23.962
+        },
+        "about_hidpi_review": {
+          "path": "docs/iterations/iter_5b2/plots/ui_5b2_about_and_hidpi_review.png",
+          "size": [
+            1920,
+            1440
+          ],
+          "bytes": 685812,
+          "std": 19.973
+        }
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 288000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_cpu_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.0131726105,
+        "rtf_96k": 0.027720138,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.002660854,
+        "strings_stage_rtf_48k": 0.0032351915,
+        "ml_brain_rtf_48k": 0.001616542,
+        "chamber_stage_rtf_48k": 0.002173921,
+        "aether_stage_rtf_48k": 0.002796108,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "dsp_knob_sweep_no_spike": {
+      "id": "dsp_knob_sweep_no_spike",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "knob-sweep-bench",
+        "sample_rate": 48000,
+        "block_size": 512,
+        "blocks": 562,
+        "sweep_seconds": 5.99466667,
+        "sweep_rtf_48k": 0.0144647189,
+        "max_block_us": 286.642,
+        "p95_block_us": 202.308,
+        "non_finite": 0,
+        "allocations": 0,
+        "pass": true
+      }
+    },
+    "dsp_hibernation_ge_3x": {
+      "id": "dsp_hibernation_ge_3x",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "hibernation-test",
+        "sleeping": true,
+        "sleep_transitions": 1,
+        "wake_transitions": 1,
+        "waited_blocks_to_sleep": 595,
+        "waited_seconds_to_sleep": 6.34666667,
+        "active_seconds": 0.024988242,
+        "sleep_seconds_per_run": 0.000127145335,
+        "speedup": 196.532905,
+        "woke": true,
+        "zero_sample_wake": true,
+        "denormal_tail_cpu_ratio": 0.973808976,
+        "denormal_tail_ok": true,
+        "locked_sleeping": false,
+        "locked_sleep_transitions": 0,
+        "locked_ok": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_dead_control_48_of_48": {
+      "id": "dsp_dead_control_48_of_48",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "dead-control-all",
+        "diffs": {
+          "CORE_WARMTH": 0.194685876,
+          "CORE_CHAMBER": 0.0510794222,
+          "CORE_STRINGS": 0.256522134,
+          "CORE_STRETCH": 0.045405373,
+          "CORE_SHEEN": 0.013975583,
+          "CORE_PEDAL": 0.124529526,
+          "CORE_HARMONY": 0.150861707,
+          "CORE_VOICING": 0.0819751099,
+          "CORE_CHAMBER_ON": 0.426368296,
+          "CORE_AETHER_ON": 0.177423924,
+          "SYS_MIX": 0.0705059171,
+          "SYS_OUTPUT": 0.314822912,
+          "SYS_MIDI_CHANNEL": 0,
+          "ADV_INPUT_TRIM": 0.341260605,
+          "ADV_HAMMER_ATTACK": 0.0183210969,
+          "ADV_TRIODE_BIAS": 0.0190814584,
+          "ADV_OPTO_SUSTAIN": 0.0633518696,
+          "ADV_BODY_SIZE": 0.0287627131,
+          "ADV_BODY_DAMPING": 0.0178573132,
+          "ADV_FHOLE_AIR": 0.0610189736,
+          "ADV_FEEDBACK_BLOOM": 0.215789169,
+          "ADV_STR_MODE": 0.266936131,
+          "ADV_STR_DECAY": 0.183492422,
+          "ADV_STR_BRIGHTNESS": 0.0785811245,
+          "ADV_STR_INHARMONICITY": 0.00112476945,
+          "ADV_STR_DETUNE": 0.163749836,
+          "ADV_STR_CHAMBER_SEND": 0.0794875622,
+          "ADV_STR_SWELL_MS": 0.00116795301,
+          "ADV_STR_OCTAVE_SPAN": 0.0918177068,
+          "ADV_AETH_TRANSIENT_CUT": 0.173989773,
+          "ADV_AETH_LOW_DECAY": 0.102543272,
+          "ADV_AETH_AIR_FREQ": 0.0142547786,
+          "ADV_AETH_CFWR_SHIMMER": 0.00280808657,
+          "ADV_AETH_DISPERSION": 0.139639497,
+          "ADV_AETH_PREDELAY_MS": 0.24964802,
+          "ADV_AETH_DAMPER_DEPTH": 0.11822506,
+          "ADV_AETH_MOD_DEPTH": 0.0536677539,
+          "ADV_ML_ADAPT_SPEED": 0.00113873556,
+          "ADV_ML_ADAPT_DEPTH": 0.0744129717,
+          "ADV_ML_ENTROPY_GUARD": 0.0231811106,
+          "ADV_ML_CHORD_SENS": 0.313249871,
+          "ADV_ML_DAMPER_HOLD_MS": 0.145215407,
+          "ADV_ML_SCALE_BIAS": 0.0310911536,
+          "ADV_SOUNDBOARD_WIDTH": 0.0420463234,
+          "ADV_SUB_ANCHOR_HZ": 0.0407347381,
+          "ADV_OPTO_POSITION": 0.031902194,
+          "ADV_AETHER_LATCH": 0.177423924,
+          "ADV_ROUTING_MODE": 0.155427784
+        },
+        "count": 48,
+        "audio_active_count": 47,
+        "midi_channel_checked": true,
+        "threshold": 0.001,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "windows_vst3_v060_build_deploy": {
+      "id": "windows_vst3_v060_build_deploy",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "version_0p6_0": true,
+        "vst3_bytes": 9921002,
+        "vst3_md5": "a9e14abbc5b3bd8501e587ae5d6893b7",
+        "standalone_bytes": 11125848,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": [],
+        "splash_off": true,
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "dest_md5": "a9e14abbc5b3bd8501e587ae5d6893b7",
+        "md5_match": true,
+        "per_user_duplicate_exists": false
+      }
+    }
+  }
+}

@@ -1,5 +1,7 @@
 #include "ui_layout.h"
 
+#include "parameter_registry.h"
+
 #include <BinaryData.h>
 
 namespace vespera
@@ -225,6 +227,13 @@ UiLayout loadUiLayoutFromBinary()
     if (L.aboutPanel.w <= 0.0f)
         L.aboutPanel = { 230.0f, 150.0f, 500.0f, 420.0f };
     L.aboutTitleRect = rectFromArray(prop(ao, "title_rect"));
+    L.aboutSubtitleRect = rectFromArray(prop(ao, "subtitle_rect"));
+    L.aboutDividerRect = rectFromArray(prop(ao, "divider_rect"));
+    L.aboutDescriptionRect = rectFromArray(prop(ao, "description_rect"));
+    if (auto* sr = prop(ao, "spec_rects").getArray())
+        for (int i = 0; i < juce::jmin(2, sr->size()); ++i)
+            L.aboutSpecRects[static_cast<std::size_t>(i)] = rectFromArray((*sr)[i]);
+    L.aboutFooterRect = rectFromArray(prop(ao, "footer_rect"));
     L.aboutBodyRect = rectFromArray(prop(ao, "body_rect"));
     L.aboutCloseRect = rectFromArray(prop(ao, "close_rect"));
     L.aboutCurrentVersion = toStr(prop(ao, "current_version"));
@@ -233,11 +242,98 @@ UiLayout loadUiLayoutFromBinary()
     L.aboutTargetVersion = toStr(prop(ao, "target_version"));
     if (L.aboutTargetVersion.isEmpty())
         L.aboutTargetVersion = toStr(prop(prop(root, "about_overlay"), "target_version"));
-    L.aboutTitle = "VESPERA by FEDOROV";
-    L.aboutSubtitle = "Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb";
+    L.aboutTitle = toStr(prop(ao, "title"));
+    if (L.aboutTitle.isEmpty()) L.aboutTitle = "VESPERA";
+    L.aboutSubtitle = toStr(prop(ao, "subtitle"));
+    if (L.aboutSubtitle.isEmpty()) L.aboutSubtitle = "by FEDOROV";
+    L.aboutDescription = toStr(prop(ao, "description"));
+    if (auto* specs = prop(ao, "specs").getArray())
+        for (int i = 0; i < juce::jmin(2, specs->size()); ++i)
+            L.aboutSpecs[static_cast<std::size_t>(i)] = toStr((*specs)[i]);
+    L.aboutFooter = toStr(prop(ao, "footer"));
+    L.aboutCloseLabel = toStr(prop(ao, "close_label"));
+    if (L.aboutCloseLabel.isEmpty()) L.aboutCloseLabel = "Close";
     if (auto* info = prop(ao, "info").getArray())
         for (const auto& line : *info)
             L.aboutLines.add(toStr(line));
+
+    // Advanced drawer layout (5 tabs, 36 controls, astrolabe and MIDI map panels).
+    const auto drawer = prop(adv, "drawer");
+    L.advanced.drawerRect = rectFromArray(prop(drawer, "rect"));
+    L.advanced.topY = toFloat(prop(drawer, "top_y"), 360.0f);
+    L.advanced.slideMs = juce::jmax(1, static_cast<int>(toFloat(prop(drawer, "slide_ms"), 170.0f)));
+    L.advanced.contentRect = rectFromArray(prop(adv, "content_rect"));
+    const auto tabRow = prop(adv, "tab_row");
+    L.advanced.separatorY = toFloat(prop(tabRow, "separator_y"), 399.0f);
+    if (auto* tabs = prop(adv, "tabs").getArray())
+    {
+        for (int i = 0; i < juce::jmin(5, tabs->size()); ++i)
+        {
+            const auto& t = (*tabs)[i];
+            auto& dst = L.advanced.tabs[static_cast<std::size_t>(i)];
+            dst.id = toStr(prop(t, "id"));
+            dst.title = toStr(prop(t, "title"));
+            dst.rightPanel = toStr(prop(t, "right_panel"));
+            dst.index = static_cast<int>(toFloat(prop(t, "index"), static_cast<float>(i)));
+            dst.rect = rectFromArray(prop(t, "rect"));
+            dst.labelRect = rectFromArray(prop(t, "label_rect"));
+            dst.centerX = toFloat(prop(t, "center_x"), dst.rect.x + dst.rect.w * 0.5f);
+            if (auto* spot = prop(t, "spotlight_controls").getArray())
+                for (const auto& s : *spot)
+                    dst.spotlightControls.add(toStr(s));
+        }
+    }
+    if (auto* ctrls = prop(adv, "controls").getArray())
+    {
+        for (int i = 0; i < juce::jmin(36, ctrls->size()); ++i)
+        {
+            const auto& c = (*ctrls)[i];
+            auto& dst = L.advanced.controls[static_cast<std::size_t>(i)];
+            dst.id = toStr(prop(c, "id"));
+            dst.displayName = toStr(prop(c, "display_name"));
+            dst.type = toStr(prop(c, "type"));
+            dst.skew = toStr(prop(c, "skew"));
+            if (auto* ch = prop(c, "choices").getArray())
+                for (const auto& x : *ch)
+                    dst.choices.add(toStr(x));
+            dst.minValue = toFloat(prop(c, "min"), 0.0f);
+            dst.maxValue = toFloat(prop(c, "max"), 1.0f);
+            dst.defaultValue = toFloat(prop(c, "default_value"), 0.0f);
+            dst.logarithmic = toFloat(prop(c, "log"), 0.0f) > 0.5f;
+            dst.tabIndex = static_cast<int>(toFloat(prop(c, "tab_index"), 0.0f));
+            dst.paramIndex = findParamIndex(dst.id.toRawUTF8());
+            dst.center = pointFromArray(prop(c, "center"));
+            dst.knobRadius = toFloat(prop(c, "knob_radius"), 20.0f);
+            dst.labelRect = rectFromArray(prop(c, "label_rect"));
+            dst.valueRect = rectFromArray(prop(c, "value_rect"));
+            ++L.advanced.controlCount;
+        }
+    }
+    const auto rp = prop(adv, "right_panel");
+    L.advanced.rightPanelRect = rectFromArray(prop(rp, "rect"));
+    const auto ca = prop(rp, "chroma_astrolabe");
+    L.advanced.astroTitleRect = rectFromArray(prop(ca, "title_rect"));
+    L.advanced.astroCenter = pointFromArray(prop(ca, "compass_center"));
+    L.advanced.astroCompassRadius = toFloat(prop(ca, "compass_radius"), 84.0f);
+    L.advanced.astroHubRadius = toFloat(prop(ca, "hub_radius"), 32.0f);
+    if (auto* notes = prop(ca, "notes").getArray())
+        for (int i = 0; i < juce::jmin(12, notes->size()); ++i)
+            L.advanced.astroNotes[static_cast<std::size_t>(i)] = toStr((*notes)[i]);
+    L.advanced.astroKeyRect = rectFromArray(prop(ca, "key_rect"));
+    L.advanced.astroEntropyRect = rectFromArray(prop(ca, "entropy_rect"));
+    L.advanced.astroKeyLockRect = rectFromArray(prop(ca, "key_lock_rect"));
+    L.advanced.astroDamperRect = rectFromArray(prop(ca, "damper_rect"));
+    const auto mm = prop(rp, "midi_cc_learn_map");
+    L.advanced.midiTitleRect = rectFromArray(prop(mm, "title_rect"));
+    L.advanced.midiTableRect = rectFromArray(prop(mm, "table_rect"));
+    L.advanced.midiClearSelectedRect = rectFromArray(prop(mm, "clear_selected_rect"));
+    L.advanced.midiClearAllRect = rectFromArray(prop(mm, "clear_all_rect"));
+    L.advanced.midiHintRect = rectFromArray(prop(mm, "hint_rect"));
+    if (auto* cx = prop(mm, "column_x").getArray())
+        for (int i = 0; i < juce::jmin(4, cx->size()); ++i)
+            L.advanced.midiColumnX[i] = toFloat((*cx)[i], L.advanced.midiColumnX[i]);
+    L.advanced.midiRowHeight = toFloat(prop(mm, "row_height"), 21.0f);
+    L.advanced.midiVisibleRows = static_cast<int>(toFloat(prop(mm, "visible_rows"), 8.0f));
 
     return L;
 }

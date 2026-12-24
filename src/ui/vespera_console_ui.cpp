@@ -1048,6 +1048,26 @@ void PedalControls::mouseExit(const juce::MouseEvent&)
 void PedalControls::mouseDown(const juce::MouseEvent& e)
 {
     mouseBase_ = toBase(e.position);
+    if (e.mods.isPopupMenu())
+    {
+        int idx = -1;
+        const int hk = knobAt(mouseBase_);
+        if (hk >= 0)
+            idx = findParamIndex(layout_.mainKnobs[static_cast<size_t>(hk)].id.toRawUTF8());
+        else if (inHarmonyHit(mouseBase_))
+            idx = findParamIndex("CORE_HARMONY");
+        else if (inVoicingHit(mouseBase_))
+            idx = findParamIndex("CORE_VOICING");
+        else
+        {
+            const int fs = footswitchAt(mouseBase_);
+            if (fs >= 0)
+                idx = findParamIndex(layout_.footswitches[static_cast<size_t>(fs)].param.toRawUTF8());
+        }
+        if (idx >= 0 && onParamContextMenu)
+            onParamContextMenu(idx, this);
+        return;
+    }
     if (onWake)
         onWake();
     const int k = knobAt(mouseBase_);
@@ -1489,6 +1509,13 @@ void BottomConsoleBar::mouseExit(const juce::MouseEvent&)
 void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
 {
     mouseBase_ = toBase(e.position);
+    if (e.mods.isPopupMenu())
+    {
+        const int j = jackAt(mouseBase_);
+        if (j >= 0 && onParamContextMenu)
+            onParamContextMenu(findParamIndex(j == 0 ? "SYS_MIX" : "SYS_OUTPUT"), this);
+        return;
+    }
     if (onWake)
         onWake();
     const int j = jackAt(mouseBase_);
@@ -1583,54 +1610,77 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.fillRect(juce::Rectangle<float>(0.0f, 0.0f, layout_.canvasW, layout_.canvasH));
 
     const auto panel = layout_.aboutPanel.toFloat();
-    g.setColour(juce::Colour(0xF51E1B18));
-    g.fillRoundedRectangle(panel, 10.0f);
-    g.setColour(layout_.brass.withAlpha(0.9f));
-    g.drawRoundedRectangle(panel.reduced(0.8f), 10.0f, 1.6f);
-    g.setColour(layout_.brassDark.withAlpha(0.45f));
-    g.drawRoundedRectangle(panel.reduced(7.0f), 7.0f, 0.8f);
+    // Museum card: obsidian body, warm graphite inner sheen, brass hairlines.
+    g.setColour(juce::Colour(0xF51A1714));
+    g.fillRoundedRectangle(panel, 12.0f);
+    {
+        juce::ColourGradient sheen(juce::Colour(0x221A1714), panel.getCentreX(), panel.getY(),
+                                   juce::Colour(0x00151311), panel.getCentreX(), panel.getBottom(),
+                                   false);
+        g.setGradientFill(sheen);
+        g.fillRoundedRectangle(panel.reduced(2.0f), 10.0f);
+    }
+    g.setColour(layout_.brass.withAlpha(0.92f));
+    g.drawRoundedRectangle(panel.reduced(0.8f), 12.0f, 1.6f);
+    g.setColour(layout_.brassDark.withAlpha(0.48f));
+    g.drawRoundedRectangle(panel.reduced(8.0f), 8.0f, 0.8f);
 
-    const auto titleRect = layout_.aboutTitleRect.toFloat();
     g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::displayFont(30.0f));
-    g.drawText(juce::String::fromUTF8("VESPERA by FEDOROV"), titleRect,
+    g.setFont(VesperaLookAndFeel::displayFont(34.0f));
+    g.drawText(layout_.aboutTitle, layout_.aboutTitleRect.toFloat(),
                juce::Justification::centred, false);
 
     g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::uiFont(12.0f));
-    g.drawText("Luthier Resonator - ML Sympathetic Harp & Bright Stretch Reverb",
-               juce::Rectangle<float>(panel.getX() + 24.0f, panel.getY() + 60.0f,
-                                      panel.getWidth() - 48.0f, 22.0f),
+    g.setFont(VesperaLookAndFeel::uiFont(13.0f));
+    g.drawText(layout_.aboutSubtitle, layout_.aboutSubtitleRect.toFloat(),
                juce::Justification::centred, false);
 
-    const auto body = layout_.aboutBodyRect.toFloat();
-    float y = body.getY();
-    g.setFont(VesperaLookAndFeel::uiFont(12.5f));
-    for (const auto& line : layout_.aboutLines)
+    const auto divider = layout_.aboutDividerRect.toFloat();
     {
-        g.setColour(line.containsIgnoreCase("Current build") || line.containsIgnoreCase("Target")
-                        ? layout_.honey : layout_.ivory);
-        g.drawText(line, juce::Rectangle<float>(body.getX(), y, body.getWidth(), 22.0f),
-                   juce::Justification::centred, false);
-        y += 26.0f;
+        juce::ColourGradient dg(layout_.brass.withAlpha(0.0f), divider.getX(), divider.getCentreY(),
+                                layout_.honey.withAlpha(0.95f), divider.getCentreX(), divider.getCentreY(),
+                                false);
+        g.setGradientFill(dg);
+        g.fillRect(juce::Rectangle<float>(divider.getX(), divider.getY(),
+                                          divider.getWidth() * 0.5f, divider.getHeight()));
+        juce::ColourGradient dg2(layout_.honey.withAlpha(0.95f), divider.getCentreX(), divider.getCentreY(),
+                                 layout_.brass.withAlpha(0.0f), divider.getRight(), divider.getCentreY(),
+                                 false);
+        g.setGradientFill(dg2);
+        g.fillRect(juce::Rectangle<float>(divider.getCentreX(), divider.getY(),
+                                          divider.getWidth() * 0.5f, divider.getHeight()));
     }
 
-    g.setColour(layout_.brass.withAlpha(0.75f));
+    g.setColour(layout_.ivory);
+    g.setFont(VesperaLookAndFeel::uiFont(11.5f));
+    g.drawFittedText(layout_.aboutDescription, layout_.aboutDescriptionRect.toFloat().toNearestInt(),
+                     juce::Justification::centred, 1, 0.78f);
+
+    g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+    for (size_t i = 0; i < layout_.aboutSpecs.size(); ++i)
+    {
+        const auto r = layout_.aboutSpecRects[i].toFloat();
+        if (r.getWidth() <= 0.0f || layout_.aboutSpecs[i].isEmpty())
+            continue;
+        g.setColour(i == 0 ? layout_.honey : layout_.ivory.withAlpha(0.92f));
+        g.drawFittedText(layout_.aboutSpecs[i], r.toNearestInt(),
+                         juce::Justification::centred, 1, 0.78f);
+    }
+
+    g.setColour(layout_.brass);
     g.setFont(VesperaLookAndFeel::boldFont(10.5f));
-    g.drawText("Version " + layout_.aboutCurrentVersion + "  |  Target " + layout_.aboutTargetVersion
-                   + "  |  GNU GPLv3  |  C++20 / JUCE 7.0.12 / strict SSE2",
-               juce::Rectangle<float>(panel.getX() + 20.0f, panel.getY() + 320.0f,
-                                      panel.getWidth() - 40.0f, 20.0f),
-               juce::Justification::centred, false);
+    g.drawFittedText(layout_.aboutFooter, layout_.aboutFooterRect.toFloat().toNearestInt(),
+                     juce::Justification::centred, 1, 0.8f);
 
     const auto close = layout_.aboutCloseRect.toFloat();
-    g.setColour(layout_.graphite);
-    g.fillRoundedRectangle(close, 5.0f);
-    g.setColour(layout_.brass);
-    g.drawRoundedRectangle(close, 5.0f, 1.2f);
+    g.setColour(juce::Colour(0xFF26211B));
+    g.fillRoundedRectangle(close, 6.0f);
+    g.setColour(layout_.brass.withAlpha(0.9f));
+    g.drawRoundedRectangle(close.reduced(0.7f), 6.0f, 1.2f);
     g.setColour(layout_.ivory);
     g.setFont(VesperaLookAndFeel::boldFont(11.0f));
-    g.drawText("Close", close, juce::Justification::centred, false);
+    g.drawFittedText(layout_.aboutCloseLabel, close.reduced(8.0f, 3.0f).toNearestInt(),
+                     juce::Justification::centred, 1, 0.8f);
 }
 
 void AboutOverlay::mouseDown(const juce::MouseEvent&)

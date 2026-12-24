@@ -188,6 +188,7 @@ public:
         return dragKnob_ >= 0 || draggingVoicing_ || pressedFootswitch_ >= 0;
     }
     std::function<void()> onWake;
+    std::function<void(int, juce::Component*)> onParamContextMenu;
 
 private:
     void markDirty(juce::Rectangle<int> area);
@@ -254,6 +255,7 @@ public:
 
     std::function<void()> onWake;
     std::function<void()> onAdvancedClicked;
+    std::function<void(int, juce::Component*)> onParamContextMenu;
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
     bool isDragging() const noexcept { return dragJack_ >= 0; }
 
