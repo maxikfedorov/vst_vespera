@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VESPERA Iteration 5B2.6 validator (numeric-only, no vision).
 
-Validates the final live-Ableton UX polish of the Advanced drawer (v0.6.2):
+Validates the final live-Ableton UX polish of the Advanced drawer (v0.6.3):
 no dev jargon in tooltips, flat full-width drawer top without dark seam,
 native bottom console trapezoid, upward spotlight tab beam, centered/scaled
 Choice composites, corrected MIDI channel arrows, MIDI header clearance,
@@ -213,7 +213,7 @@ def main() -> int:
         snap_data = json.loads(p.stdout.strip().splitlines()[-1])
         suite = snap_data.get("suite", {})
         issues = []
-        if "VESPERA v0.6.2" not in str(snap_data.get("status_utf8", "")):
+        if "VESPERA v0.6.3" not in str(snap_data.get("status_utf8", "")):
             issues.append(f"status {snap_data.get('status_utf8')}")
         if not snap_data.get("sprite_cache_ready") or int(snap_data.get("sprite_decoded_count", 0)) < 20:
             issues.append("sprite cache not ready")
@@ -246,8 +246,8 @@ def main() -> int:
             if not hp.exists() or Image.open(hp).size != (1440, 1080):
                 issues.append(f"hidpi tab{t} invalid")
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        if "project(Vespera VERSION 0.6.2" not in cmake:
-            issues.append("CMake version != 0.6.2")
+        if "project(Vespera VERSION 0.6.3" not in cmake:
+            issues.append("CMake version != 0.6.3")
         for key in ("choice_geometry_selftest", "midi_arrows_selftest",
                     "tooltip_selftest", "click_outside_selftest"):
             if not (suite.get(key, {}).get("ok") is True):
@@ -737,7 +737,7 @@ def main() -> int:
         gate("midi_cc_router_rt_safe_and_persist", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 13. AboutOverlay clean v0.6.2
+    # 13. AboutOverlay clean v0.6.3
     # ------------------------------------------------------------------
     try:
         ab = adv.get("about_overlay", {})
@@ -747,7 +747,7 @@ def main() -> int:
             "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
             "specs": ["4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                       "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo"],
-            "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v0.6.3  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "close_label": "Close"}
         for k, v in expected.items():
             if ab.get(k) != v:
@@ -1029,13 +1029,13 @@ def main() -> int:
         gate("dsp_knob_sweep_no_spike", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 26. Windows x64 v0.6.2 VST3 build + system deploy
+    # 26. Windows x64 v0.6.3 VST3 build + system deploy
     # ------------------------------------------------------------------
     try:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.2" in cmake
+        version_ok = "project(Vespera VERSION 0.6.3" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -1060,7 +1060,7 @@ def main() -> int:
                     and set(exp_table) == {"GetPluginFactory", "InitDll", "ExitDll"}
                     and len(exp_table) == 3 and not debug and splash_ok)
         deploy_ok = dm == sm and not dup.exists()
-        gate("windows_vst3_v062_build_deploy", build_ok and deploy_ok, {
+        gate("windows_vst3_v063_build_deploy", build_ok and deploy_ok, {
             "version_0p6_2": version_ok,
             "vst3_bytes": vst3.stat().st_size, "vst3_md5": sm,
             "standalone_bytes": exe.stat().st_size,
@@ -1071,12 +1071,12 @@ def main() -> int:
             "dest": str(dest), "dest_md5": dm, "md5_match": dm == sm,
             "per_user_duplicate_exists": dup.exists()})
     except Exception as exc:
-        gate("windows_vst3_v062_build_deploy", False, {"error": str(exc)})
+        gate("windows_vst3_v063_build_deploy", False, {"error": str(exc)})
 
     passed = sum(1 for g in gates.values() if g["pass"])
     failed = len(gates) - passed
     result = {
-        "out": str(OUT_JSON.relative_to(ROOT)), "iteration": "5b2.6", "version": "0.6.2",
+        "out": str(OUT_JSON.relative_to(ROOT)), "iteration": "5b2.6", "version": "0.6.3",
         "elapsed_sec": round(time.time() - t_start, 2),
         "summary": {"passed": passed, "failed": failed, "total": len(gates),
                     "all_pass": failed == 0},

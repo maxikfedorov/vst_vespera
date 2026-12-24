@@ -113,8 +113,10 @@ public:
     const HarmonyTelemetry& telemetryForTest() const noexcept { return telemetry_; }
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
     bool hasStaticCacheForTest() const noexcept { return staticCache_.isValid(); }
+    juce::Rectangle<float> cacheCanvasRectForTest() const noexcept;
 
 private:
+    juce::Rectangle<float> cacheCanvasRect() const noexcept;
     void ensureStaticCache(juce::Graphics& g, float dpiScale);
     void drawStatic(juce::Graphics& g) const;
     void paintLive(juce::Graphics& g) const;
@@ -231,6 +233,11 @@ public:
     }
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
     int slideSnapshotBuildCountForTest() const noexcept { return snapshotBuilds_; }
+    float prevSlideTopPxForTest() const noexcept { return prevSlideTopPx_; }
+    float lastSlideTopPxForTest() const noexcept { return lastSlideTopPx_; }
+    juce::Rectangle<float> collapseHitRectForTest() const noexcept;
+    juce::Rectangle<float> chevronBoundsForTest() const noexcept;
+    bool isCollapseHoverForTest() const noexcept { return collapseHover_; }
 
     std::function<void(float, const juce::StringArray&, bool)> onSlideState;
     std::function<void(int, juce::Component*)> onParamContextMenu;
@@ -242,7 +249,7 @@ private:
     juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
     void updateChildVisibility();
     void paintChrome(juce::Graphics& g);
-    void paintNativeTongueAccent(juce::Graphics& g, float strength);
+    void drawCollapseButton(juce::Graphics& g);
     void buildSlideSnapshot(float dpiScale);
     void advanceAnimation(float dtSeconds);
     float currentTopLogicalView() const noexcept;
@@ -264,9 +271,11 @@ private:
     int activeTab_ = 0;
     bool openTarget_ = false;
     bool animating_ = false;
-    bool tongueHover_ = false;
+    bool collapseHover_ = false;
     bool slidingOpen_ = true;
     float progress_ = 0.0f;
+    float prevSlideTopPx_ = 720.0f;
+    float lastSlideTopPx_ = 720.0f;
     double lastTickMs_ = 0.0;
     int snapshotBuilds_ = 0;
 };

@@ -139,7 +139,7 @@ struct UiAdvancedLayout
     float midiRowHeight = 18.0f;
     int midiVisibleRows = 8;
 
-    UiRect rightPanelRect { 598.0f, 410.0f, 336.0f, 270.0f };
+    UiRect rightPanelRect { 598.0f, 420.0f, 336.0f, 264.0f };
 };
 
 struct UiLayout

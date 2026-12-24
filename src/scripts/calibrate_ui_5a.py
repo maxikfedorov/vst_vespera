@@ -1423,7 +1423,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
         "about_overlay": {
             "trigger": "FEDOROV wordmark click zone",
             "trigger_bbox": top["about"]["bbox"],
-            "current_version": "0.6.2",
+            "current_version": "0.6.3",
             "target_version": "1.0.0",
             "title": "VESPERA",
             "subtitle": "by FEDOROV",
@@ -1432,7 +1432,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                 "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
             ],
-            "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v0.6.3  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "lines": [
                 "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
@@ -1469,7 +1469,7 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
     ]
     tab_centers = [96.0, 288.0, 480.0, 672.0, 864.0]
     drawer_top = 360.0
-    right_panel = [598.0, 410.0, 336.0, 270.0]
+    right_panel = [598.0, 420.0, 336.0, 264.0]
     # Full-width 4x2 grid for tabs I-III (no placeholder paintings on the right).
     cols4 = [132.0, 364.0, 596.0, 828.0]
     cols3 = [116.0, 297.0, 478.0]
@@ -1524,12 +1524,12 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         ],
         "footer_rect": [250.0, 462.0, 460.0, 20.0],
         "close_rect": [440.0, 510.0, 80.0, 28.0],
-        "current_version": "0.6.2",
+        "current_version": "0.6.3",
         "target_version": "1.0.0",
         "title": "VESPERA",
         "subtitle": "by FEDOROV",
         "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
-        "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+        "footer": "v0.6.3  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
         "close_label": "Close",
     }
     # Contrast pairs
@@ -1586,20 +1586,20 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             "rect": right_panel,
             "chroma_astrolabe": {
                 "tab": "tab4",
-                "title_rect": [646.0, 400.0, 240.0, 20.0],
-                "glass_rect": [616.0, 426.0, 300.0, 204.0],
-                "compass_center": [766.0, 524.0],
-                "compass_radius": 84.0,
-                "compass_inner_radius": 66.0,
-                "note_ring_radius": 75.0,
-                "note_medallion_radius": 9.0,
-                "hub_radius": 30.0,
+                "title_rect": [646.0, 410.0, 240.0, 18.0],
+                "glass_rect": [616.0, 434.0, 300.0, 192.0],
+                "compass_center": [766.0, 530.0],
+                "compass_radius": 80.0,
+                "compass_inner_radius": 63.0,
+                "note_ring_radius": 71.4,
+                "note_medallion_radius": 8.5,
+                "hub_radius": 28.5,
                 "notes": ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"],
                 "note_angle_step_deg": 30.0,
                 "note_zero_deg_from_top_clockwise": 0.0,
-                "entropy_rect": [616.0, 638.0, 64.0, 36.0],
-                "key_lock_rect": [700.0, 638.0, 132.0, 36.0],
-                "damper_rect": [852.0, 638.0, 64.0, 36.0],
+                "entropy_rect": [616.0, 636.0, 64.0, 40.0],
+                "key_lock_rect": [700.0, 636.0, 132.0, 40.0],
+                "damper_rect": [852.0, 636.0, 64.0, 40.0],
                 "telemetry_contract": {
                     "chroma": "float chroma[12] in 0..1",
                     "key_index": "int 0..11 (C..B)",
@@ -1610,16 +1610,16 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             },
             "midi_cc_learn_map": {
                 "tab": "tab5",
-                "title_rect": [650.0, 400.0, 232.0, 20.0],
-                "table_rect": [610.0, 432.0, 314.0, 170.0],
-                "header_rect": [610.0, 439.0, 314.0, 16.0],
+                "title_rect": [650.0, 410.0, 232.0, 18.0],
+                "table_rect": [610.0, 446.0, 314.0, 168.0],
+                "header_rect": [610.0, 446.0, 314.0, 16.0],
                 "columns": ["CC", "PARAMETER", "VALUE"],
                 "column_x": [610.0, 662.0, 858.0],
                 "row_height": 18.0,
                 "visible_rows": 8,
-                "hint_rect": [610.0, 606.0, 314.0, 16.0],
-                "clear_selected_rect": [610.0, 630.0, 150.0, 26.0],
-                "clear_all_rect": [774.0, 630.0, 150.0, 26.0],
+                "hint_rect": [610.0, 616.0, 314.0, 16.0],
+                "clear_selected_rect": [610.0, 644.0, 150.0, 26.0],
+                "clear_all_rect": [774.0, 644.0, 150.0, 26.0],
                 "default_test_mappings": [[1, "CORE_WARMTH"], [11, "CORE_CHAMBER"], [13, "CORE_STRETCH"]],
                 "rows": [
                     {"cc": 1, "param": "CORE_WARMTH"}, {"cc": 11, "param": "CORE_CHAMBER"},
@@ -2209,7 +2209,7 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
         d.rectangle([tr[0] - 4, ry - 2, tr[0] + tr[2] + 4, ry + 2], fill=(21, 18, 15, 255))
         d.text((tr[0] + 44, tr[1] + 2), "MIDI CC LEARN MAP", font=font("UISans-Bold.ttf", 10),
                fill=(222, 195, 139))
-        hdr = mm.get("header_rect", [610.0, 439.0, 314.0, 16.0])
+        hdr = mm.get("header_rect", [610.0, 446.0, 314.0, 16.0])
         for ci, col in enumerate(mm["columns"]):
             d.text((mm["column_x"][ci], hdr[1] + 1), col, font=font("UISans-Bold.ttf", 8),
                    fill=(166, 150, 124))

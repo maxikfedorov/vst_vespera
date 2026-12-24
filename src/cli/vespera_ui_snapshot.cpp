@@ -920,6 +920,187 @@ juce::var runClickOutsideSelfTest(vespera::VesperaAudioProcessorEditor& editor,
     return juce::var(res);
 }
 
+juce::var runPanelGeometrySelfTest(vespera::VesperaAudioProcessorEditor& editor)
+{
+    auto* res = new juce::DynamicObject();
+    const auto& adv = editor.uiLayout().advanced;
+    const auto rp = adv.rightPanelRect;
+    const auto at = adv.astroTitleRect;
+    const auto mt = adv.midiTitleRect;
+    const auto cache = editor.astrolabeForTest().cacheCanvasRectForTest();
+    const float titleOverhangTop = rp.y - at.y;
+    const float titleOverhangBottom = (at.y + at.h) - rp.y;
+    const float titleToCompass = (adv.astroCenter.y - adv.astroCompassRadius) - (at.y + at.h);
+    const float titleToHeader = adv.midiHeaderRect.y - (mt.y + mt.h);
+    const bool ok = std::abs(rp.y - 420.0f) < 0.01f && std::abs(rp.h - 264.0f) < 0.01f
+                    && std::abs(at.y - 410.0f) < 0.01f && std::abs(at.h - 18.0f) < 0.01f
+                    && std::abs(mt.y - at.y) < 0.01f && std::abs(mt.h - at.h) < 0.01f
+                    && std::abs(cache.getY() - 406.0f) <= 0.01f
+                    && cache.getY() <= at.y - 4.0f && cache.getRight() >= at.x + at.w + 4.0f
+                    && titleOverhangTop > 0.0f && titleOverhangBottom > 0.0f
+                    && titleToCompass >= 14.0f && titleToHeader >= 14.0f;
+    res->setProperty("ok", ok);
+    res->setProperty("right_panel_rect", juce::Array<juce::var>{ rp.x, rp.y, rp.w, rp.h });
+    res->setProperty("astro_title_rect", juce::Array<juce::var>{ at.x, at.y, at.w, at.h });
+    res->setProperty("midi_title_rect", juce::Array<juce::var>{ mt.x, mt.y, mt.w, mt.h });
+    res->setProperty("astro_cache_rect", juce::Array<juce::var>{
+        cache.getX(), cache.getY(), cache.getWidth(), cache.getHeight() });
+    res->setProperty("title_overhang_above_panel_top_px", titleOverhangTop);
+    res->setProperty("title_overhang_below_panel_top_px", titleOverhangBottom);
+    res->setProperty("title_to_compass_ring_gap_px", titleToCompass);
+    res->setProperty("title_to_midi_header_gap_px", titleToHeader);
+    return juce::var(res);
+}
+
+juce::var runCollapseChevronSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                     vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(4);
+    editor.perfFlushAsyncForTest();
+    auto& drawer = editor.advancedDrawerForTest();
+    const auto hit = drawer.collapseHitRectForTest();
+    const auto chev = drawer.chevronBoundsForTest();
+    const bool rectOk = std::abs(hit.getX() - 380.0f) < 0.01f
+                        && std::abs(hit.getY() - 684.0f) < 0.01f
+                        && std::abs(hit.getWidth() - 200.0f) < 0.01f
+                        && std::abs(hit.getHeight() - 36.0f) < 0.01f;
+    const juce::Point<float> center(480.0f, 702.0f);
+    const auto now = juce::Time::getCurrentTime();
+    drawer.mouseMove(makeMouseEvent(&drawer, center, center, now, false));
+    const bool hover = drawer.isCollapseHoverForTest();
+    const juce::String tip = drawer.getTooltip();
+    drawer.mouseDown(makeMouseEvent(&drawer, center, center, now, false));
+    const bool closedByChevron = !drawer.isOpen() && drawer.isAnimating();
+    drawer.closeInstantForTest();
+    editor.perfFlushAsyncForTest();
+
+    // Edge of the wider clickable band also closes the drawer.
+    editor.openDrawerForTest(4);
+    editor.perfFlushAsyncForTest();
+    const juce::Point<float> edge(386.0f, 688.0f);
+    drawer.mouseDown(makeMouseEvent(&drawer, edge, edge, now, false));
+    const bool closedByEdge = !drawer.isOpen();
+    drawer.closeInstantForTest();
+    editor.perfFlushAsyncForTest();
+
+    const bool ok = rectOk && hover && tip == "Close Advanced Panel"
+                    && closedByChevron && closedByEdge;
+    res->setProperty("ok", ok);
+    res->setProperty("collapse_hit_rect", juce::Array<juce::var>{
+        hit.getX(), hit.getY(), hit.getWidth(), hit.getHeight() });
+    res->setProperty("chevron_bounds", juce::Array<juce::var>{
+        chev.getX(), chev.getY(), chev.getWidth(), chev.getHeight() });
+    res->setProperty("hover_detected", hover);
+    res->setProperty("tooltip", tip);
+    res->setProperty("click_center_closes_drawer", closedByChevron);
+    res->setProperty("click_edge_closes_drawer", closedByEdge);
+    return juce::var(res);
+}
+
+juce::var runSlideCloseGhostingTest(vespera::VesperaAudioProcessorEditor& editor,
+                                    vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(3);
+    editor.perfFlushAsyncForTest();
+    auto& drawer = editor.advancedDrawerForTest();
+    const int W = editor.getWidth();
+    const int H = editor.getHeight();
+    const float duration = static_cast<float>(juce::jmax(1, editor.uiLayout().advanced.slideMs))
+                           / 1000.0f;
+
+    // Emulated Windows GDI framebuffer: one persistent buffer across all steps.
+    juce::Image persistent = renderEditor(editor);
+    editor.clearSlideDirtyAuditForTest();
+    drawer.close(false);
+
+    const float targets[] = { 0.85f, 0.65f, 0.45f, 0.25f, 0.0f };
+    juce::Array<juce::var> steps;
+    double worstMax = 0.0;
+    double worstMean = 0.0;
+    bool anyEmptyDirty = false;
+    bool anyMissingRect = false;
+    for (float target : targets)
+    {
+        const float cur = drawer.slideProgress();
+        float dt = juce::jmax(0.0f, (cur - target) * duration);
+        if (target <= 0.0001f)
+            dt = cur * duration + 0.002f;
+        drawer.advanceSlideForTest(dt);
+        const auto& dirty = editor.lastSlideDirtyRectsForTest();
+        if (dirty.empty())
+            anyEmptyDirty = true;
+
+        // Repaint ONLY the actually requested dirty regions into the persistent buffer.
+        {
+            juce::RectangleList<int> clip;
+            const juce::Rectangle<int> full(0, 0, W, H);
+            for (const auto& rr : dirty)
+            {
+                const auto r = rr.getIntersection(full);
+                if (! r.isEmpty())
+                    clip.addWithoutMerging(r);
+            }
+            if (clip.isEmpty())
+                anyMissingRect = true;
+            else
+            {
+                juce::Graphics g(persistent);
+                g.reduceClipRegion(clip);
+                editor.paintEntireComponent(g, true);
+            }
+        }
+
+        // Clean full reference render in the exact same slide progress state.
+        juce::Image clean = renderEditor(editor);
+        const RawCompareMetrics m = rawCompare(persistent, clean);
+        worstMax = std::max(worstMax, m.max_abs_diff);
+        worstMean = std::max(worstMean, m.mean_abs_diff);
+
+        auto* st = new juce::DynamicObject();
+        st->setProperty("target_progress", target);
+        st->setProperty("progress", drawer.slideProgress());
+        st->setProperty("prev_top_px", drawer.prevSlideTopPxForTest());
+        st->setProperty("top_px", drawer.lastSlideTopPxForTest());
+        st->setProperty("dirty_rect_count", static_cast<int>(dirty.size()));
+        juce::Array<juce::var> rectsArr;
+        for (const auto& rr : dirty)
+            rectsArr.add(juce::Array<juce::var>{ rr.getX(), rr.getY(), rr.getWidth(), rr.getHeight() });
+        st->setProperty("dirty_rects", rectsArr);
+        addCompareMetrics(*st, m);
+        st->setProperty("exact_zero_diff", m.max_abs_diff == 0.0);
+        steps.add(juce::var(st));
+    }
+
+    const bool stopped = !drawer.isAnimating() && !drawer.isVisible()
+                         && std::abs(drawer.slideProgress()) < 0.0001f && !drawer.isOpen();
+    const bool ok = steps.size() == 5 && worstMax == 0.0 && !anyEmptyDirty
+                    && !anyMissingRect && stopped;
+    res->setProperty("ok", ok);
+    res->setProperty("steps", steps);
+    res->setProperty("step_count", steps.size());
+    res->setProperty("worst_max_abs_diff", worstMax);
+    res->setProperty("worst_mean_abs_diff", worstMean);
+    res->setProperty("any_empty_dirty", anyEmptyDirty);
+    res->setProperty("final_timer_stopped_and_hidden", stopped);
+    res->setProperty("final_progress", drawer.slideProgress());
+    res->setProperty("final_is_animating", drawer.isAnimating());
+    res->setProperty("final_is_visible", drawer.isVisible());
+    res->setProperty("persistent_buffer_emulation", "windows_gdi_dirty_rects_only");
+    drawer.closeInstantForTest();
+    editor.perfFlushAsyncForTest();
+    return juce::var(res);
+}
+
 juce::var runMidiRouterSelfTest(vespera::VesperaAudioProcessorEditor& editor,
                                 vespera::VesperaAudioProcessor& processor)
 {
@@ -1481,6 +1662,7 @@ int main(int argc, char** argv)
     std::string prefix = "ui_5b1";
     bool perfBench = false;
     bool hidpiParityTest = false;
+    bool slideCloseGhostingTest = false;
     std::string hidpiDir;
     for (int i = 1; i < argc; ++i)
     {
@@ -1497,13 +1679,16 @@ int main(int argc, char** argv)
             perfBench = true;
         else if (a == "--hidpi-parity-test")
             hidpiParityTest = true;
+        else if (a == "--slide-close-ghosting-test")
+            slideCloseGhostingTest = true;
         else if (a == "--hidpi-dir" && i + 1 < argc)
             hidpiDir = argv[++i];
         else if (a == "--help" || a == "-h")
         {
             std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
                          "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench] "
-                         "[--hidpi-parity-test] [--hidpi-dir dir]" << std::endl;
+                         "[--hidpi-parity-test] [--slide-close-ghosting-test] "
+                         "[--hidpi-dir dir]" << std::endl;
             return 0;
         }
     }
@@ -1532,6 +1717,20 @@ int main(int argc, char** argv)
             jf.replaceWithText(result);
         }
         return 0;
+    }
+
+    if (slideCloseGhostingTest)
+    {
+        const juce::var test = runSlideCloseGhostingTest(*editor, processor);
+        const juce::String result = juce::JSON::toString(test, true);
+        std::cout << result.replace("\n", " ").toStdString() << std::endl;
+        if (! jsonPath.empty())
+        {
+            juce::File jf(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(jsonPath)));
+            jf.getParentDirectory().createDirectory();
+            jf.replaceWithText(result);
+        }
+        return test.getProperty("ok", false) ? 0 : 1;
     }
 
     if (perfBench)
@@ -1568,7 +1767,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.2 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.3 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);
@@ -1731,12 +1930,35 @@ int main(int argc, char** argv)
             suite->setProperty("advanced_tabs", juce::var(tabsJson));
         }
 
+        // Mid-close frame at progress 0.5 for the review sheet (no ghosting).
+        {
+            editor->presetManager().loadPreset(0);
+            processor.setMixLocked(false);
+            editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            editor->openDrawerForTest(3);
+            editor->perfFlushAsyncForTest();
+            auto& drawer = editor->advancedDrawerForTest();
+            drawer.close(false);
+            const float duration = static_cast<float>(
+                juce::jmax(1, editor->uiLayout().advanced.slideMs)) / 1000.0f;
+            drawer.advanceSlideForTest(0.5f * duration + 0.0005f);
+            juce::Image midClose = renderEditor(*editor);
+            writeSuite(midClose, prefix + "_mid_close_0p5.png");
+            suite->setProperty("mid_close_0p5_png", juce::String(prefix + "_mid_close_0p5.png"));
+            suite->setProperty("mid_close_0p5_progress", drawer.slideProgress());
+            drawer.closeInstantForTest();
+            editor->perfFlushAsyncForTest();
+        }
+
         // Self-tests: 36/36 controls bound/no-overlap; 5B2.6 geometry, arrows, tooltips, click-outside.
         suite->setProperty("advanced_controls_selftest", runAdvancedControlsSelfTest(*editor, processor));
         suite->setProperty("choice_geometry_selftest", runChoiceGeometrySelfTest(*editor));
         suite->setProperty("midi_arrows_selftest", runMidiArrowsSelfTest(*editor));
         suite->setProperty("tooltip_selftest", runTooltipSelfTest(*editor));
         suite->setProperty("click_outside_selftest", runClickOutsideSelfTest(*editor, processor));
+        suite->setProperty("collapse_chevron_selftest", runCollapseChevronSelfTest(*editor, processor));
+        suite->setProperty("panel_geometry_selftest", runPanelGeometrySelfTest(*editor));
+        suite->setProperty("slide_close_ghosting_selftest", runSlideCloseGhostingTest(*editor, processor));
         suite->setProperty("midi_cc_router_selftest", runMidiRouterSelfTest(*editor, processor));
 
         // Idle timer stop audit with drawer open on tab IV (Chroma Astrolabe).

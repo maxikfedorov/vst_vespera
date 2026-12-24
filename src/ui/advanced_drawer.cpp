@@ -115,6 +115,14 @@ constexpr float kChoiceGrooveWidth = 12.0f;
 constexpr float kChoiceBeadDiameter = 9.5f;
 constexpr float kArcInner = 29.0f;
 constexpr float kArcOuter = 33.0f;
+constexpr float kCollapseHitX = 380.0f;
+constexpr float kCollapseHitY = 684.0f;
+constexpr float kCollapseHitW = 200.0f;
+constexpr float kCollapseHitH = 36.0f;
+constexpr float kChevronCenterX = 480.0f;
+constexpr float kChevronCenterY = 702.0f;
+constexpr float kChevronHalfW = 7.0f;
+constexpr float kChevronHalfH = 3.0f;
 
 std::array<juce::Point<float>, 3> arrowTriangle(float ax, float ay, bool left) noexcept
 {
@@ -688,9 +696,21 @@ ChromaAstrolabe::ChromaAstrolabe(const UiLayout& layout, VesperaAudioProcessor& 
     setInterceptsMouseClicks(false, false);
 }
 
-juce::Rectangle<int> ChromaAstrolabe::panelPxRect() const noexcept
+juce::Rectangle<float> ChromaAstrolabe::cacheCanvasRect() const noexcept
 {
     const auto pr = layout_.advanced.rightPanelRect.toFloat();
+    const auto tr = layout_.advanced.astroTitleRect.toFloat();
+    return pr.getUnion(tr.expanded(4.0f));
+}
+
+juce::Rectangle<float> ChromaAstrolabe::cacheCanvasRectForTest() const noexcept
+{
+    return cacheCanvasRect();
+}
+
+juce::Rectangle<int> ChromaAstrolabe::panelPxRect() const noexcept
+{
+    const auto pr = cacheCanvasRect();
     const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
     return juce::Rectangle<float>(pr.getX() * sx, pr.getY() * sy,
                                   pr.getWidth() * sx, pr.getHeight() * sy)
@@ -701,13 +721,13 @@ void ChromaAstrolabe::ensureStaticCache(juce::Graphics& g, float dpiScale)
 {
     const int viewW = getWidth();
     const int viewH = getHeight();
-    const auto pr = layout_.advanced.rightPanelRect.toFloat();
+    const auto cr = cacheCanvasRect();
     const float sx = (layout_.canvasW > 0.0f) ? static_cast<float>(viewW) / layout_.canvasW : 1.0f;
     const float sy = (layout_.canvasH > 0.0f) ? static_cast<float>(viewH) / layout_.canvasH : 1.0f;
-    const int px0 = static_cast<int>(std::floor(pr.getX() * sx * dpiScale));
-    const int py0 = static_cast<int>(std::floor(pr.getY() * sy * dpiScale));
-    const int px1 = static_cast<int>(std::ceil(pr.getRight() * sx * dpiScale));
-    const int py1 = static_cast<int>(std::ceil(pr.getBottom() * sy * dpiScale));
+    const int px0 = static_cast<int>(std::floor(cr.getX() * sx * dpiScale));
+    const int py0 = static_cast<int>(std::floor(cr.getY() * sy * dpiScale));
+    const int px1 = static_cast<int>(std::ceil(cr.getRight() * sx * dpiScale));
+    const int py1 = static_cast<int>(std::ceil(cr.getBottom() * sy * dpiScale));
     const int pw = juce::jmax(1, px1 - px0);
     const int ph = juce::jmax(1, py1 - py0);
     if (staticCache_.isValid() && staticCache_.getWidth() == pw && staticCache_.getHeight() == ph
@@ -717,11 +737,13 @@ void ChromaAstrolabe::ensureStaticCache(juce::Graphics& g, float dpiScale)
     staticCache_ = juce::Image(juce::Image::RGB, pw, ph, false);
     {
         juce::Graphics gc(staticCache_);
-        gc.setColour(layout_.obsidian);
-        gc.fillAll();
         gc.addTransform(juce::AffineTransform::translation(
             static_cast<float>(-px0), static_cast<float>(-py0)));
         gc.addTransform(juce::AffineTransform::scale(sx * dpiScale, sy * dpiScale));
+        juce::ColourGradient backdrop(kDrawerTop, 0.0f, layout_.advanced.topY,
+                                      kDrawerBottom, 0.0f, layout_.canvasH, false);
+        gc.setGradientFill(backdrop);
+        gc.fillRect(cacheCanvasRect());
         drawStatic(gc);
     }
     cachedDpiScale_ = dpiScale;
@@ -990,7 +1012,7 @@ void ChromaAstrolabe::paintLive(juce::Graphics& g) const
 void ChromaAstrolabe::paint(juce::Graphics& g)
 {
     const auto clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
-    const auto panel = layout_.advanced.rightPanelRect.toFloat();
+    const auto panel = cacheCanvasRect();
     if (! panel.expanded(4.0f).intersects(clipCanvas))
         return;
     const float dpiScale = graphicsDpiScale(g);
@@ -1086,7 +1108,8 @@ bool MidiCcMapPanel::hitTest(int x, int y)
 
 void MidiCcMapPanel::repaintPanel()
 {
-    const auto pr = layout_.advanced.rightPanelRect.toFloat();
+    const auto pr = layout_.advanced.rightPanelRect.toFloat()
+                        .getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
     const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
     const auto px = juce::Rectangle<float>(pr.getX() * sx, pr.getY() * sy,
                                            pr.getWidth() * sx, pr.getHeight() * sy)
@@ -1125,7 +1148,8 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
 {
     const auto clipCanvas = clipCanvasFromGraphics(g, *this, layout_);
     const auto pr = layout_.advanced.rightPanelRect.toFloat();
-    if (! pr.expanded(4.0f).intersects(clipCanvas))
+    const auto bounds = pr.getUnion(layout_.advanced.midiTitleRect.toFloat().expanded(4.0f));
+    if (! bounds.expanded(4.0f).intersects(clipCanvas))
         return;
     const auto& ca = layout_.advanced;
     const juce::Graphics::ScopedSaveState save(g);
@@ -1476,6 +1500,8 @@ void AdvancedDrawer::open(bool instant)
     slidingOpen_ = true;
     if (! animating_)
         progress_ = 0.0f;
+    prevSlideTopPx_ = currentTopLogicalView();
+    lastSlideTopPx_ = prevSlideTopPx_;
     animating_ = true;
     slideSnapshot_ = {};
     lastTickMs_ = juce::Time::getMillisecondCounterHiRes();
@@ -1502,6 +1528,8 @@ void AdvancedDrawer::close(bool instant)
         return;
     }
     slidingOpen_ = false;
+    prevSlideTopPx_ = currentTopLogicalView();
+    lastSlideTopPx_ = prevSlideTopPx_;
     animating_ = true;
     slideSnapshot_ = {};
     lastTickMs_ = juce::Time::getMillisecondCounterHiRes();
@@ -1569,10 +1597,12 @@ void AdvancedDrawer::advanceAnimation(float dtSeconds)
         return;
     const float duration = static_cast<float>(juce::jmax(1, layout_.advanced.slideMs)) / 1000.0f;
     const float step = dtSeconds / duration;
+    prevSlideTopPx_ = lastSlideTopPx_;
     if (slidingOpen_)
         progress_ = juce::jmin(1.0f, progress_ + step);
     else
         progress_ = juce::jmax(0.0f, progress_ - step);
+    lastSlideTopPx_ = currentTopLogicalView();
     notifySlideState();
     const float sy = scaleY(*this, layout_);
     float eased = progress_ * progress_ * (3.0f - 2.0f * progress_);
@@ -1638,10 +1668,8 @@ void AdvancedDrawer::buildSlideSnapshot(float dpiScale)
                          ? static_cast<float>(viewW) / layout_.canvasW : 1.0f;
     const float sy = layout_.canvasH > 0.0f
                          ? static_cast<float>(viewH) / layout_.canvasH : 1.0f;
-    const float bottomCut = layout_.advancedBBox.y;
     const int physW = juce::jmax(1, juce::roundToInt(static_cast<float>(viewW) * dpiScale));
-    const int physH = juce::jmax(1, juce::roundToInt(
-        (bottomCut - layout_.advanced.topY) * sy * dpiScale));
+    const int physH = juce::jmax(1, juce::roundToInt(static_cast<float>(viewH) * dpiScale));
     slideSnapshot_ = juce::Image(juce::Image::RGB, physW, physH, false);
     {
         juce::Graphics gc(slideSnapshot_);
@@ -1669,13 +1697,14 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
     beginScaled(g, *this, layout_);
     const auto& ca = layout_.advanced;
     const float topY = ca.topY;
-    const float bottomCut = layout_.advancedBBox.y;
-    const float bodyH = bottomCut - topY;
+    const float bottomY = layout_.canvasH;
+    const float bodyH = bottomY - topY;
     const float W = layout_.canvasW;
 
     // Flat warm matte obsidian-graphite body: strict full-width top line, no corner gaps.
+    // The drawer covers the full window down to y=720 (no exposed native bottom strip).
     {
-        juce::ColourGradient fill(kDrawerTop, 0.0f, topY, kDrawerBottom, 0.0f, bottomCut, false);
+        juce::ColourGradient fill(kDrawerTop, 0.0f, topY, kDrawerBottom, 0.0f, bottomY, false);
         g.setGradientFill(fill);
         g.fillRect(0.0f, topY, W, bodyH);
     }
@@ -1788,69 +1817,87 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
         }
     }
 
+    drawCollapseButton(g);
+
     // Strict straight brass hairline from the left to the right window edge.
     g.setColour(layout_.brass.withAlpha(0.88f));
     g.fillRect(0.0f, topY, W, 1.25f);
 }
 
-void AdvancedDrawer::paintNativeTongueAccent(juce::Graphics& g, float strength)
+void AdvancedDrawer::drawCollapseButton(juce::Graphics& g)
 {
-    strength = juce::jlimit(0.0f, 1.0f, strength);
-    if (strength <= 0.001f)
-        return;
-    const juce::Graphics::ScopedSaveState save(g);
-    beginScaled(g, *this, layout_);
-    const auto bbox = layout_.advancedBBox.toFloat();
-    const auto tb = layout_.advancedTextRect.toFloat();
-    const auto c = tb.getCentre();
-    g.reduceClipRegion(juce::Rectangle<int>(0, static_cast<int>(std::floor(bbox.getY())),
-                                             static_cast<int>(std::ceil(layout_.canvasW)),
-                                             static_cast<int>(std::ceil(layout_.canvasH - bbox.getY()))));
-    const float rx = juce::jlimit(50.0f, 76.0f, tb.getWidth() * 0.95f + 8.0f);
-    const float ry = 18.5f;
-    const float a = (tongueHover_ ? 0.34f : 0.22f) * strength;
-    juce::ColourGradient glow(layout_.honey.withAlpha(a), c.x, c.y,
-                              layout_.honey.withAlpha(0.0f), c.x + rx, c.y, true);
-    glow.addColour(0.55, layout_.honey.withAlpha(a * 0.32f));
-    g.setGradientFill(glow);
-    g.fillEllipse(c.x - rx, c.y - ry, rx * 2.0f, ry * 2.0f);
+    const float cx = kChevronCenterX;
+    const float cy = kChevronCenterY;
+    if (collapseHover_)
+    {
+        const float rx = 30.0f;
+        const float ry = 14.0f;
+        juce::ColourGradient glow(juce::Colour(0xFFF2C46D).withAlpha(0.30f), cx, cy,
+                                  juce::Colour(0xFFF2C46D).withAlpha(0.0f), cx + rx, cy, true);
+        glow.addColour(0.55, juce::Colour(0xFFF2C46D).withAlpha(0.10f));
+        g.setGradientFill(glow);
+        g.fillEllipse(cx - rx, cy - ry, rx * 2.0f, ry * 2.0f);
+    }
+
+    // Two thin horizontal brass hairlines fading away from the chevron.
+    const float lineY = cy - 0.5f;
+    const float lineH = 1.1f;
+    {
+        juce::ColourGradient left(layout_.brass.withAlpha(0.0f), 420.0f, 0.0f,
+                                  layout_.brass.withAlpha(0.62f), 462.0f, 0.0f, false);
+        g.setGradientFill(left);
+        g.fillRect(420.0f, lineY, 42.0f, lineH);
+        juce::ColourGradient right(layout_.brass.withAlpha(0.62f), 498.0f, 0.0f,
+                                   layout_.brass.withAlpha(0.0f), 540.0f, 0.0f, false);
+        g.setGradientFill(right);
+        g.fillRect(498.0f, lineY, 42.0f, lineH);
+    }
+
+    juce::Path chevron;
+    chevron.startNewSubPath(cx - kChevronHalfW, cy - kChevronHalfH);
+    chevron.lineTo(cx, cy + kChevronHalfH);
+    chevron.lineTo(cx + kChevronHalfW, cy - kChevronHalfH);
+    g.setColour(collapseHover_ ? juce::Colour(0xFFF2C46D) : layout_.brass);
+    g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved,
+                                               juce::PathStrokeType::rounded));
+}
+
+juce::Rectangle<float> AdvancedDrawer::collapseHitRectForTest() const noexcept
+{
+    return { kCollapseHitX, kCollapseHitY, kCollapseHitW, kCollapseHitH };
+}
+
+juce::Rectangle<float> AdvancedDrawer::chevronBoundsForTest() const noexcept
+{
+    return { kChevronCenterX - kChevronHalfW - 2.0f,
+             kChevronCenterY - kChevronHalfH - 2.0f,
+             kChevronHalfW * 2.0f + 4.0f, kChevronHalfH * 2.0f + 4.0f };
 }
 
 void AdvancedDrawer::paint(juce::Graphics& g)
 {
-    const float bottomCut = layout_.advancedBBox.y;
     if (animating_)
     {
         const float dpiScale = graphicsDpiScale(g);
         const int viewW = juce::jmax(1, getWidth());
         const int viewH = juce::jmax(1, getHeight());
         const int physW = juce::jmax(1, juce::roundToInt(static_cast<float>(viewW) * dpiScale));
-        const float sy = static_cast<float>(viewH) / juce::jmax(1.0f, layout_.canvasH);
+        const int physH = juce::jmax(1, juce::roundToInt(static_cast<float>(viewH) * dpiScale));
         if (! slideSnapshot_.isValid() || std::abs(snapshotDpiScale_ - dpiScale) > 0.005f
-            || snapshotPhysW_ != physW || snapshotPhysH_ != juce::jmax(1, juce::roundToInt(
-                (bottomCut - layout_.advanced.topY) * sy * dpiScale)))
+            || snapshotPhysW_ != physW || snapshotPhysH_ != physH)
             buildSlideSnapshot(dpiScale);
         const int physY = juce::roundToInt(currentTopLogicalView() * dpiScale);
-        {
-            const juce::Graphics::ScopedSaveState clip(g);
-            const int bottomPx = juce::jlimit(1, viewH,
-                juce::roundToInt(bottomCut * sy));
-            g.reduceClipRegion(juce::Rectangle<int>(0, 0, viewW, bottomPx));
-            blitPhysicalImage(g, slideSnapshot_, 0, physY, dpiScale);
-        }
-        const float eased = progress_ * progress_ * (3.0f - 2.0f * progress_);
-        paintNativeTongueAccent(g, eased);
+        blitPhysicalImage(g, slideSnapshot_, 0, physY, dpiScale);
         return;
     }
     if (! openTarget_ || progress_ < 0.999f)
         return;
     paintChrome(g);
-    paintNativeTongueAccent(g, 1.0f);
 }
 
 juce::String AdvancedDrawer::getTooltip()
 {
-    return tongueHover_ ? "Close Advanced Panel" : juce::String();
+    return collapseHover_ ? "Close Advanced Panel" : juce::String();
 }
 
 bool AdvancedDrawer::hitTest(int x, int y)
@@ -1868,7 +1915,7 @@ void AdvancedDrawer::mouseDown(const juce::MouseEvent& e)
     if (onWake)
         onWake();
     const auto p = toBase(e.position);
-    if (layout_.advancedBBox.contains(p.x, p.y))
+    if (collapseHitRectForTest().contains(p))
     {
         close();
         return;
@@ -1888,11 +1935,11 @@ void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
     if (animating_)
         return;
     const auto p = toBase(e.position);
-    const bool hover = layout_.advancedBBox.toFloat().expanded(2.0f).contains(p);
-    if (hover != tongueHover_)
+    const bool hover = collapseHitRectForTest().contains(p);
+    if (hover != collapseHover_)
     {
-        tongueHover_ = hover;
-        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
+        collapseHover_ = hover;
+        const auto px = canvasToPx(collapseHitRectForTest().expanded(8.0f));
         if (! px.isEmpty())
             repaint(px);
     }
@@ -1900,10 +1947,10 @@ void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
 
 void AdvancedDrawer::mouseExit(const juce::MouseEvent&)
 {
-    if (tongueHover_)
+    if (collapseHover_)
     {
-        tongueHover_ = false;
-        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
+        collapseHover_ = false;
+        const auto px = canvasToPx(collapseHitRectForTest().expanded(8.0f));
         if (! px.isEmpty())
             repaint(px);
     }

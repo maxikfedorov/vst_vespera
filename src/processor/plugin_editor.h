@@ -10,6 +10,7 @@
 #include "vespera_look_and_feel.h"
 
 #include <memory>
+#include <vector>
 
 namespace vespera
 {
@@ -60,6 +61,11 @@ public:
     PedalControls& pedalControlsForTest() noexcept { return pedalControls_; }
     BottomConsoleBar& bottomBarForTest() noexcept { return bottomBar_; }
     TopConsoleBar& topBarForTest() noexcept { return topBar_; }
+    const std::vector<juce::Rectangle<int>>& lastSlideDirtyRectsForTest() const noexcept
+    {
+        return lastSlideDirtyRects_;
+    }
+    void clearSlideDirtyAuditForTest() { lastSlideDirtyRects_.clear(); }
     void perfFlushAsyncForTest() { handleAsyncUpdate(); }
 
 private:
@@ -110,6 +116,8 @@ private:
     float previewStage_ = 0.0f;
     int paintCount_ = 0;
     int idleRepaintCount_ = 0;
+    std::vector<juce::Rectangle<int>> lastSlideDirtyRects_;
+    bool slideSessionActive_ = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VesperaAudioProcessorEditor)
 };

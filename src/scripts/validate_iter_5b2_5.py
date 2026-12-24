@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """VESPERA Iteration 5B2.5 validator (numeric-only, no vision).
 
-Validates the reference-fidelity polish of the Advanced drawer (v0.6.2):
+Validates the reference-fidelity polish of the Advanced drawer (v0.6.3):
 visible bottom collapse tongue, 50 px tactile brass knobs with label/arc
 clearance, open vertical-groove Choice sliders, reconstructed Chroma Astrolabe
 without duplicate KEY plate, clean 3-column MIDI CC Learn Map, drawer shell
 material/tab contrast, HiDPI 1.5x perf, idle timer, DSP regression and the
-Windows x64 v0.6.2 VST3 build/system deploy.
+Windows x64 v0.6.3 VST3 build/system deploy.
 """
 from __future__ import annotations
 
@@ -193,7 +193,7 @@ def build_review_sheets(layout: dict[str, Any], adv: dict[str, Any]) -> dict[str
     about = Image.open(PLOTS / "ui_5b2_5_about_960x720.png").convert("RGB")
     sheet2.paste(about, (0, 0))
     d2.rectangle([12, 8, 520, 36], fill=(15, 13, 11))
-    d2.text((18, 11), "ABOUT OVERLAY v0.6.2 (clean museum card)", font=cap_font, fill=(242, 227, 194))
+    d2.text((18, 11), "ABOUT OVERLAY v0.6.3 (clean museum card)", font=cap_font, fill=(242, 227, 194))
 
     hi4 = Image.open(TEMP / "hidpi_150_tab4.png").convert("RGB")
     box4 = (int(round(598 * 1.5)), int(round(410 * 1.5)),
@@ -269,7 +269,7 @@ def main() -> int:
         snap_data = json.loads(p.stdout.strip().splitlines()[-1])
         suite = snap_data.get("suite", {})
         issues = []
-        if "VESPERA v0.6.2" not in str(snap_data.get("status_utf8", "")):
+        if "VESPERA v0.6.3" not in str(snap_data.get("status_utf8", "")):
             issues.append(f"status {snap_data.get('status_utf8')}")
         if not snap_data.get("sprite_cache_ready") or int(snap_data.get("sprite_decoded_count", 0)) < 20:
             issues.append("sprite cache not ready")
@@ -303,8 +303,8 @@ def main() -> int:
             if not hp.exists() or Image.open(hp).size != (1440, 1080):
                 issues.append(f"missing/wrong hidpi tab{tab_idx}")
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        if "project(Vespera VERSION 0.6.2" not in cmake:
-            issues.append("CMake version != 0.6.2")
+        if "project(Vespera VERSION 0.6.3" not in cmake:
+            issues.append("CMake version != 0.6.3")
         sc = suite.get("scale_check", {})
         if not (sc.get("w85") == 816 and sc.get("h85") == 612
                 and sc.get("w150") == 1440 and sc.get("h150") == 1080):
@@ -714,7 +714,7 @@ def main() -> int:
         gate("midi_cc_router_rt_safe_and_persist", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 10. AboutOverlay clean, v0.6.2 footer, no duplicates/overlaps
+    # 10. AboutOverlay clean, v0.6.3 footer, no duplicates/overlaps
     # ------------------------------------------------------------------
     try:
         ab = adv.get("about_overlay", {})
@@ -727,7 +727,7 @@ def main() -> int:
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                 "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
             ],
-            "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v0.6.3  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "close_label": "Close",
         }
         for k, v in expected.items():
@@ -1030,13 +1030,13 @@ def main() -> int:
         gate("dsp_knob_sweep_no_spike", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 23. Windows x64 v0.6.2 VST3 build + system deploy
+    # 23. Windows x64 v0.6.3 VST3 build + system deploy
     # ------------------------------------------------------------------
     try:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.2" in cmake
+        version_ok = "project(Vespera VERSION 0.6.3" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -1079,7 +1079,7 @@ def main() -> int:
     result = {
         "out": str(OUT_JSON.relative_to(ROOT)),
         "iteration": "5b2.5",
-        "version": "0.6.2",
+        "version": "0.6.3",
         "elapsed_sec": round(time.time() - t_start, 2),
         "summary": {"passed": passed, "failed": failed, "total": len(gates),
                     "all_pass": failed == 0},

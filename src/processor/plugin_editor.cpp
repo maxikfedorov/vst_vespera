@@ -140,6 +140,18 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         spotlightOverlay_.setState(progress, targets, visible);
         spotlightOverlay_.setVisible(visible && progress > 0.001f);
         bottomBar_.setAdvancedPanelOpen(advancedDrawer_.isOpen());
+        // On Windows GDI a shrinking/moving child only invalidates its new visible
+        // strip; the old top strip and the changing SpotlightOverlay veil must be
+        // invalidated on the parent too. During the 10-step (~170 ms) slide we
+        // invalidate the whole editor so no stale copy trail can survive.
+        const bool nowSliding = advancedDrawer_.isAnimating();
+        if (nowSliding || slideSessionActive_)
+        {
+            repaint();
+            lastSlideDirtyRects_.clear();
+            lastSlideDirtyRects_.push_back(getLocalBounds());
+        }
+        slideSessionActive_ = nowSliding;
     };
 
     aboutOverlay_.onClose = [this] { hideAboutOverlay(); };
