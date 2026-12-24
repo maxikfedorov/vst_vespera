@@ -131,6 +131,7 @@ struct UiAdvancedLayout
 
     UiRect midiTitleRect;
     UiRect midiTableRect;
+    UiRect midiHeaderRect;
     UiRect midiClearSelectedRect;
     UiRect midiClearAllRect;
     UiRect midiHintRect;
@@ -188,6 +189,7 @@ struct UiLayout
     UiRect mixLockBBox;
 
     UiRect advancedBBox;
+    UiRect advancedTextRect;
     std::array<UiPoint, 4> advancedPoly;
 
     UiRect aboutPanel;

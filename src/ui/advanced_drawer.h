@@ -14,6 +14,21 @@ class VesperaAudioProcessor;
     "8.0 s", "65%", "4500 Hz", "-3.0 dB", "1.00x (multiplication glyph)". */
 juce::String formatAdvancedValue(const UiAdvancedControl& control, float value);
 
+/** Numeric geometry of a small Choice composite (text stack + groove). */
+struct ChoiceGeometryAudit
+{
+    float centerX = 0.0f;
+    float maxLabelW = 0.0f;
+    float gap = 0.0f;
+    float grooveW = 0.0f;
+    float totalW = 0.0f;
+    float blockLeft = 0.0f;
+    float centroidX = 0.0f;
+    float fontPx = 0.0f;
+    float rowHeight = 0.0f;
+    float beadDiameter = 0.0f;
+};
+
 /** Single cell of the Advanced drawer: brass mini-knob (float), recessed
     vertical choice list (choice) or capsule selector (SYS_MIDI_CHANNEL).
 */
@@ -38,6 +53,8 @@ public:
     const UiAdvancedControl& control() const noexcept { return control_; }
     juce::Rectangle<float> cellCanvasRect() const noexcept;
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
+    ChoiceGeometryAudit choiceGeometryForTest() const;
+    std::array<juce::Point<float>, 6> midiArrowVerticesForTest() const;
 
     std::function<void(int, juce::Component*)> onParamContextMenu;
     std::function<void()> onWake;
@@ -58,8 +75,10 @@ private:
     void drawFloat(juce::Graphics& g) const;
     void drawChoice(juce::Graphics& g) const;
     void drawMidiChannel(juce::Graphics& g) const;
-    juce::Rectangle<float> choiceListRect(float rowHeight) const noexcept;
-    juce::Rectangle<float> choiceGrooveRect(float rowHeight) const noexcept;
+    float choiceMaxLabelWidth() const;
+    juce::Rectangle<float> choiceTextRect(float rowHeight) const;
+    juce::Rectangle<float> choiceListRect(float rowHeight) const;
+    juce::Rectangle<float> choiceGrooveRect(float rowHeight) const;
     int choiceIndexAt(juce::Point<float> p, float rowHeight) const noexcept;
 
     const SpriteMipCache& cache_;
@@ -171,6 +190,7 @@ private:
     drawImageAt; live child cells/panels are enabled after the slide finishes.
 */
 class AdvancedDrawer final : public juce::Component,
+                            public juce::SettableTooltipClient,
                             private juce::Timer
 {
 public:
@@ -182,6 +202,7 @@ public:
     void mouseMove(const juce::MouseEvent& e) override;
     void mouseExit(const juce::MouseEvent& e) override;
     bool hitTest(int x, int y) override;
+    juce::String getTooltip() override;
     void resized() override;
 
     bool isOpen() const noexcept { return openTarget_; }
@@ -221,6 +242,7 @@ private:
     juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
     void updateChildVisibility();
     void paintChrome(juce::Graphics& g);
+    void paintNativeTongueAccent(juce::Graphics& g, float strength);
     void buildSlideSnapshot(float dpiScale);
     void advanceAnimation(float dtSeconds);
     float currentTopLogicalView() const noexcept;

@@ -1423,7 +1423,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
         "about_overlay": {
             "trigger": "FEDOROV wordmark click zone",
             "trigger_bbox": top["about"]["bbox"],
-            "current_version": "0.6.1",
+            "current_version": "0.6.2",
             "target_version": "1.0.0",
             "title": "VESPERA",
             "subtitle": "by FEDOROV",
@@ -1432,7 +1432,7 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
                 "48 Parameters \u00b7 15 Factory Presets \u00b7 True Stereo",
             ],
-            "footer": "v0.6.1  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+            "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
             "lines": [
                 "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
                 "4 DSP Modules \u00b7 Embedded VesperaHarmNet (9,222 params)",
@@ -1524,12 +1524,12 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
         ],
         "footer_rect": [250.0, 462.0, 460.0, 20.0],
         "close_rect": [440.0, 510.0, 80.0, 28.0],
-        "current_version": "0.6.1",
+        "current_version": "0.6.2",
         "target_version": "1.0.0",
         "title": "VESPERA",
         "subtitle": "by FEDOROV",
         "description": "Luthier Resonator \u00b7 ML Sympathetic Harp \u00b7 Bright Stretch Reverb",
-        "footer": "v0.6.1  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
+        "footer": "v0.6.2  \u00b7  GNU GPLv3  \u00b7  C++20 / JUCE 7 / SSE2",
         "close_label": "Close",
     }
     # Contrast pairs
@@ -1611,7 +1611,8 @@ def build_advanced_layout(reg: dict[str, dict[str, Any]], layout: dict[str, Any]
             "midi_cc_learn_map": {
                 "tab": "tab5",
                 "title_rect": [650.0, 400.0, 232.0, 20.0],
-                "table_rect": [610.0, 432.0, 314.0, 166.0],
+                "table_rect": [610.0, 432.0, 314.0, 170.0],
+                "header_rect": [610.0, 439.0, 314.0, 16.0],
                 "columns": ["CC", "PARAMETER", "VALUE"],
                 "column_x": [610.0, 662.0, 858.0],
                 "row_height": 18.0,
@@ -2208,11 +2209,13 @@ def render_advanced_drawer(layout: dict[str, Any], adv: dict[str, Any],
         d.rectangle([tr[0] - 4, ry - 2, tr[0] + tr[2] + 4, ry + 2], fill=(21, 18, 15, 255))
         d.text((tr[0] + 44, tr[1] + 2), "MIDI CC LEARN MAP", font=font("UISans-Bold.ttf", 10),
                fill=(222, 195, 139))
+        hdr = mm.get("header_rect", [610.0, 439.0, 314.0, 16.0])
         for ci, col in enumerate(mm["columns"]):
-            d.text((mm["column_x"][ci], 434), col, font=font("UISans-Bold.ttf", 8),
+            d.text((mm["column_x"][ci], hdr[1] + 1), col, font=font("UISans-Bold.ttf", 8),
                    fill=(166, 150, 124))
+        rows_top = hdr[1] + hdr[3] + 3
         for ri, row in enumerate(mm["rows"][:8]):
-            yy = 454 + ri * mm["row_height"]
+            yy = rows_top + ri * mm["row_height"]
             if ri % 2 == 1:
                 d.rectangle([mm["column_x"][0] - 4, yy - 2, 924, yy + 14], fill=(255, 255, 255, 7))
             d.text((mm["column_x"][0], yy), f"CC {row['cc']}", font=font("UISans-Regular.ttf", 9),

@@ -140,7 +140,7 @@ public:
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
 
     std::function<void()> onAbout, onPrevious, onNext, onPresetMenu, onSave;
-    std::function<void()> onUndo, onRedo, onGear, onToggleAb, onWake;
+    std::function<void()> onUndo, onRedo, onGear, onToggleAb, onWake, onEmptyClick;
 
 private:
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
@@ -256,6 +256,9 @@ public:
     std::function<void()> onWake;
     std::function<void()> onAdvancedClicked;
     std::function<void(int, juce::Component*)> onParamContextMenu;
+    void setAdvancedPanelOpen(bool open) noexcept;
+    void setMouseBaseForTest(juce::Point<float> p) noexcept { mouseBase_ = p; }
+    void setAdvancedPanelOpenForTest(bool open) noexcept { setAdvancedPanelOpen(open); }
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
     bool isDragging() const noexcept { return dragJack_ >= 0; }
 
@@ -286,6 +289,7 @@ private:
     bool mixLockHover_ = false;
     bool advancedHover_ = false;
     bool advancedPressed_ = false;
+    bool advancedPanelOpen_ = false;
     juce::Point<float> mouseBase_ { -1000.0f, -1000.0f };
 };
 

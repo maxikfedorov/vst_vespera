@@ -104,13 +104,28 @@ const juce::Colour kChoiceIdle (0xFF968A79);
 const juce::Colour kTitleBrass (0xFFDEC38B);
 const juce::Colour kTelemetryMuted (0xFF9B8E7B);
 const juce::Colour kTabIdle (0xFF9E9280);
-const juce::Colour kTabActive (0xFFF2E6CE);
+const juce::Colour kTabActive (0xFFF4E9D2);
 const juce::Colour kTongueText (0xFFD8C9AE);
 const juce::Colour kDrawerTop (0xFF1C1815);
 const juce::Colour kDrawerBottom (0xFF13100E);
-constexpr float kChoiceRowHeight = 20.0f;
+constexpr float kChoiceRowHeight = 23.0f;
+constexpr float kChoiceFontSize = 13.2f;
+constexpr float kChoiceGap = 10.0f;
+constexpr float kChoiceGrooveWidth = 12.0f;
+constexpr float kChoiceBeadDiameter = 9.5f;
 constexpr float kArcInner = 29.0f;
 constexpr float kArcOuter = 33.0f;
+
+std::array<juce::Point<float>, 3> arrowTriangle(float ax, float ay, bool left) noexcept
+{
+    if (left)
+        return { juce::Point<float>(ax - 3.8f, ay),
+                 juce::Point<float>(ax + 3.8f, ay - 5.6f),
+                 juce::Point<float>(ax + 3.8f, ay + 5.6f) };
+    return { juce::Point<float>(ax + 3.8f, ay),
+             juce::Point<float>(ax - 3.8f, ay - 5.6f),
+             juce::Point<float>(ax - 3.8f, ay + 5.6f) };
+}
 
 void drawTrackedText(juce::Graphics& g, const juce::String& text,
                      juce::Rectangle<float> area, const juce::Font& font,
@@ -206,30 +221,77 @@ juce::Rectangle<int> AdvancedControlCell::canvasToPx(juce::Rectangle<float> r) c
         .getSmallestIntegerContainer().expanded(1).getIntersection(getLocalBounds());
 }
 
-juce::Rectangle<float> AdvancedControlCell::choiceListRect(float rowHeight) const noexcept
+float AdvancedControlCell::choiceMaxLabelWidth() const
+{
+    const auto font = VesperaLookAndFeel::boldFont(kChoiceFontSize);
+    float maxW = 1.0f;
+    for (const auto& choice : control_.choices)
+        maxW = juce::jmax(maxW, font.getStringWidthFloat(choice));
+    return maxW;
+}
+
+juce::Rectangle<float> AdvancedControlCell::choiceTextRect(float rowHeight) const
 {
     const int n = juce::jmax(1, control_.choices.size());
     const float totalH = rowHeight * static_cast<float>(n);
-    return { control_.center.x - 64.0f, control_.center.y - totalH * 0.5f + 6.0f,
-             112.0f, totalH };
+    const float maxW = choiceMaxLabelWidth();
+    const float totalW = maxW + kChoiceGap + kChoiceGrooveWidth;
+    const float blockLeft = control_.center.x - totalW * 0.5f;
+    const float top = control_.center.y - totalH * 0.5f + 15.0f;
+    return { blockLeft, top, maxW, totalH };
 }
 
-juce::Rectangle<float> AdvancedControlCell::choiceGrooveRect(float rowHeight) const noexcept
+juce::Rectangle<float> AdvancedControlCell::choiceListRect(float rowHeight) const
 {
-    const auto list = choiceListRect(rowHeight);
-    return { control_.center.x + 54.0f, list.getY(), 10.0f, list.getHeight() };
+    const auto text = choiceTextRect(rowHeight);
+    return { text.getX(), text.getY(),
+             text.getWidth() + kChoiceGap + kChoiceGrooveWidth, text.getHeight() };
+}
+
+juce::Rectangle<float> AdvancedControlCell::choiceGrooveRect(float rowHeight) const
+{
+    const auto text = choiceTextRect(rowHeight);
+    return { text.getRight() + kChoiceGap, text.getY(), kChoiceGrooveWidth, text.getHeight() };
 }
 
 int AdvancedControlCell::choiceIndexAt(juce::Point<float> p, float rowHeight) const noexcept
 {
     const int n = juce::jmax(1, control_.choices.size());
-    const auto list = choiceListRect(rowHeight);
+    const auto text = choiceTextRect(rowHeight);
     const auto groove = choiceGrooveRect(rowHeight);
-    if (p.y < list.getY() || p.y >= list.getBottom())
+    if (p.y < text.getY() || p.y >= text.getBottom())
         return -1;
-    if (p.x < list.getX() - 4.0f || p.x > groove.getRight() + 5.0f)
+    if (p.x < text.getX() - 4.0f || p.x > groove.getRight() + 5.0f)
         return -1;
-    return juce::jlimit(0, n - 1, static_cast<int>(std::floor((p.y - list.getY()) / rowHeight)));
+    return juce::jlimit(0, n - 1, static_cast<int>(std::floor((p.y - text.getY()) / rowHeight)));
+}
+
+ChoiceGeometryAudit AdvancedControlCell::choiceGeometryForTest() const
+{
+    const auto text = choiceTextRect(kChoiceRowHeight);
+    const auto groove = choiceGrooveRect(kChoiceRowHeight);
+    ChoiceGeometryAudit a;
+    a.centerX = control_.center.x;
+    a.maxLabelW = text.getWidth();
+    a.gap = kChoiceGap;
+    a.grooveW = kChoiceGrooveWidth;
+    a.totalW = groove.getRight() - text.getX();
+    a.blockLeft = text.getX();
+    a.centroidX = 0.5f * (text.getX() + groove.getRight());
+    a.fontPx = kChoiceFontSize;
+    a.rowHeight = kChoiceRowHeight;
+    a.beadDiameter = kChoiceBeadDiameter;
+    return a;
+}
+
+std::array<juce::Point<float>, 6> AdvancedControlCell::midiArrowVerticesForTest() const
+{
+    const auto c = control_.center;
+    const float capLeft = c.x - 62.0f;
+    const float capRight = c.x + 62.0f;
+    const auto left = arrowTriangle(capLeft + 15.0f, c.y, true);
+    const auto right = arrowTriangle(capRight - 15.0f, c.y, false);
+    return { left[0], left[1], left[2], right[0], right[1], right[2] };
 }
 
 juce::Rectangle<float> AdvancedControlCell::cellCanvasRect() const noexcept
@@ -451,37 +513,40 @@ void AdvancedControlCell::drawChoice(juce::Graphics& g) const
     const int n = juce::jmax(1, control_.choices.size());
     const int cur = juce::jlimit(0, n - 1, juce::roundToInt(normalised()
                                                              * static_cast<float>(n - 1)));
-    const auto list = choiceListRect(kChoiceRowHeight);
+    const auto text = choiceTextRect(kChoiceRowHeight);
     const auto groove = choiceGrooveRect(kChoiceRowHeight);
 
     for (int i = 0; i < n; ++i)
     {
-        const juce::Rectangle<float> row(list.getX(), list.getY() + kChoiceRowHeight * static_cast<float>(i),
-                                         list.getWidth(), kChoiceRowHeight);
+        const juce::Rectangle<float> row(text.getX(),
+                                         text.getY() + kChoiceRowHeight * static_cast<float>(i),
+                                         text.getWidth(), kChoiceRowHeight);
         const bool active = i == cur;
         g.setColour(active ? kChoiceActive : kChoiceIdle);
-        g.setFont(active ? VesperaLookAndFeel::boldFont(12.0f)
-                         : VesperaLookAndFeel::uiFont(12.0f));
-        g.drawFittedText(control_.choices[i],
-                         row.withTrimmedRight(2.0f).toNearestInt(),
-                         juce::Justification::centredRight, 1, 0.66f);
+        g.setFont(active ? VesperaLookAndFeel::boldFont(kChoiceFontSize)
+                         : VesperaLookAndFeel::uiFont(kChoiceFontSize));
+        g.drawFittedText(control_.choices[i], row.toNearestInt(),
+                         juce::Justification::centredRight, 1, 0.82f);
     }
 
     // Recessed vertical brass groove with a round golden bead on the active option.
+    const float grooveRadius = kChoiceGrooveWidth * 0.5f;
     g.setColour(juce::Colour(0xFF0D0B09));
-    g.fillRoundedRectangle(groove, 5.0f);
-    g.setColour(layout_.brassDark.withAlpha(0.86f));
-    g.drawRoundedRectangle(groove.reduced(0.5f), 5.0f, 1.0f);
+    g.fillRoundedRectangle(groove, grooveRadius);
+    g.setColour(layout_.brassDark.withAlpha(0.88f));
+    g.drawRoundedRectangle(groove.reduced(0.5f), grooveRadius - 0.5f, 1.05f);
     g.setColour(juce::Colours::black.withAlpha(0.55f));
-    g.fillRoundedRectangle(groove.reduced(2.0f).withTrimmedTop(1.5f), 3.5f);
+    g.fillRoundedRectangle(groove.reduced(2.2f).withTrimmedTop(1.5f), grooveRadius - 2.2f);
     const float beadY = groove.getY() + kChoiceRowHeight * (static_cast<float>(cur) + 0.5f);
     const float beadX = groove.getCentreX();
-    g.setColour(juce::Colours::black.withAlpha(0.62f));
-    g.fillEllipse(beadX - 4.8f, beadY - 3.6f, 9.6f, 9.6f);
+    const float br = kChoiceBeadDiameter * 0.5f;
+    g.setColour(juce::Colours::black.withAlpha(0.64f));
+    g.fillEllipse(beadX - br - 0.9f, beadY - br - 0.4f,
+                  (br + 0.9f) * 2.0f, (br + 0.9f) * 2.0f);
     g.setColour(kChoiceActive);
-    g.fillEllipse(beadX - 4.0f, beadY - 4.0f, 8.0f, 8.0f);
-    g.setColour(layout_.champagne.withAlpha(0.85f));
-    g.fillEllipse(beadX - 2.4f, beadY - 2.8f, 2.6f, 2.2f);
+    g.fillEllipse(beadX - br, beadY - br, br * 2.0f, br * 2.0f);
+    g.setColour(layout_.champagne.withAlpha(0.88f));
+    g.fillEllipse(beadX - br * 0.58f, beadY - br * 0.66f, br * 0.62f, br * 0.52f);
 }
 
 void AdvancedControlCell::drawMidiChannel(juce::Graphics& g) const
@@ -499,11 +564,9 @@ void AdvancedControlCell::drawMidiChannel(juce::Graphics& g) const
     g.drawRoundedRectangle(cap.reduced(2.6f), 13.6f, 0.7f);
     auto arrow = [&](float ax, bool left)
     {
+        const auto v = arrowTriangle(ax, c.y, left);
         juce::Path p;
-        if (left)
-            p.addTriangle(ax + 3.6f, c.y, ax - 3.6f, c.y - 5.4f, ax - 3.6f, c.y + 5.4f);
-        else
-            p.addTriangle(ax - 3.6f, c.y, ax + 3.6f, c.y - 5.4f, ax + 3.6f, c.y + 5.4f);
+        p.addTriangle(v[0].x, v[0].y, v[1].x, v[1].y, v[2].x, v[2].y);
         g.setColour(layout_.brass);
         g.fillPath(p);
     };
@@ -1071,6 +1134,7 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
     drawRecessedPanel(g, pr);
 
     const auto table = ca.midiTableRect.toFloat();
+    const auto header = ca.midiHeaderRect.toFloat();
     const float colX[3] = { ca.midiColumnX[0], ca.midiColumnX[1], ca.midiColumnX[2] };
     const char* headers[3] = { "CC", "PARAMETER", "VALUE" };
     g.setFont(VesperaLookAndFeel::boldFont(9.5f).withExtraKerningFactor(0.06f));
@@ -1079,16 +1143,17 @@ void MidiCcMapPanel::paint(juce::Graphics& g)
     {
         const float x = colX[i];
         const float w = i == 2 ? (table.getRight() - x) : (colX[i + 1] - x - 6.0f);
-        g.drawText(headers[i], juce::Rectangle<float>(x, table.getY() + 2.0f, w, 16.0f).toNearestInt(),
-                   i == 2 ? juce::Justification::centredLeft : juce::Justification::centredLeft, false);
+        g.drawText(headers[i], juce::Rectangle<float>(x, header.getY(), w, header.getHeight()).toNearestInt(),
+                   juce::Justification::centredLeft, false);
     }
+    const float headerLineY = header.getBottom() + 1.0f;
     g.setColour(layout_.brassDark.withAlpha(0.62f));
-    g.drawLine(table.getX(), table.getY() + 20.0f, table.getRight(), table.getY() + 20.0f, 0.9f);
+    g.drawLine(table.getX(), headerLineY, table.getRight(), headerLineY, 0.9f);
 
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
     const float rowH = ca.midiRowHeight;
-    const float rowsTop = table.getY() + 22.0f;
+    const float rowsTop = header.getBottom() + 3.0f;
     const int learnTarget = processor_.midiRouter().learnTarget();
     for (int r = 0; r < nRows; ++r)
     {
@@ -1200,7 +1265,7 @@ void MidiCcMapPanel::mouseDown(const juce::MouseEvent& e)
     }
     Row rows[8];
     const int nRows = collectRows(rows, juce::jmin(8, ca.midiVisibleRows));
-    const float rowsTop = ca.midiTableRect.y + 22.0f;
+    const float rowsTop = ca.midiHeaderRect.y + ca.midiHeaderRect.h + 3.0f;
     if (p.y >= rowsTop && p.x >= ca.midiTableRect.x - 2.0f
         && p.x <= ca.midiTableRect.x + ca.midiTableRect.w + 2.0f)
     {
@@ -1246,17 +1311,12 @@ void SpotlightOverlay::paint(juce::Graphics& g)
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
     const float topY = layout_.advanced.topY;
-    // Feathered dark veil on the upper console (clicks still pass through).
+    // Clean even soft veil over the upper console; no dark seam or border above the tabs.
     {
-        juce::ColourGradient veil(juce::Colours::black.withAlpha(0.30f * progress_), 0.0f, 0.0f,
+        juce::ColourGradient veil(juce::Colours::black.withAlpha(0.28f * progress_), 0.0f, 0.0f,
                                   juce::Colours::black.withAlpha(0.24f * progress_), 0.0f, topY, false);
         g.setGradientFill(veil);
         g.fillRect(0.0f, 0.0f, layout_.canvasW, topY);
-        juce::ColourGradient feather(juce::Colours::black.withAlpha(0.24f * progress_), 0.0f,
-                                     topY - 48.0f, juce::Colours::black.withAlpha(0.42f * progress_),
-                                     0.0f, topY, false);
-        g.setGradientFill(feather);
-        g.fillRect(0.0f, topY - 48.0f, layout_.canvasW, 48.0f);
     }
     // Highlight the pedal knobs relevant for the active tab.
     for (const auto& k : layout_.mainKnobs)
@@ -1578,9 +1638,10 @@ void AdvancedDrawer::buildSlideSnapshot(float dpiScale)
                          ? static_cast<float>(viewW) / layout_.canvasW : 1.0f;
     const float sy = layout_.canvasH > 0.0f
                          ? static_cast<float>(viewH) / layout_.canvasH : 1.0f;
+    const float bottomCut = layout_.advancedBBox.y;
     const int physW = juce::jmax(1, juce::roundToInt(static_cast<float>(viewW) * dpiScale));
     const int physH = juce::jmax(1, juce::roundToInt(
-        (layout_.canvasH - layout_.advanced.topY) * sy * dpiScale));
+        (bottomCut - layout_.advanced.topY) * sy * dpiScale));
     slideSnapshot_ = juce::Image(juce::Image::RGB, physW, physH, false);
     {
         juce::Graphics gc(slideSnapshot_);
@@ -1608,39 +1669,32 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
     beginScaled(g, *this, layout_);
     const auto& ca = layout_.advanced;
     const float topY = ca.topY;
-    const float bottomY = layout_.canvasH;
+    const float bottomCut = layout_.advancedBBox.y;
+    const float bodyH = bottomCut - topY;
     const float W = layout_.canvasW;
-    const float corner = 8.0f;
-    const float k = corner * 0.4477f;
 
-    // Warm matte obsidian-graphite body with rounded upper corners.
-    juce::Path body;
-    body.startNewSubPath(0.0f, topY + corner);
-    body.cubicTo(0.0f, topY + k, k, topY, corner, topY);
-    body.lineTo(W - corner, topY);
-    body.cubicTo(W - k, topY, W, topY + k, W, topY + corner);
-    body.lineTo(W, bottomY);
-    body.lineTo(0.0f, bottomY);
-    body.closeSubPath();
+    // Flat warm matte obsidian-graphite body: strict full-width top line, no corner gaps.
     {
-        juce::ColourGradient fill(kDrawerTop, 0.0f, topY, kDrawerBottom, 0.0f, bottomY, false);
+        juce::ColourGradient fill(kDrawerTop, 0.0f, topY, kDrawerBottom, 0.0f, bottomCut, false);
         g.setGradientFill(fill);
-        g.fillPath(body);
+        g.fillRect(0.0f, topY, W, bodyH);
     }
 
     {
         const juce::Graphics::ScopedSaveState clip(g);
-        g.reduceClipRegion(body);
+        g.reduceClipRegion(juce::Rectangle<int>(0, static_cast<int>(std::floor(topY)),
+                                                 static_cast<int>(std::ceil(W)),
+                                                 static_cast<int>(std::ceil(bodyH))));
         // Delicate side vignette matching the console plate.
         {
             juce::ColourGradient left(juce::Colours::black.withAlpha(0.30f), 0.0f, 0.0f,
                                       juce::Colours::black.withAlpha(0.0f), 76.0f, 0.0f, false);
             g.setGradientFill(left);
-            g.fillRect(0.0f, topY, 76.0f, bottomY - topY);
+            g.fillRect(0.0f, topY, 76.0f, bodyH);
             juce::ColourGradient right(juce::Colours::black.withAlpha(0.30f), W, 0.0f,
                                        juce::Colours::black.withAlpha(0.0f), W - 76.0f, 0.0f, false);
             g.setGradientFill(right);
-            g.fillRect(W - 76.0f, topY, 76.0f, bottomY - topY);
+            g.fillRect(W - 76.0f, topY, 76.0f, bodyH);
         }
         // Tab band background.
         {
@@ -1688,22 +1742,41 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
                          ca.contentRect.y + ca.contentRect.h - 2.0f, layout_.brass, 0.40f, 1.25f);
         }
 
-        // Five equal tabs with brass separators, active gold underline and readable type.
+        // Five equal tabs: active tab illuminated by an upward amber-gold spotlight beam.
         for (const auto& t : ca.tabs)
         {
             const bool active = t.index == activeTab_;
             const auto tr = t.rect.toFloat();
             if (active)
             {
-                juce::ColourGradient raised(juce::Colour(0xFF27211B), 0.0f, tr.getY(),
-                                            juce::Colour(0xFF1E1915), 0.0f, tr.getBottom(), false);
-                g.setGradientFill(raised);
-                g.fillRect(tr);
-                g.setColour(juce::Colour(0xFFD8AE5E));
-                g.fillRect(tr.getX() + 8.0f, tr.getBottom() - 2.2f, tr.getWidth() - 16.0f, 2.2f);
+                // Elliptical radial spotlight radiating upward from the bottom accent.
+                {
+                    const juce::Graphics::ScopedSaveState beamState(g);
+                    g.reduceClipRegion(tr.toNearestInt());
+                    const float rx = tr.getWidth() * 0.64f;
+                    const float ry = tr.getHeight() * 1.18f;
+                    g.addTransform(juce::AffineTransform::translation(tr.getCentreX(), tr.getBottom()));
+                    g.addTransform(juce::AffineTransform::scale(rx, ry));
+                    juce::ColourGradient beam(juce::Colour(0xFFF2C46D).withAlpha(0.50f), 0.0f, 0.0f,
+                                              juce::Colour(0xFFD8A24A).withAlpha(0.0f), 1.0f, 0.0f, true);
+                    beam.addColour(0.40, juce::Colour(0xFFE8B55C).withAlpha(0.20f));
+                    beam.addColour(0.72, juce::Colour(0xFFD9A44E).withAlpha(0.06f));
+                    g.setGradientFill(beam);
+                    g.fillEllipse(-1.0f, -1.0f, 2.0f, 2.0f);
+                }
+                // Thin gold light accent fading toward the tab's left/right edges.
+                {
+                    juce::ColourGradient accent(layout_.honey.withAlpha(0.0f), tr.getX() + 10.0f, 0.0f,
+                                                layout_.honey.withAlpha(0.0f), tr.getRight() - 10.0f, 0.0f, false);
+                    accent.addColour(0.24, layout_.honey.withAlpha(0.30f));
+                    accent.addColour(0.50, juce::Colour(0xFFF4CF86).withAlpha(0.96f));
+                    accent.addColour(0.76, layout_.honey.withAlpha(0.30f));
+                    g.setGradientFill(accent);
+                    g.fillRect(tr.getX() + 10.0f, tr.getBottom() - 2.6f, tr.getWidth() - 20.0f, 2.6f);
+                }
             }
             drawTrackedText(g, t.title, t.labelRect.toFloat(),
-                            VesperaLookAndFeel::boldFont(active ? 12.2f : 12.0f),
+                            VesperaLookAndFeel::boldFont(active ? 12.3f : 12.0f),
                             active ? kTabActive : kTabIdle, 0.035f, 0.68f);
             if (t.index > 0)
             {
@@ -1713,74 +1786,71 @@ void AdvancedDrawer::paintChrome(juce::Graphics& g)
                 g.fillRect(tr.getX(), tr.getY() + 9.0f, 1.0f, tr.getHeight() - 18.0f);
             }
         }
-
-        // Bottom brass frame line that bends up into the central collapse tongue.
-        const auto hb = layout_.advancedBBox.toFloat();
-        g.setColour(layout_.brass.withAlpha(0.60f));
-        g.fillRect(0.0f, 707.5f, hb.getX(), 1.0f);
-        g.fillRect(hb.getRight(), 707.5f, W - hb.getRight(), 1.0f);
-        juce::Path tongue;
-        bool first = true;
-        for (const auto& pt : layout_.advancedPoly)
-        {
-            if (first) { tongue.startNewSubPath(pt.x, pt.y); first = false; }
-            else tongue.lineTo(pt.x, pt.y);
-        }
-        if (first)
-        {
-            tongue.startNewSubPath(hb.getX() + 19.0f, hb.getY());
-            tongue.lineTo(hb.getRight() - 19.0f, hb.getY());
-            tongue.lineTo(hb.getRight(), hb.getBottom());
-            tongue.lineTo(hb.getX(), hb.getBottom());
-        }
-        tongue.closeSubPath();
-        {
-            juce::ColourGradient tongueFill(tongueHover_ ? juce::Colour(0xFF2D261E) : juce::Colour(0xFF211B15),
-                                             0.0f, hb.getY(),
-                                             tongueHover_ ? juce::Colour(0xFF17130F) : juce::Colour(0xFF120F0D),
-                                             0.0f, hb.getBottom(), false);
-            g.setGradientFill(tongueFill);
-            g.fillPath(tongue);
-        }
-        g.setColour(tongueHover_ ? layout_.honey.withAlpha(0.96f) : layout_.brass.withAlpha(0.88f));
-        g.strokePath(tongue, juce::PathStrokeType(1.25f));
-        drawTrackedText(g, juce::String::fromUTF8("ADVANCED \xE2\x96\xBC"),
-                        juce::Rectangle<float>(hb.getX() + 8.0f, hb.getY() + 2.0f,
-                                               hb.getWidth() - 16.0f, hb.getHeight() - 4.0f),
-                        VesperaLookAndFeel::boldFont(11.2f),
-                        tongueHover_ ? layout_.champagne : kTongueText, 0.06f, 0.70f);
     }
 
-    // Crisp top brass contour over the rounded corners.
-    juce::Path topEdge;
-    topEdge.startNewSubPath(0.0f, topY + corner);
-    topEdge.cubicTo(0.0f, topY + k, k, topY, corner, topY);
-    topEdge.lineTo(W - corner, topY);
-    topEdge.cubicTo(W - k, topY, W, topY + k, W, topY + corner);
-    g.setColour(layout_.brass.withAlpha(0.86f));
-    g.strokePath(topEdge, juce::PathStrokeType(1.25f));
+    // Strict straight brass hairline from the left to the right window edge.
+    g.setColour(layout_.brass.withAlpha(0.88f));
+    g.fillRect(0.0f, topY, W, 1.25f);
+}
+
+void AdvancedDrawer::paintNativeTongueAccent(juce::Graphics& g, float strength)
+{
+    strength = juce::jlimit(0.0f, 1.0f, strength);
+    if (strength <= 0.001f)
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+    const auto bbox = layout_.advancedBBox.toFloat();
+    const auto tb = layout_.advancedTextRect.toFloat();
+    const auto c = tb.getCentre();
+    g.reduceClipRegion(juce::Rectangle<int>(0, static_cast<int>(std::floor(bbox.getY())),
+                                             static_cast<int>(std::ceil(layout_.canvasW)),
+                                             static_cast<int>(std::ceil(layout_.canvasH - bbox.getY()))));
+    const float rx = juce::jlimit(50.0f, 76.0f, tb.getWidth() * 0.95f + 8.0f);
+    const float ry = 18.5f;
+    const float a = (tongueHover_ ? 0.34f : 0.22f) * strength;
+    juce::ColourGradient glow(layout_.honey.withAlpha(a), c.x, c.y,
+                              layout_.honey.withAlpha(0.0f), c.x + rx, c.y, true);
+    glow.addColour(0.55, layout_.honey.withAlpha(a * 0.32f));
+    g.setGradientFill(glow);
+    g.fillEllipse(c.x - rx, c.y - ry, rx * 2.0f, ry * 2.0f);
 }
 
 void AdvancedDrawer::paint(juce::Graphics& g)
 {
+    const float bottomCut = layout_.advancedBBox.y;
     if (animating_)
     {
         const float dpiScale = graphicsDpiScale(g);
         const int viewW = juce::jmax(1, getWidth());
         const int viewH = juce::jmax(1, getHeight());
         const int physW = juce::jmax(1, juce::roundToInt(static_cast<float>(viewW) * dpiScale));
+        const float sy = static_cast<float>(viewH) / juce::jmax(1.0f, layout_.canvasH);
         if (! slideSnapshot_.isValid() || std::abs(snapshotDpiScale_ - dpiScale) > 0.005f
             || snapshotPhysW_ != physW || snapshotPhysH_ != juce::jmax(1, juce::roundToInt(
-                (layout_.canvasH - layout_.advanced.topY)
-                * (static_cast<float>(viewH) / juce::jmax(1.0f, layout_.canvasH)) * dpiScale)))
+                (bottomCut - layout_.advanced.topY) * sy * dpiScale)))
             buildSlideSnapshot(dpiScale);
         const int physY = juce::roundToInt(currentTopLogicalView() * dpiScale);
-        blitPhysicalImage(g, slideSnapshot_, 0, physY, dpiScale);
+        {
+            const juce::Graphics::ScopedSaveState clip(g);
+            const int bottomPx = juce::jlimit(1, viewH,
+                juce::roundToInt(bottomCut * sy));
+            g.reduceClipRegion(juce::Rectangle<int>(0, 0, viewW, bottomPx));
+            blitPhysicalImage(g, slideSnapshot_, 0, physY, dpiScale);
+        }
+        const float eased = progress_ * progress_ * (3.0f - 2.0f * progress_);
+        paintNativeTongueAccent(g, eased);
         return;
     }
     if (! openTarget_ || progress_ < 0.999f)
         return;
     paintChrome(g);
+    paintNativeTongueAccent(g, 1.0f);
+}
+
+juce::String AdvancedDrawer::getTooltip()
+{
+    return tongueHover_ ? "Close Advanced Panel" : juce::String();
 }
 
 bool AdvancedDrawer::hitTest(int x, int y)
@@ -1822,7 +1892,7 @@ void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
     if (hover != tongueHover_)
     {
         tongueHover_ = hover;
-        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(5.0f));
+        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
         if (! px.isEmpty())
             repaint(px);
     }
@@ -1833,7 +1903,7 @@ void AdvancedDrawer::mouseExit(const juce::MouseEvent&)
     if (tongueHover_)
     {
         tongueHover_ = false;
-        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(5.0f));
+        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
         if (! px.isEmpty())
             repaint(px);
     }

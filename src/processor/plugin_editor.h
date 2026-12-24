@@ -59,6 +59,7 @@ public:
     LedSegmentMeter& meterOutForTest() noexcept { return meterOut_; }
     PedalControls& pedalControlsForTest() noexcept { return pedalControls_; }
     BottomConsoleBar& bottomBarForTest() noexcept { return bottomBar_; }
+    TopConsoleBar& topBarForTest() noexcept { return topBar_; }
     void perfFlushAsyncForTest() { handleAsyncUpdate(); }
 
 private:

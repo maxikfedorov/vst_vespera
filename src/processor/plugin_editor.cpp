@@ -100,6 +100,14 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     topBar_.onGear = [this] { showSettingsMenu(); };
     topBar_.onToggleAb = [this] { toggleAbSlot(); };
     topBar_.onWake = [this] { wakeTimer(); };
+    topBar_.onEmptyClick = [this]
+    {
+        if (advancedDrawer_.isOpen())
+        {
+            advancedDrawer_.close();
+            wakeTimer();
+        }
+    };
     topBar_.setReactive(processor_.reactiveArtwork());
 
     pedalControls_.onWake = [this] { wakeTimer(); };
@@ -116,8 +124,10 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     bottomBar_.onAdvancedClicked = [this]
     {
         advancedDrawer_.toggle();
+        bottomBar_.setAdvancedPanelOpen(advancedDrawer_.isOpen());
         wakeTimer();
     };
+    bottomBar_.setAdvancedPanelOpen(false);
 
     advancedDrawer_.onWake = [this] { wakeTimer(); };
     advancedDrawer_.onParamContextMenu = [this](int idx, juce::Component* target)
@@ -129,6 +139,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     {
         spotlightOverlay_.setState(progress, targets, visible);
         spotlightOverlay_.setVisible(visible && progress > 0.001f);
+        bottomBar_.setAdvancedPanelOpen(advancedDrawer_.isOpen());
     };
 
     aboutOverlay_.onClose = [this] { hideAboutOverlay(); };

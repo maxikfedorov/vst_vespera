@@ -627,8 +627,13 @@ void TopConsoleBar::mouseDown(const juce::MouseEvent& e)
     const float dx = p.x - layout_.abCenter.x;
     const float dy = p.y - layout_.abCenter.y;
     if (dx * dx + dy * dy <= 18.0f * 18.0f)
+    {
         if (onToggleAb)
             onToggleAb();
+        return;
+    }
+    if (onEmptyClick)
+        onEmptyClick();
 }
 
 // ---------------------------------------------------------------------------
@@ -1369,13 +1374,26 @@ bool BottomConsoleBar::hitTest(int x, int y)
     return jackAt(p) >= 0 || inMixLock(p) || inAdvanced(p);
 }
 
+void BottomConsoleBar::setAdvancedPanelOpen(bool open) noexcept
+{
+    if (advancedPanelOpen_ == open)
+        return;
+    advancedPanelOpen_ = open;
+    if (getWidth() > 0 && getHeight() > 0)
+    {
+        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
+        if (! px.isEmpty())
+            repaint(px);
+    }
+}
+
 juce::String BottomConsoleBar::getTooltip()
 {
     const auto p = mouseBase_;
     if (inMixLock(p))
         return "Mix-Lock: keep SYS_MIX when switching presets";
     if (inAdvanced(p))
-        return "Advanced drawer (5 tabs, 36 controls) - iteration 5B2";
+        return advancedPanelOpen_ ? "Close Advanced Panel" : "Open Advanced Panel";
     return {};
 }
 
@@ -1448,19 +1466,20 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         }
     }
 
-    // ADVANCED clickable tongue: no redrawn text (baked in plate), only hover/press cue.
+    // ADVANCED tongue: only a soft warm radial glow around the baked word (no polygon/stroke).
     if ((advancedHover_ || advancedPressed_)
-        && layout_.advancedBBox.toFloat().expanded(4.0f).intersects(clipCanvas))
+        && layout_.advancedBBox.toFloat().expanded(8.0f).intersects(clipCanvas))
     {
-        juce::Path p;
-        p.startNewSubPath(layout_.advancedPoly[0].x, layout_.advancedPoly[0].y);
-        for (size_t i = 1; i < layout_.advancedPoly.size(); ++i)
-            p.lineTo(layout_.advancedPoly[i].x, layout_.advancedPoly[i].y);
-        p.closeSubPath();
-        g.setColour(layout_.brass.withAlpha(advancedPressed_ ? 0.18f : 0.10f));
-        g.fillPath(p);
-        g.setColour(layout_.brass.withAlpha(advancedPressed_ ? 0.85f : 0.55f));
-        g.strokePath(p, juce::PathStrokeType(1.2f));
+        const auto tb = layout_.advancedTextRect.toFloat();
+        const auto c = tb.getCentre();
+        const float rx = juce::jlimit(50.0f, 76.0f, tb.getWidth() * 0.95f + 8.0f);
+        const float ry = 18.5f;
+        const float a = advancedPressed_ ? 0.34f : 0.22f;
+        juce::ColourGradient glow(layout_.honey.withAlpha(a), c.x, c.y,
+                                  layout_.honey.withAlpha(0.0f), c.x + rx, c.y, true);
+        glow.addColour(0.55, layout_.honey.withAlpha(a * 0.32f));
+        g.setGradientFill(glow);
+        g.fillEllipse(c.x - rx, c.y - ry, rx * 2.0f, ry * 2.0f);
     }
 
     if (dragJack_ >= 0)
@@ -1486,7 +1505,7 @@ void BottomConsoleBar::mouseMove(const juce::MouseEvent& e)
         if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
         if (j >= 0) dirty = dirty.getUnion(jackDirtyPx(j, true));
         if (oldMl || ml) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
-        if (oldAh || ah) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+        if (oldAh || ah) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
         if (! dirty.isEmpty()) markDirty(dirty);
     }
 }
@@ -1502,7 +1521,7 @@ void BottomConsoleBar::mouseExit(const juce::MouseEvent&)
     juce::Rectangle<int> dirty;
     if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
     if (oldMl) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
-    if (oldAh) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+    if (oldAh) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
     if (! dirty.isEmpty()) markDirty(dirty);
 }
 
@@ -1537,7 +1556,7 @@ void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
     if (inAdvanced(mouseBase_))
     {
         advancedPressed_ = true;
-        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
         if (onAdvancedClicked)
             onAdvancedClicked();
     }
@@ -1568,7 +1587,7 @@ void BottomConsoleBar::mouseUp(const juce::MouseEvent& e)
     if (advancedPressed_)
     {
         advancedPressed_ = false;
-        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(4.0f)));
+        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
     }
 }
 

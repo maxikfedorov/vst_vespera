@@ -207,6 +207,10 @@ UiLayout loadUiLayoutFromBinary()
         L.mixLockBBox = { L.mixLockCenter.x - 14.0f, L.mixLockCenter.y - 14.0f, 28.0f, 28.0f };
     const auto ah = prop(bottom, "advanced_handle");
     L.advancedBBox = rectFromArray(prop(ah, "bbox"));
+    L.advancedTextRect = rectFromArray(prop(ah, "text_rect"));
+    if (L.advancedTextRect.w <= 0.0f || L.advancedTextRect.h <= 0.0f)
+        L.advancedTextRect = { L.advancedBBox.x + L.advancedBBox.w * 0.5f - 34.0f,
+                               L.advancedBBox.y + L.advancedBBox.h * 0.5f - 7.0f, 68.0f, 14.0f };
     if (auto* poly = prop(ah, "polygon").getArray())
         for (int i = 0; i < juce::jmin(4, poly->size()); ++i)
             L.advancedPoly[static_cast<std::size_t>(i)] = pointFromArray((*poly)[i]);
@@ -329,6 +333,11 @@ UiLayout loadUiLayoutFromBinary()
     const auto mm = prop(rp, "midi_cc_learn_map");
     L.advanced.midiTitleRect = rectFromArray(prop(mm, "title_rect"));
     L.advanced.midiTableRect = rectFromArray(prop(mm, "table_rect"));
+    L.advanced.midiHeaderRect = rectFromArray(prop(mm, "header_rect"));
+    if (L.advanced.midiHeaderRect.w <= 0.0f || L.advanced.midiHeaderRect.h <= 0.0f)
+        L.advanced.midiHeaderRect = { L.advanced.midiTableRect.x,
+                                      L.advanced.midiTableRect.y + 7.0f,
+                                      L.advanced.midiTableRect.w, 16.0f };
     L.advanced.midiClearSelectedRect = rectFromArray(prop(mm, "clear_selected_rect"));
     L.advanced.midiClearAllRect = rectFromArray(prop(mm, "clear_all_rect"));
     L.advanced.midiHintRect = rectFromArray(prop(mm, "hint_rect"));

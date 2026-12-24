@@ -710,6 +710,216 @@ juce::var runAdvancedControlsSelfTest(vespera::VesperaAudioProcessorEditor& edit
     return juce::var(res);
 }
 
+juce::var runChoiceGeometrySelfTest(vespera::VesperaAudioProcessorEditor& editor)
+{
+    auto* res = new juce::DynamicObject();
+    const auto& adv = editor.uiLayout().advanced;
+    juce::Array<juce::var> items;
+    int count = 0;
+    bool allCentered = true;
+    bool allScaled = true;
+    juce::StringArray issues;
+    for (int i = 0; i < adv.controlCount && i < 36; ++i)
+    {
+        const auto& c = adv.controls[static_cast<std::size_t>(i)];
+        if (c.type != "Choice" || c.id == "SYS_MIDI_CHANNEL")
+            continue;
+        const auto g = editor.advancedDrawerForTest().cellForTest(i).choiceGeometryForTest();
+        const float offset = std::abs(g.centroidX - g.centerX);
+        auto* o = new juce::DynamicObject();
+        o->setProperty("id", c.id);
+        o->setProperty("display_name", c.displayName);
+        o->setProperty("center_x", g.centerX);
+        o->setProperty("max_label_w", g.maxLabelW);
+        o->setProperty("gap", g.gap);
+        o->setProperty("groove_w", g.grooveW);
+        o->setProperty("total_w", g.totalW);
+        o->setProperty("block_left", g.blockLeft);
+        o->setProperty("centroid_x", g.centroidX);
+        o->setProperty("centroid_offset_px", offset);
+        o->setProperty("font_px", g.fontPx);
+        o->setProperty("row_height", g.rowHeight);
+        o->setProperty("bead_diameter", g.beadDiameter);
+        items.add(juce::var(o));
+        ++count;
+        if (offset > 2.5f)
+        {
+            allCentered = false;
+            issues.add("off-centre " + c.id + " by " + juce::String(offset, 2));
+        }
+        if (g.fontPx < 13.0f || g.rowHeight < 22.0f || g.rowHeight > 24.0f
+            || g.grooveW < 11.0f || g.grooveW > 12.0f
+            || g.beadDiameter < 9.0f || g.beadDiameter > 10.0f)
+        {
+            allScaled = false;
+            issues.add("scale " + c.id);
+        }
+    }
+    res->setProperty("ok", count == 6 && allCentered && allScaled && issues.isEmpty());
+    res->setProperty("count", count);
+    res->setProperty("all_centered", allCentered);
+    res->setProperty("all_scaled", allScaled);
+    res->setProperty("issues", items.isEmpty() ? juce::Array<juce::var>() : [&]
+    {
+        juce::Array<juce::var> arr;
+        for (const auto& x : issues) arr.add(x);
+        return arr;
+    }());
+    res->setProperty("items", items);
+    return juce::var(res);
+}
+
+juce::var runMidiArrowsSelfTest(vespera::VesperaAudioProcessorEditor& editor)
+{
+    auto* res = new juce::DynamicObject();
+    const auto& adv = editor.uiLayout().advanced;
+    int index = -1;
+    for (int i = 0; i < adv.controlCount && i < 36; ++i)
+        if (adv.controls[static_cast<std::size_t>(i)].id == "SYS_MIDI_CHANNEL")
+            index = i;
+    if (index < 0)
+    {
+        res->setProperty("ok", false);
+        res->setProperty("error", "SYS_MIDI_CHANNEL not found");
+        return juce::var(res);
+    }
+    const auto v = editor.advancedDrawerForTest().cellForTest(index).midiArrowVerticesForTest();
+    const bool leftOk = v[0].x < v[1].x - 1.0f && v[0].x < v[2].x - 1.0f
+                        && std::abs(v[1].x - v[2].x) < 0.01f;
+    const bool rightOk = v[3].x > v[4].x + 1.0f && v[3].x > v[5].x + 1.0f
+                         && std::abs(v[4].x - v[5].x) < 0.01f;
+    auto pointVar = [](juce::Point<float> p)
+    {
+        return juce::Array<juce::var>{ p.x, p.y };
+    };
+    juce::Array<juce::var> left, right;
+    for (int i = 0; i < 3; ++i) left.add(pointVar(v[static_cast<size_t>(i)]));
+    for (int i = 3; i < 6; ++i) right.add(pointVar(v[static_cast<size_t>(i)]));
+    res->setProperty("ok", leftOk && rightOk);
+    res->setProperty("left_points_left", leftOk);
+    res->setProperty("right_points_right", rightOk);
+    res->setProperty("left_vertices", left);
+    res->setProperty("right_vertices", right);
+    return juce::var(res);
+}
+
+juce::var runTooltipSelfTest(vespera::VesperaAudioProcessorEditor& editor)
+{
+    auto* res = new juce::DynamicObject();
+    auto& bar = editor.bottomBarForTest();
+    const auto tb = editor.uiLayout().advancedTextRect;
+    bar.setMouseBaseForTest({ tb.x + tb.w * 0.5f, tb.y + tb.h * 0.5f });
+    bar.setAdvancedPanelOpenForTest(false);
+    const juce::String closedTip = bar.getTooltip();
+    bar.setAdvancedPanelOpenForTest(true);
+    const juce::String openTip = bar.getTooltip();
+    bar.setMouseBaseForTest({ -1000.0f, -1000.0f });
+    bar.setAdvancedPanelOpenForTest(editor.advancedDrawerForTest().isOpen());
+    auto bad = [](const juce::String& s)
+    {
+        return s.containsIgnoreCase("iteration") || s.containsIgnoreCase("5B");
+    };
+    const bool ok = closedTip == "Open Advanced Panel" && openTip == "Close Advanced Panel"
+                    && !bad(closedTip) && !bad(openTip);
+    res->setProperty("ok", ok);
+    res->setProperty("closed_tooltip", closedTip);
+    res->setProperty("open_tooltip", openTip);
+    res->setProperty("dev_jargon_count", (bad(closedTip) ? 1 : 0) + (bad(openTip) ? 1 : 0));
+    return juce::var(res);
+}
+
+juce::var runClickOutsideSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                  vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    auto findMouseTarget = [&](float x, float y) -> juce::Component*
+    {
+        for (int i = editor.getNumChildComponents(); --i >= 0;)
+        {
+            auto* c = editor.getChildComponent(i);
+            if (c == nullptr || ! c->isVisible())
+                continue;
+            if (! c->getBounds().contains(juce::roundToInt(x), juce::roundToInt(y)))
+                continue;
+            const int lx = juce::roundToInt(x) - c->getX();
+            const int ly = juce::roundToInt(y) - c->getY();
+            if (c->hitTest(lx, ly))
+                return c;
+        }
+        return &editor;
+    };
+    auto clickAt = [&](float x, float y, juce::Component*& targetOut)
+    {
+        targetOut = findMouseTarget(x, y);
+        if (targetOut == nullptr)
+            return;
+        const juce::Point<float> pos(x, y);
+        const auto t = juce::Time::getCurrentTime();
+        auto down = makeMouseEvent(targetOut, pos, pos, t, false);
+        targetOut->mouseDown(down);
+        auto up = makeMouseEvent(targetOut, pos, pos, t, false);
+        targetOut->mouseUp(up);
+        editor.perfFlushAsyncForTest();
+    };
+    // 1) Empty console background above y=360 closes the open drawer smoothly.
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    juce::Component* emptyTarget = nullptr;
+    clickAt(480.0f, 340.0f, emptyTarget);
+    const bool emptyTargetIsTopBar = emptyTarget == &editor.topBarForTest();
+    const bool closedByEmptyClick = !editor.advancedDrawerForTest().isOpen();
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+
+    // 2) Clicking the main WARMTH knob keeps the drawer open and hits PedalControls.
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    const auto& knobs = editor.uiLayout().mainKnobs;
+    int warmIdx = 0;
+    for (int i = 0; i < static_cast<int>(knobs.size()); ++i)
+        if (knobs[static_cast<size_t>(i)].label == "WARMTH")
+            warmIdx = i;
+    const auto kc = knobs[static_cast<size_t>(warmIdx)].center;
+    juce::Component* warmTarget = nullptr;
+    clickAt(kc.x, kc.y, warmTarget);
+    const bool warmTargetIsPedal = warmTarget == &editor.pedalControlsForTest();
+    const bool keptOpenByWarmth = editor.advancedDrawerForTest().isOpen()
+                                  && editor.advancedDrawerForTest().isVisible();
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+
+    auto describeTarget = [&](juce::Component* t)
+    {
+        if (t == nullptr) return juce::String("null");
+        if (t == &editor) return juce::String("editor");
+        if (t == &editor.topBarForTest()) return juce::String("topBar");
+        if (t == &editor.pedalControlsForTest()) return juce::String("pedalControls");
+        if (t == &editor.bottomBarForTest()) return juce::String("bottomBar");
+        if (t == &editor.advancedDrawerForTest()) return juce::String("advancedDrawer");
+        if (t == &editor.spotlightForTest()) return juce::String("spotlight");
+        if (t == &editor.pedalFaceplateForTest()) return juce::String("pedalFaceplate");
+        if (t == &editor.meterInForTest()) return juce::String("meterIn");
+        if (t == &editor.meterOutForTest()) return juce::String("meterOut");
+        return juce::String("other");
+    };
+    const bool ok = emptyTargetIsTopBar && closedByEmptyClick
+                    && warmTargetIsPedal && keptOpenByWarmth;
+    res->setProperty("ok", ok);
+    res->setProperty("empty_click_target_is_topbar", emptyTargetIsTopBar);
+    res->setProperty("empty_click_target", describeTarget(emptyTarget));
+    res->setProperty("empty_click_closes_drawer", closedByEmptyClick);
+    res->setProperty("warmth_click_target_is_pedal", warmTargetIsPedal);
+    res->setProperty("warmth_click_target", describeTarget(warmTarget));
+    res->setProperty("warmth_click_keeps_drawer_open", keptOpenByWarmth);
+    res->setProperty("empty_point", juce::Array<juce::var>{ 480.0f, 340.0f });
+    res->setProperty("warmth_center", juce::Array<juce::var>{ kc.x, kc.y });
+    return juce::var(res);
+}
+
 juce::var runMidiRouterSelfTest(vespera::VesperaAudioProcessorEditor& editor,
                                 vespera::VesperaAudioProcessor& processor)
 {
@@ -1358,7 +1568,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.1 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v0.6.2 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);
@@ -1521,8 +1731,12 @@ int main(int argc, char** argv)
             suite->setProperty("advanced_tabs", juce::var(tabsJson));
         }
 
-        // Self-tests: 36/36 controls bound/no-overlap; MIDI CC router RT-safe + persist.
+        // Self-tests: 36/36 controls bound/no-overlap; 5B2.6 geometry, arrows, tooltips, click-outside.
         suite->setProperty("advanced_controls_selftest", runAdvancedControlsSelfTest(*editor, processor));
+        suite->setProperty("choice_geometry_selftest", runChoiceGeometrySelfTest(*editor));
+        suite->setProperty("midi_arrows_selftest", runMidiArrowsSelfTest(*editor));
+        suite->setProperty("tooltip_selftest", runTooltipSelfTest(*editor));
+        suite->setProperty("click_outside_selftest", runClickOutsideSelfTest(*editor, processor));
         suite->setProperty("midi_cc_router_selftest", runMidiRouterSelfTest(*editor, processor));
 
         // Idle timer stop audit with drawer open on tab IV (Chroma Astrolabe).

@@ -1,0 +1,798 @@
+{
+  "out": "docs/iterations/iter_5b2_6/plots/validation_iter_5b2_6.json",
+  "iteration": "5b2.6",
+  "version": "0.6.2",
+  "elapsed_sec": 21.0,
+  "summary": {
+    "passed": 27,
+    "failed": 0,
+    "total": 27,
+    "all_pass": true
+  },
+  "gates": {
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_5b2_6_suite": "PASS",
+    "no_dev_jargon_in_tooltips": "PASS",
+    "closed_advanced_button_soft_glow": "PASS",
+    "drawer_top_flat_no_dark_band": "PASS",
+    "bottom_native_trapezoid_flush": "PASS",
+    "choice_composite_centered_and_scaled": "PASS",
+    "midi_channel_arrows_direction_ok": "PASS",
+    "midi_panel_title_clearance_ge_12px": "PASS",
+    "tab_spotlight_glow_upward": "PASS",
+    "click_outside_empty_closes_drawer": "PASS",
+    "knob_geometry_and_astrolabe_preserved": "PASS",
+    "midi_cc_router_rt_safe_and_persist": "PASS",
+    "about_overlay_clean_no_duplicate": "PASS",
+    "advanced_hidpi_150_perf_smooth": "PASS",
+    "gui_idle_timer_stops_with_drawer_open": "PASS",
+    "no_low_resampling_zero_layers": "PASS",
+    "control_sheets_built": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "dsp_isolation_no_juce": "PASS",
+    "sse2_flags_no_avx2": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero": "PASS",
+    "dsp_null_test_bitexact": "PASS",
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": "PASS",
+    "dsp_knob_sweep_no_spike": "PASS",
+    "windows_vst3_v062_build_deploy": "PASS"
+  },
+  "gate_details": {
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "total_bytes": 3007855,
+        "budget_bytes": 6291456,
+        "total_mib": 2.8685,
+        "file_count": 27
+      }
+    },
+    "ui_snapshots_5b2_6_suite": {
+      "id": "ui_snapshots_5b2_6_suite",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "status_utf8": "VESPERA v0.6.2 · 48 APVTS · Stereo",
+        "sprite_decoded_count": 20,
+        "tab_stats": {
+          "tab1": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 496199,
+            "mean": 33.039,
+            "std": 25.617
+          },
+          "tab2": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 494712,
+            "mean": 32.898,
+            "std": 25.646
+          },
+          "tab3": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 499091,
+            "mean": 33.457,
+            "std": 25.856
+          },
+          "tab4": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 537513,
+            "mean": 34.825,
+            "std": 28.06
+          },
+          "tab5": {
+            "size": [
+              960,
+              720
+            ],
+            "bytes": 490124,
+            "mean": 33.362,
+            "std": 25.543
+          }
+        },
+        "self_test_ok": true,
+        "selftests": {
+          "advanced_controls_selftest": true,
+          "choice_geometry_selftest": true,
+          "midi_arrows_selftest": true,
+          "tooltip_selftest": true,
+          "click_outside_selftest": true,
+          "midi_cc_router_selftest": true
+        }
+      }
+    },
+    "no_dev_jargon_in_tooltips": {
+      "id": "no_dev_jargon_in_tooltips",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "tooltip_selftest": {
+          "ok": true,
+          "closed_tooltip": "Open Advanced Panel",
+          "open_tooltip": "Close Advanced Panel",
+          "dev_jargon_count": 0
+        },
+        "ui_string_literal_dev_jargon_hits": [],
+        "legacy_tooltip_removed": true
+      }
+    },
+    "closed_advanced_button_soft_glow": {
+      "id": "closed_advanced_button_soft_glow",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "angular_polygon_removed": true,
+        "soft_radial_glow_around_word": true,
+        "glow_centre": [
+          480.5,
+          700.5
+        ]
+      }
+    },
+    "drawer_top_flat_no_dark_band": {
+      "id": "drawer_top_flat_no_dark_band",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "top_row_360": {
+          "tab1": {
+            "row360_min": 151.0,
+            "row360_max": 152.0,
+            "row360_span": 1.0
+          },
+          "tab2": {
+            "row360_min": 151.0,
+            "row360_max": 152.0,
+            "row360_span": 1.0
+          },
+          "tab3": {
+            "row360_min": 151.0,
+            "row360_max": 152.0,
+            "row360_span": 1.0
+          },
+          "tab4": {
+            "row360_min": 151.0,
+            "row360_max": 152.0,
+            "row360_span": 1.0
+          },
+          "tab5": {
+            "row360_min": 151.0,
+            "row360_max": 152.0,
+            "row360_span": 1.0
+          }
+        },
+        "veil_ratio_bands": {
+          "tab1": {
+            "288_296": 0.7524,
+            "312_320": 0.75,
+            "336_344": 0.7576,
+            "350_358": 0.7576,
+            "max_row_step": 0.0064
+          },
+          "tab4": {
+            "288_296": 0.7515,
+            "312_320": 0.75,
+            "336_344": 0.7576,
+            "350_358": 0.7576,
+            "max_row_step": 0.0064
+          }
+        },
+        "feather_48px_removed": true,
+        "uniform_veil": true
+      }
+    },
+    "bottom_native_trapezoid_flush": {
+      "id": "bottom_native_trapezoid_flush",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "per_tab": {
+          "tab1": {
+            "outside_mad": 0.0,
+            "outside_max": 0.0,
+            "accent_mad": 10.154,
+            "accent_max": 45.0,
+            "accent_warm_r_minus_b": 8.688,
+            "ok": true
+          },
+          "tab2": {
+            "outside_mad": 0.0,
+            "outside_max": 0.0,
+            "accent_mad": 10.154,
+            "accent_max": 45.0,
+            "accent_warm_r_minus_b": 8.688,
+            "ok": true
+          },
+          "tab3": {
+            "outside_mad": 0.0,
+            "outside_max": 0.0,
+            "accent_mad": 10.154,
+            "accent_max": 45.0,
+            "accent_warm_r_minus_b": 8.688,
+            "ok": true
+          },
+          "tab4": {
+            "outside_mad": 0.0,
+            "outside_max": 0.0,
+            "accent_mad": 10.154,
+            "accent_max": 45.0,
+            "accent_warm_r_minus_b": 8.688,
+            "ok": true
+          },
+          "tab5": {
+            "outside_mad": 0.0,
+            "outside_max": 0.0,
+            "accent_mad": 10.154,
+            "accent_max": 45.0,
+            "accent_warm_r_minus_b": 8.688,
+            "ok": true
+          }
+        },
+        "cutoff_y": 684.0,
+        "self_drawn_polygon_removed": true,
+        "native_strip_outside_accent_bit_identical": true
+      }
+    },
+    "choice_composite_centered_and_scaled": {
+      "id": "choice_composite_centered_and_scaled",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "small_choice_count": 6,
+        "max_centroid_offset_px": 0.0,
+        "per_choice": {
+          "ADV_STR_MODE": {
+            "display_name": "Harp Mode",
+            "center_x": 132.0,
+            "max_label_w": 34.14,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 56.14,
+            "block_left": 103.93,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          },
+          "ADV_STR_OCTAVE_SPAN": {
+            "display_name": "Register Span",
+            "center_x": 828.0,
+            "max_label_w": 52.53,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 74.53,
+            "block_left": 790.73,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          },
+          "ADV_ML_SCALE_BIAS": {
+            "display_name": "Harmonic Bias",
+            "center_x": 478.0,
+            "max_label_w": 66.95,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 88.95,
+            "block_left": 433.52,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          },
+          "ADV_OPTO_POSITION": {
+            "display_name": "Opto Position",
+            "center_x": 478.0,
+            "max_label_w": 80.75,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 102.75,
+            "block_left": 426.62,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          },
+          "ADV_AETHER_LATCH": {
+            "display_name": "Aether Switch",
+            "center_x": 116.0,
+            "max_label_w": 103.75,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 125.75,
+            "block_left": 53.13,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          },
+          "ADV_ROUTING_MODE": {
+            "display_name": "Pole Routing",
+            "center_x": 297.0,
+            "max_label_w": 96.51,
+            "gap": 10.0,
+            "groove_w": 12.0,
+            "total_w": 118.51,
+            "block_left": 237.75,
+            "centroid_offset_px": 0.0,
+            "font_px": 13.2,
+            "row_height": 23.0,
+            "bead_diameter": 9.5,
+            "pixel_bead_max_lum": 224.0,
+            "ok": true
+          }
+        }
+      }
+    },
+    "midi_channel_arrows_direction_ok": {
+      "id": "midi_channel_arrows_direction_ok",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "left_vertices": [
+          [
+            427.2000122070312,
+            610.0
+          ],
+          [
+            434.7999877929688,
+            604.4000244140625
+          ],
+          [
+            434.7999877929688,
+            615.5999755859375
+          ]
+        ],
+        "right_vertices": [
+          [
+            528.7999877929688,
+            610.0
+          ],
+          [
+            521.2000122070312,
+            604.4000244140625
+          ],
+          [
+            521.2000122070312,
+            615.5999755859375
+          ]
+        ],
+        "left_apex_ok": true,
+        "right_apex_ok": true,
+        "left_pixel": {
+          "center_min": 428,
+          "center_max": 434,
+          "top_min": 433,
+          "top_max": 434
+        },
+        "right_pixel": {
+          "center_min": 521,
+          "center_max": 527,
+          "top_min": 521,
+          "top_max": 522
+        },
+        "left_pixels_point_left": true,
+        "right_pixels_point_right": true,
+        "visual": "left '<' / right '>'"
+      }
+    },
+    "midi_panel_title_clearance_ge_12px": {
+      "id": "midi_panel_title_clearance_ge_12px",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "title_rect": [
+          650.0,
+          400.0,
+          232.0,
+          20.0
+        ],
+        "header_rect": [
+          610.0,
+          439.0,
+          314.0,
+          16.0
+        ],
+        "layout_gap_px": 19.0,
+        "title_glyph_rows": [
+          406,
+          413
+        ],
+        "header_glyph_rows": [
+          444,
+          449
+        ],
+        "pixel_glyph_gap_px": 30,
+        "header_line_y": 456.0,
+        "rows_top_y": 458.0,
+        "identical_title_style_and_centering": true,
+        "astro_title_rect": [
+          646.0,
+          400.0,
+          240.0,
+          20.0
+        ]
+      }
+    },
+    "tab_spotlight_glow_upward": {
+      "id": "tab_spotlight_glow_upward",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "per_tab": {
+          "tab1": {
+            "top_center_delta": 7.3,
+            "bottom_center_delta": 69.11,
+            "top_side60_delta": 2.63,
+            "bottom_side60_delta": 23.66,
+            "upward_ratio_bottom_over_top": 9.5,
+            "ok": true
+          },
+          "tab2": {
+            "top_center_delta": 7.3,
+            "bottom_center_delta": 69.11,
+            "top_side60_delta": 2.63,
+            "bottom_side60_delta": 23.66,
+            "upward_ratio_bottom_over_top": 9.5,
+            "ok": true
+          },
+          "tab3": {
+            "top_center_delta": 7.3,
+            "bottom_center_delta": 69.11,
+            "top_side60_delta": 2.63,
+            "bottom_side60_delta": 23.66,
+            "upward_ratio_bottom_over_top": 9.5,
+            "ok": true
+          },
+          "tab4": {
+            "top_center_delta": 7.3,
+            "bottom_center_delta": 69.11,
+            "top_side60_delta": 2.63,
+            "bottom_side60_delta": 23.66,
+            "upward_ratio_bottom_over_top": 9.5,
+            "ok": true
+          },
+          "tab5": {
+            "top_center_delta": 7.3,
+            "bottom_center_delta": 69.11,
+            "top_side60_delta": 2.63,
+            "bottom_side60_delta": 23.66,
+            "upward_ratio_bottom_over_top": 9.5,
+            "ok": true
+          }
+        },
+        "active_text_colour": "#F4E9D2",
+        "wcag_active_text_contrast": 14.79,
+        "beam": "elliptical radial amber-gold gradient upward from fading bottom accent"
+      }
+    },
+    "click_outside_empty_closes_drawer": {
+      "id": "click_outside_empty_closes_drawer",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "selftest": {
+          "ok": true,
+          "empty_click_target_is_topbar": true,
+          "empty_click_target": "topBar",
+          "empty_click_closes_drawer": true,
+          "warmth_click_target_is_pedal": true,
+          "warmth_click_target": "pedalControls",
+          "warmth_click_keeps_drawer_open": true,
+          "empty_point": [
+            480.0,
+            340.0
+          ],
+          "warmth_center": [
+            277.7999877929688,
+            232.8899993896484
+          ]
+        }
+      }
+    },
+    "knob_geometry_and_astrolabe_preserved": {
+      "id": "knob_geometry_and_astrolabe_preserved",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "float_count": 29,
+        "knob_diameter_min_max": [
+          50.0,
+          50.0
+        ],
+        "label_to_arc_gap_min_px": 7.0,
+        "value_to_arc_gap_min_px": 9.0,
+        "overlap_pairs": [],
+        "out_of_bounds": [],
+        "astrolabe_title_to_medallion_gap_px": 20.0,
+        "astrolabe_ring_to_telemetry_gap_px": 30.0,
+        "astrolabe_live_vs_zero_mad": 2.5992,
+        "astrolabe_live_vs_zero_changed_px": 6040
+      }
+    },
+    "midi_cc_router_rt_safe_and_persist": {
+      "id": "midi_cc_router_rt_safe_and_persist",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "selftest": {
+          "ok": true,
+          "wrong_channel_ignored": true,
+          "wrong_channel_value_db": 0.0,
+          "right_channel_applied": true,
+          "right_channel_value_db": 12.0,
+          "omni_applied": true,
+          "omni_value_db": 0.09448814392089844,
+          "learn_before": 14,
+          "learn_captured_cc55_to_hammer": true,
+          "learned_mapping_applies": true,
+          "map_survives_preset_change": true,
+          "cleared_before_restore": true,
+          "state_persistence_ok": true,
+          "processblock_allocations_with_midi_cc": 0,
+          "rt_alloc_zero_with_midi_cc": true,
+          "async_triggers": 68
+        }
+      }
+    },
+    "about_overlay_clean_no_duplicate": {
+      "id": "about_overlay_clean_no_duplicate",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "footer": "v0.6.2  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+        "about_vs_idle_mad_0_255": 29.33
+      }
+    },
+    "advanced_hidpi_150_perf_smooth": {
+      "id": "advanced_hidpi_150_perf_smooth",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "dpi_scale": 1.5,
+        "physical_window": [
+          1440,
+          1080
+        ],
+        "adv_knob_drag_ms": {
+          "mean_ms": 0.15951935,
+          "p95_ms": 0.182287,
+          "dirty_area_ratio": 0.0238310185185185
+        },
+        "astrolabe_tick_ms": {
+          "mean_ms": 0.3966232333333334,
+          "p95_ms": 0.429755,
+          "dirty_area_ratio": 0.1347800925925924
+        },
+        "drawer_slide_step_ms": {
+          "mean_ms": 0.1036248,
+          "p95_ms": 0.143252,
+          "timed_steps": 10,
+          "snapshot_builds": 1
+        },
+        "thresholds": {
+          "adv_drag_ms": 1.5,
+          "astrolabe_ms": 2.0,
+          "slide_ms": 3.0,
+          "adv_dirty_ratio": 0.045
+        }
+      }
+    },
+    "gui_idle_timer_stops_with_drawer_open": {
+      "id": "gui_idle_timer_stops_with_drawer_open",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "idle_timer_stops_drawer_tab4": true,
+        "idle_repaint_count_drawer_tab4": 0,
+        "timer_running_after_audit_drawer_tab4": false,
+        "idle_repaint_count_closed": 0
+      }
+    },
+    "no_low_resampling_zero_layers": {
+      "id": "no_low_resampling_zero_layers",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "issues": [],
+        "lowResamplingQuality_all_ui": 0,
+        "mediumResamplingQuality_all_ui": 0,
+        "beginTransparencyLayer_all_ui": 0,
+        "highResamplingQuality_all_ui": 9
+      }
+    },
+    "control_sheets_built": {
+      "id": "control_sheets_built",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "path": "docs/iterations/iter_5b2_6/plots/ui_5b2_6_polish_review.png",
+        "size": [
+          1920,
+          2880
+        ],
+        "bytes": 1256648,
+        "std": 24.077,
+        "panel_count": 8
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "dsp_isolation_no_juce": {
+      "id": "dsp_isolation_no_juce",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "offenders": []
+      }
+    },
+    "sse2_flags_no_avx2": {
+      "id": "sse2_flags_no_avx2",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "linux": {
+          "required_missing": [],
+          "forbidden_found": []
+        },
+        "windows": {
+          "required_missing": [],
+          "forbidden_found": []
+        }
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "windows_ninja_hits": 0,
+        "linux_snapshot_blocks": 14,
+        "linux_bad_blocks": [],
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero": {
+      "id": "dsp_rt_alloc_zero",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "rt-alloc-test",
+        "allocations": 0,
+        "blocks": 64,
+        "samples": 32768,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_null_test_bitexact": {
+      "id": "dsp_null_test_bitexact",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "null-test",
+        "frames": 288000,
+        "channels": 2,
+        "sample_rate": 48000,
+        "max_abs_diff": 0,
+        "max_abs_diff_l": 0,
+        "max_abs_diff_r": 0,
+        "stereo_isolation": true,
+        "non_finite": 0,
+        "pass": true
+      }
+    },
+    "dsp_multi_sr_25_25_cpu_lt_0p015_0p030": {
+      "id": "dsp_multi_sr_25_25_cpu_lt_0p015_0p030",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "multi-sr-test",
+        "combinations_total": 25,
+        "combinations_passed": 25,
+        "total": 25,
+        "passed": 25,
+        "all_finite": true,
+        "rtf_48k": 0.01322307,
+        "rtf_96k": 0.02474505,
+        "rtf_48k_ok": true,
+        "rtf_96k_ok": true,
+        "warmth_stage1_rtf_48k": 0.002549204,
+        "strings_stage_rtf_48k": 0.0032046665,
+        "ml_brain_rtf_48k": 0.0017018375,
+        "chamber_stage_rtf_48k": 0.002166679,
+        "aether_stage_rtf_48k": 0.002816275,
+        "stage_cpu_ok": true,
+        "pass": true
+      }
+    },
+    "dsp_knob_sweep_no_spike": {
+      "id": "dsp_knob_sweep_no_spike",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "mode": "knob-sweep-bench",
+        "sample_rate": 48000,
+        "block_size": 512,
+        "blocks": 562,
+        "sweep_seconds": 5.99466667,
+        "sweep_rtf_48k": 0.0142350269,
+        "max_block_us": 410.575,
+        "p95_block_us": 197.541,
+        "non_finite": 0,
+        "allocations": 0,
+        "pass": true
+      }
+    },
+    "windows_vst3_v062_build_deploy": {
+      "id": "windows_vst3_v062_build_deploy",
+      "status": "PASS",
+      "pass": true,
+      "detail": {
+        "version_0p6_2": true,
+        "vst3_bytes": 9935338,
+        "vst3_md5": "352632310f24f90dc1160c951c0ede73",
+        "standalone_bytes": 11139672,
+        "dll_count": 17,
+        "bad_mingw_dlls": [],
+        "standalone_bad_mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "debug_sections": [],
+        "splash_off": true,
+        "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
+        "dest_md5": "352632310f24f90dc1160c951c0ede73",
+        "md5_match": true,
+        "per_user_duplicate_exists": false
+      }
+    }
+  }
+}

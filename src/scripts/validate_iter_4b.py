@@ -697,10 +697,10 @@ def main() -> int:
         sn_txt = (ROOT / "src/cli/vespera_ui_snapshot.cpp").read_text(encoding="utf-8")
         m = _re.search(r"project\(Vespera VERSION ([0-9.]+)", cmake_txt)
         ver = m.group(1) if m else "unknown"
-        ok_ver = (ver == "0.6.1" and ("VESPERA v" + ver) in sn_txt)
+        ok_ver = (ver == "0.6.2" and ("VESPERA v" + ver) in sn_txt)
         gate("version_current_audit", ok_ver, {
             "cmake_version": ver,
-            "cmake_version_0p5_2": ver == "0.6.1",
+            "cmake_version_0p5_2": ver == "0.6.2",
             "ui_snapshot_current": ("VESPERA v" + ver) in sn_txt,
         })
     except Exception as exc:

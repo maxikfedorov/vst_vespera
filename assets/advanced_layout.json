@@ -1581,7 +1581,13 @@
         610.0,
         432.0,
         314.0,
-        166.0
+        170.0
+      ],
+      "header_rect": [
+        610.0,
+        439.0,
+        314.0,
+        16.0
       ],
       "columns": [
         "CC",
@@ -1734,12 +1740,12 @@
       80.0,
       28.0
     ],
-    "current_version": "0.6.1",
+    "current_version": "0.6.2",
     "target_version": "1.0.0",
     "title": "VESPERA",
     "subtitle": "by FEDOROV",
     "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
-    "footer": "v0.6.1  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "footer": "v0.6.2  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
     "close_label": "Close"
   },
   "param_display_names": {

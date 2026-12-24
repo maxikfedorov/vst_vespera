@@ -1,0 +1,145 @@
+{
+  "mode": "perf-bench",
+  "hidpi_150": {
+    "dpi_scale": 1.5,
+    "logical_window": [
+      960,
+      720
+    ],
+    "physical_window": [
+      1440,
+      1080
+    ],
+    "full_frame_idle_ms": {
+      "mean_ms": 6.321901233333334,
+      "p95_ms": 7.136068
+    },
+    "full_frame_active_ms": {
+      "mean_ms": 7.539491716666666,
+      "p95_ms": 8.101584
+    },
+    "knob_drag_step_ms": {
+      "WARMTH": {
+        "mean_ms": 0.24939585,
+        "p95_ms": 0.340682,
+        "dirty_area_ratio": 0.009927662037037035
+      },
+      "MIX": {
+        "mean_ms": 0.1986541500000001,
+        "p95_ms": 0.216806,
+        "dirty_area_ratio": 0.008433159722222234
+      }
+    },
+    "meter_tick_ms": {
+      "mean_ms": 0.9896464999999999,
+      "p95_ms": 1.187306,
+      "dirty_area_ratio": 0.03069726562499998
+    },
+    "glow_crossfade_tick_ms": {
+      "mean_ms": 0.7039171666666669,
+      "p95_ms": 1.242143,
+      "dirty_area_ratio": 0.7747395833333337
+    }
+  },
+  "advanced_hidpi_150": {
+    "dpi_scale": 1.5,
+    "logical_window": [
+      960,
+      720
+    ],
+    "physical_window": [
+      1440,
+      1080
+    ],
+    "adv_knob_drag_ms": {
+      "mean_ms": 0.15951935,
+      "p95_ms": 0.182287,
+      "dirty_area_ratio": 0.0238310185185185
+    },
+    "astrolabe_tick_ms": {
+      "mean_ms": 0.3966232333333334,
+      "p95_ms": 0.429755,
+      "dirty_area_ratio": 0.1347800925925924
+    },
+    "drawer_slide_step_ms": {
+      "mean_ms": 0.1036248,
+      "p95_ms": 0.143252,
+      "timed_steps": 10,
+      "snapshot_builds": 1
+    }
+  },
+  "scales": {
+    "100": {
+      "window": [
+        960,
+        720
+      ],
+      "full_frame_idle_ms": {
+        "mean_ms": 3.07732045,
+        "p95_ms": 3.77139
+      },
+      "full_frame_active_ms": {
+        "mean_ms": 3.275943166666667,
+        "p95_ms": 4.191081
+      },
+      "knob_drag_step_ms": {
+        "WARMTH": {
+          "mean_ms": 0.13893145,
+          "p95_ms": 0.163663,
+          "dirty_area_ratio": 0.009927662037037035
+        },
+        "MIX": {
+          "mean_ms": 0.1226293833333334,
+          "p95_ms": 0.146544,
+          "dirty_area_ratio": 0.008433159722222234
+        }
+      },
+      "meter_tick_ms": {
+        "mean_ms": 0.6675132,
+        "p95_ms": 0.784264,
+        "dirty_area_ratio": 0.03069726562499998
+      },
+      "glow_crossfade_tick_ms": {
+        "mean_ms": 0.3300749666666666,
+        "p95_ms": 0.503122,
+        "dirty_area_ratio": 0.7747395833333337
+      }
+    },
+    "150": {
+      "window": [
+        1440,
+        1080
+      ],
+      "full_frame_idle_ms": {
+        "mean_ms": 6.386173233333334,
+        "p95_ms": 7.537888
+      },
+      "full_frame_active_ms": {
+        "mean_ms": 6.83655595,
+        "p95_ms": 9.273841
+      },
+      "knob_drag_step_ms": {
+        "WARMTH": {
+          "mean_ms": 0.2874709833333333,
+          "p95_ms": 0.492681,
+          "dirty_area_ratio": 0.009652777777777777
+        },
+        "MIX": {
+          "mean_ms": 0.2094129666666667,
+          "p95_ms": 0.251608,
+          "dirty_area_ratio": 0.00821180555555556
+        }
+      },
+      "meter_tick_ms": {
+        "mean_ms": 1.049817516666667,
+        "p95_ms": 1.451706,
+        "dirty_area_ratio": 0.02977505572702331
+      },
+      "glow_crossfade_tick_ms": {
+        "mean_ms": 0.7617932000000002,
+        "p95_ms": 1.445593,
+        "dirty_area_ratio": 0.771952160493827
+      }
+    }
+  }
+}

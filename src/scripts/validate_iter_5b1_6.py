@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """VESPERA Iteration 5B1.6 validator (numeric-only, no vision).
 
-Verifies physical-DPI-aware viewport mip caching (v0.6.1):
+Verifies physical-DPI-aware viewport mip caching (v0.6.2):
 HiDPI parity at 1.25x/1.5x vs direct uncached high-resampling reference,
 HiDPI perf smoothness at 1.5x, zero low-resampling quality in hot UI paint,
 high-res asset audit, idle timer, source hygiene, quick DSP regression and
-the Windows x64 v0.6.1 VST3 build/system deploy.
+the Windows x64 v0.6.2 VST3 build/system deploy.
 """
 from __future__ import annotations
 
@@ -183,7 +183,7 @@ def main() -> int:
         suite = snap_data.get("suite", {})
         st = suite.get("self_test", {})
         issues = []
-        if "VESPERA v0.6.1" not in str(snap_data.get("status_utf8", "")):
+        if "VESPERA v0.6.2" not in str(snap_data.get("status_utf8", "")):
             issues.append(f"version {snap_data.get('status_utf8')}")
         if not snap_data.get("sprite_cache_ready") or int(snap_data.get("sprite_decoded_count", 0)) < 20:
             issues.append("sprite cache not ready")
@@ -194,8 +194,8 @@ def main() -> int:
                 and sc.get("w150") == 1440 and sc.get("h150") == 1080):
             issues.append(f"scale check {sc}")
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        if "project(Vespera VERSION 0.6.1" not in cmake:
-            issues.append("CMake version != 0.6.1")
+        if "project(Vespera VERSION 0.6.2" not in cmake:
+            issues.append("CMake version != 0.6.2")
         gate("ui_snapshots_5b1_6_suite", not issues, {
             "issues": issues, "status_utf8": snap_data.get("status_utf8"),
             "sprite_decoded_count": snap_data.get("sprite_decoded_count"),
@@ -514,13 +514,13 @@ def main() -> int:
         gate("dsp_knob_sweep_no_spike", False, {"error": str(exc)})
 
     # ------------------------------------------------------------------
-    # 8. Windows v0.6.1 VST3 build + system deploy
+    # 8. Windows v0.6.2 VST3 build + system deploy
     # ------------------------------------------------------------------
     try:
         vst3 = WIN / "Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
         exe = WIN / "Vespera_artefacts/Release/Standalone/Vespera.exe"
         cmake = (ROOT / "CMakeLists.txt").read_text(encoding="utf-8")
-        version_ok = "project(Vespera VERSION 0.6.1" in cmake
+        version_ok = "project(Vespera VERSION 0.6.2" in cmake
         if not vst3.exists() or not exe.exists():
             raise RuntimeError("Windows artefacts missing")
         obj = run(["x86_64-w64-mingw32-objdump", "-p", vst3]).stdout
@@ -564,7 +564,7 @@ def main() -> int:
     result = {
         "out": str(OUT_JSON.relative_to(ROOT)),
         "iteration": "5b1.6",
-        "version": "0.6.1",
+        "version": "0.6.2",
         "elapsed_sec": round(time.time() - t_start, 2),
         "summary": {"passed": passed, "failed": failed, "total": len(gates),
                     "all_pass": failed == 0},
