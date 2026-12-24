@@ -368,12 +368,6 @@ void TopConsoleBar::paint(juce::Graphics& g)
     const juce::Rectangle<float> abDest(layout_.abCenter.x - abSize * 0.5f,
                                         layout_.abCenter.y - abSize * 0.5f,
                                         abSize, abSize);
-    if (std::abs(mouseBase_.x - layout_.abCenter.x) <= 17.0f
-        && std::abs(mouseBase_.y - layout_.abCenter.y) <= 17.0f)
-    {
-        g.setColour(layout_.brass.withAlpha(0.12f));
-        g.fillRoundedRectangle(abDest.reduced(1.0f), 5.0f);
-    }
     drawAtlasFrame(g, cache_.abAtlas(), juce::jlimit(0, 1, abSlot_), 2, abDest);
 }
 
@@ -442,6 +436,64 @@ PedalControls::PedalControls(const SpriteMipCache& cache, const UiLayout& layout
                              VesperaAudioProcessor& processor)
     : cache_(cache), layout_(layout), apvts_(apvts), processor_(processor)
 {
+}
+
+void PedalControls::syncHarmonyState()
+{
+    auto* raw = apvts_.getRawParameterValue("CORE_HARMONY");
+    const int newIndex = raw != nullptr
+                             ? juce::jlimit(0, 2, juce::roundToInt(raw->load()))
+                             : 1;
+    if (newIndex == harmonyIndex_)
+        return;
+    const int oldIndex = harmonyIndex_;
+    harmonyIndex_ = newIndex;
+    if (std::abs(newIndex - oldIndex) == 2)
+    {
+        startHarmonyTransition(oldIndex, newIndex);
+    }
+    else
+    {
+        stopTimer();
+        harmonyVisualFrom_ = harmonyVisualTo_ = newIndex;
+        harmonyTransitionT_ = 1.0f;
+        harmonyTransitioning_ = false;
+    }
+    repaint();
+}
+
+void PedalControls::startHarmonyTransition(int from, int to)
+{
+    harmonyVisualFrom_ = juce::jlimit(0, 2, from);
+    harmonyVisualTo_ = juce::jlimit(0, 2, to);
+    harmonyTransitionT_ = 0.0f;
+    harmonyTransitioning_ = true;
+    if (! isTimerRunning())
+        startTimerHz(60);
+}
+
+void PedalControls::timerCallback()
+{
+    harmonyTransitionT_ = juce::jmin(1.0f,
+        harmonyTransitionT_ + (1.0f / 60.0f) / 0.055f);
+    if (harmonyTransitionT_ >= 1.0f)
+    {
+        harmonyVisualFrom_ = harmonyVisualTo_ = harmonyIndex_;
+        harmonyTransitionT_ = 1.0f;
+        harmonyTransitioning_ = false;
+        stopTimer();
+    }
+    repaint();
+}
+
+int PedalControls::harmonyIndexFromPoint(juce::Point<float> p) const noexcept
+{
+    const auto r = layout_.harmonyDrawRect.toFloat();
+    if (p.y < r.getY() + r.getHeight() / 3.0f)
+        return 0;
+    if (p.y > r.getY() + r.getHeight() * 2.0f / 3.0f)
+        return 2;
+    return 1;
 }
 
 juce::Point<float> PedalControls::toBase(juce::Point<float> p) const noexcept
@@ -524,7 +576,7 @@ bool PedalControls::inKnobHit(int index, juce::Point<float> p) const noexcept
 
 bool PedalControls::inHarmonyHit(juce::Point<float> p) const noexcept
 {
-    const auto r = layout_.harmonyDrawRect.toFloat().expanded(14.0f, 8.0f);
+    const auto r = layout_.harmonyDrawRect.toFloat().expanded(8.0f, 8.0f);
     return r.contains(p);
 }
 
@@ -580,8 +632,6 @@ juce::String PedalControls::getTooltip()
     const int fs = footswitchAt(p);
     if (fs == 0) return "Chamber footswitch (CORE_CHAMBER_ON)";
     if (fs == 1) return "Aether footswitch (CORE_AETHER_ON)";
-    if (inHarmonyHit(p)) return "Harmony mode: RAW / ADAPT / LOCK";
-    if (inVoicingHit(p)) return "Voicing: PIANO / CELLO / ORGAN";
     return {};
 }
 
@@ -594,15 +644,12 @@ void PedalControls::drawReadout(juce::Graphics& g, int knobIndex) const
     const auto& spec = kParamSpecs[static_cast<size_t>(idx)];
     auto* raw = apvts_.getRawParameterValue(k.id);
     const float value = raw != nullptr ? raw->load() : spec.defaultValue;
-    juce::Rectangle<float> box(k.center.x - 58.0f, k.center.y - 68.0f, 116.0f, 34.0f);
+    // Compact value-only readout: the parameter name is already baked on the pedal.
+    const juce::Rectangle<float> box(k.center.x - 33.0f, k.center.y - 56.0f, 66.0f, 22.0f);
     g.setColour(juce::Colour(0xF0151311));
     g.fillRoundedRectangle(box, 5.0f);
-    g.setColour(layout_.brass.withAlpha(0.8f));
+    g.setColour(layout_.brass.withAlpha(0.75f));
     g.drawRoundedRectangle(box, 5.0f, 1.0f);
-    g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
-    g.drawText(k.label, box.removeFromTop(14.0f).reduced(4.0f, 0.0f),
-               juce::Justification::centred, false);
     drawFormattedValue(g, spec, value, box, layout_.ivory, 11.0f);
 }
 
@@ -627,24 +674,51 @@ void PedalControls::paint(juce::Graphics& g)
         drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
     }
 
-    // HARMONY 3-position toggle.
+    // HARMONY 3-position lever: fixed hinge, 55 ms crossfade RAW<->LOCK via ADAPT.
     {
-        auto* raw = apvts_.getRawParameterValue("CORE_HARMONY");
-        const int frame = raw != nullptr ? juce::jlimit(0, 2, juce::roundToInt(raw->load())) : 1;
         const auto dest = layout_.harmonyDrawRect.toFloat();
-        if (draggingHarmony_)
+        auto drawFrame = [&](int frame, float alpha)
         {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillRoundedRectangle(dest.expanded(3.0f), 5.0f);
+            if (alpha <= 0.001f)
+                return;
+            if (alpha < 0.999f)
+            {
+                g.beginTransparencyLayer(alpha);
+                drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
+                g.endTransparencyLayer();
+            }
+            else
+            {
+                drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
+            }
+        };
+        if (harmonyTransitioning_)
+        {
+            if (harmonyTransitionT_ < 0.5f)
+            {
+                const float k = harmonyTransitionT_ * 2.0f;
+                drawFrame(harmonyVisualFrom_, 1.0f - k);
+                drawFrame(1, k);
+            }
+            else
+            {
+                const float k = (harmonyTransitionT_ - 0.5f) * 2.0f;
+                drawFrame(1, 1.0f - k);
+                drawFrame(harmonyVisualTo_, k);
+            }
         }
-        drawAtlasFrame(g, cache_.harmonyAtlas(), frame, 3, dest);
+        else
+        {
+            drawFrame(harmonyIndex_, 1.0f);
+        }
     }
 
-    // VOICING selector at calibrated angles.
+    // VOICING selector at calibrated angles + active word highlight.
     {
         auto* raw = apvts_.getRawParameterValue("CORE_VOICING");
         const int choice = raw != nullptr ? juce::jlimit(0, 2, juce::roundToInt(raw->load())) : 0;
-        const float angle = layout_.voicing[static_cast<size_t>(choice)].angleDegFromTop * kPi / 180.0f;
+        const auto& vp = layout_.voicing[static_cast<size_t>(choice)];
+        const float angle = vp.angleDegFromTop * kPi / 180.0f;
         const float d = layout_.voicingDiameter;
         const juce::Rectangle<float> dest(layout_.voicingCenter.x - d * 0.5f,
                                           layout_.voicingCenter.y - d * 0.5f, d, d);
@@ -654,6 +728,12 @@ void PedalControls::paint(juce::Graphics& g)
             g.fillEllipse(dest.expanded(4.0f));
         }
         drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+        const auto lr = vp.labelRect.toFloat();
+        if (lr.getWidth() > 0.0f && lr.getHeight() > 0.0f)
+        {
+            const auto hdest = lr.expanded(lr.getWidth() * 0.125f, lr.getHeight() * 0.25f);
+            drawAtlasFrame(g, cache_.voicingHighlightAtlas(), choice, 3, hdest);
+        }
     }
 
     // Footswitches.
@@ -743,9 +823,10 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
     }
     if (inHarmonyHit(mouseBase_))
     {
-        draggingHarmony_ = true;
-        choiceDragAccum_ = 0.0f;
-        cycleChoice("CORE_HARMONY", 1);
+        const int zone = harmonyIndexFromPoint(mouseBase_);
+        const int target = zone == harmonyIndex_ ? (harmonyIndex_ + 1) % 3 : zone;
+        setChoice("CORE_HARMONY", target);
+        syncHarmonyState();
         repaint();
         return;
     }
@@ -790,23 +871,6 @@ void PedalControls::mouseDrag(const juce::MouseEvent& e)
         repaint();
         return;
     }
-    if (draggingHarmony_)
-    {
-        choiceDragAccum_ += (mouseBase_.y - dragStartY_);
-        dragStartY_ = mouseBase_.y;
-        while (choiceDragAccum_ >= 26.0f)
-        {
-            choiceDragAccum_ -= 26.0f;
-            cycleChoice("CORE_HARMONY", 1);
-        }
-        while (choiceDragAccum_ <= -26.0f)
-        {
-            choiceDragAccum_ += 26.0f;
-            cycleChoice("CORE_HARMONY", -1);
-        }
-        repaint();
-        return;
-    }
     if (draggingVoicing_)
     {
         choiceDragAccum_ += (dragStartY_ - mouseBase_.y);
@@ -844,8 +908,6 @@ void PedalControls::mouseUp(const juce::MouseEvent& e)
         dragKnob_ = -1;
         repaint();
     }
-    if (draggingHarmony_)
-        draggingHarmony_ = false;
     if (draggingVoicing_)
         draggingVoicing_ = false;
     if (pressedFootswitch_ >= 0)
@@ -872,7 +934,20 @@ void PedalControls::mouseDoubleClick(const juce::MouseEvent& e)
     mouseBase_ = toBase(e.position);
     const int k = knobAt(mouseBase_);
     if (k < 0)
+    {
+        if (inHarmonyHit(mouseBase_))
+        {
+            if (auto* p = param("CORE_HARMONY"))
+            {
+                const int def = juce::jlimit(0, 2, juce::roundToInt(
+                    p->convertFrom0to1(p->getDefaultValue())));
+                setChoice("CORE_HARMONY", def);
+                syncHarmonyState();
+                repaint();
+            }
+        }
         return;
+    }
     const auto& id = layout_.mainKnobs[static_cast<size_t>(k)].id;
     const int idx = findParamIndex(id.toRawUTF8());
     if (idx < 0)
@@ -987,15 +1062,12 @@ void BottomConsoleBar::drawReadout(juce::Graphics& g, int jackIndex) const
     auto* raw = apvts_.getRawParameterValue(id);
     const float value = raw != nullptr ? raw->load() : spec.defaultValue;
     const auto center = jackIndex == 0 ? layout_.mixCenter : layout_.outCenter;
-    juce::Rectangle<float> box(center.x - 52.0f, center.y - 68.0f, 104.0f, 34.0f);
+    // Compact value-only readout: MIX/OUT names are already baked on the console.
+    const juce::Rectangle<float> box(center.x - 30.0f, center.y - 56.0f, 60.0f, 22.0f);
     g.setColour(juce::Colour(0xF0151311));
     g.fillRoundedRectangle(box, 5.0f);
-    g.setColour(layout_.brass.withAlpha(0.8f));
+    g.setColour(layout_.brass.withAlpha(0.75f));
     g.drawRoundedRectangle(box, 5.0f, 1.0f);
-    g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::boldFont(8.5f));
-    g.drawText(spec.displayName, box.removeFromTop(14.0f).reduced(4.0f, 0.0f),
-               juce::Justification::centred, false);
     drawFormattedValue(g, spec, value, box, layout_.ivory, 11.0f);
 }
 

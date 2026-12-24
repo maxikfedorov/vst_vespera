@@ -2,7 +2,7 @@
   "iteration": "5B1",
   "version": "0.5.0",
   "validator": "src/scripts/validate_iter_5b1.py",
-  "elapsed_s": 8.51,
+  "elapsed_s": 10.36,
   "summary": {
     "passed": 20,
     "failed": 0,
@@ -37,10 +37,10 @@
       "status": "PASS",
       "pass": true,
       "detail": {
-        "total_bytes": 2188949,
+        "total_bytes": 2213753,
         "budget_bytes": 6291456,
-        "total_mib": 2.0875,
-        "file_count": 26
+        "total_mib": 2.1112,
+        "file_count": 27
       }
     },
     "layout_roi_fixed": {
@@ -182,13 +182,71 @@
         },
         "harmony_tint": {
           "mean_rgb": [
-            124.84,
-            109.37,
-            86.04
+            124.68,
+            109.02,
+            85.74
           ],
-          "r_over_g": 1.141,
-          "g_over_b": 1.271
+          "r_over_g": 1.144,
+          "g_over_b": 1.272
         },
+        "harmony_frames_aligned": [
+          {
+            "bbox": [
+              83,
+              54,
+              173,
+              174
+            ],
+            "x_center": 128.0
+          },
+          {
+            "bbox": [
+              83,
+              83,
+              174,
+              173
+            ],
+            "x_center": 128.5
+          },
+          {
+            "bbox": [
+              83,
+              83,
+              174,
+              207
+            ],
+            "x_center": 128.5
+          }
+        ],
+        "voicing_label_boxes": {
+          "PIANO": [
+            637.95,
+            317.54,
+            28.48,
+            7.12
+          ],
+          "CELLO": [
+            667.61,
+            306.86,
+            29.27,
+            6.72
+          ],
+          "ORGAN": [
+            693.72,
+            317.54,
+            32.44,
+            7.12
+          ]
+        },
+        "voicing_highlight_lum": {
+          "PIANO": 129.48,
+          "CELLO": 91.33,
+          "ORGAN": 91.29
+        },
+        "harmony_animation": "55 ms crossfade RAW<->LOCK via ADAPT, fixed hinge",
+        "readout_mode": "compact value-only",
+        "hover_frames_removed": true,
+        "tooltip_style": "dark obsidian + brass hairline",
         "save_gear_icon_quality": {
           "icon_save.png": {
             "size": [
@@ -289,36 +347,36 @@
               960,
               720
             ],
-            "bytes": 749728,
-            "mean": 45.527,
-            "std": 28.909
+            "bytes": 749606,
+            "mean": 45.538,
+            "std": 28.94
           },
           "active": {
             "size": [
               960,
               720
             ],
-            "bytes": 757461,
-            "mean": 47.566,
-            "std": 32.715
+            "bytes": 757377,
+            "mean": 47.577,
+            "std": 32.741
           },
           "about": {
             "size": [
               960,
               720
             ],
-            "bytes": 365174,
+            "bytes": 365164,
             "mean": 21.353,
             "std": 20.322
           }
         },
-        "idle_vs_active_mean_abs_diff": 0.0146604786977264,
-        "active_vs_about_mean_abs_diff": 0.1179093023802067,
+        "idle_vs_active_mean_abs_diff": 0.01465735823657906,
+        "active_vs_about_mean_abs_diff": 0.1179473077057936,
         "meter_inL_idle_mean": 32.3,
         "meter_inL_active_mean": 82.24,
         "about_corner_mean": 26.84,
         "idle_corner_mean": 71.35,
-        "sprite_decoded_count": 19,
+        "sprite_decoded_count": 20,
         "status_utf8": "VESPERA v0.5.0 · 48 APVTS · Stereo"
       }
     },
@@ -482,15 +540,15 @@
         "total": 25,
         "passed": 25,
         "all_finite": true,
-        "rtf_48k": 0.0141651502,
-        "rtf_96k": 0.026710536,
+        "rtf_48k": 0.0136496556,
+        "rtf_96k": 0.0257025315,
         "rtf_48k_ok": true,
         "rtf_96k_ok": true,
-        "warmth_stage1_rtf_48k": 0.002867504,
-        "strings_stage_rtf_48k": 0.0034187045,
-        "ml_brain_rtf_48k": 0.0018040525,
-        "chamber_stage_rtf_48k": 0.002347003,
-        "aether_stage_rtf_48k": 0.0031291545,
+        "warmth_stage1_rtf_48k": 0.0026167875,
+        "strings_stage_rtf_48k": 0.0032459705,
+        "ml_brain_rtf_48k": 0.001695508,
+        "chamber_stage_rtf_48k": 0.002216766,
+        "aether_stage_rtf_48k": 0.0029623205,
         "stage_cpu_ok": true,
         "pass": true,
         "thresholds": {
@@ -510,12 +568,12 @@
         "wake_transitions": 1,
         "waited_blocks_to_sleep": 595,
         "waited_seconds_to_sleep": 6.34666667,
-        "active_seconds": 0.026798537,
-        "sleep_seconds_per_run": 0.00013702319,
-        "speedup": 195.576654,
+        "active_seconds": 0.026068152,
+        "sleep_seconds_per_run": 0.00013295349,
+        "speedup": 196.069708,
         "woke": true,
         "zero_sample_wake": true,
-        "denormal_tail_cpu_ratio": 1.01018987,
+        "denormal_tail_cpu_ratio": 0.999422693,
         "denormal_tail_ok": true,
         "locked_sleeping": false,
         "locked_sleep_transitions": 0,
@@ -605,9 +663,9 @@
       "pass": true,
       "detail": {
         "version_0p5_0": true,
-        "vst3_bytes": 8966634,
-        "vst3_md5": "8d4646ba73126f448f80c2ad0d07a8a5",
-        "standalone_bytes": 10170968,
+        "vst3_bytes": 8995306,
+        "vst3_md5": "d1f976556e6b7075ada1f4cf80b2bcdb",
+        "standalone_bytes": 10200664,
         "dll_count": 17,
         "bad_mingw_dlls": [],
         "standalone_bad_mingw_dlls": [],
@@ -619,7 +677,7 @@
         "debug_sections": [],
         "splash_off": true,
         "dest": "/mnt/c/Program Files/Common Files/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3",
-        "dest_md5": "8d4646ba73126f448f80c2ad0d07a8a5",
+        "dest_md5": "d1f976556e6b7075ada1f4cf80b2bcdb",
         "md5_match": true,
         "per_user_duplicate_exists": false
       }
@@ -634,8 +692,8 @@
           1920,
           1440
         ],
-        "bytes": 1915699,
-        "std": 29.064
+        "bytes": 1915596,
+        "std": 29.082
       }
     }
   }

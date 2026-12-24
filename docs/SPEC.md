@@ -25,7 +25,7 @@
   `vespera_engine.h/.cpp`.
 - `src/processor/`: `parameter_layout.h/.cpp`, `plugin_processor.h/.cpp`, `plugin_editor.h/.cpp`.
 - `src/ui/`: `vespera_look_and_feel.h/.cpp`, `ui_layout.h/.cpp` (парсер `layout.json`/`advanced_layout.json`),
-  `sprite_mip_cache.h/.cpp` (синхронный кэш 19 изображений из BinaryData), `preset_manager.h/.cpp`
+  `sprite_mip_cache.h/.cpp` (синхронный кэш 20 изображений из BinaryData), `preset_manager.h/.cpp`
   (15 заводских + `User`, A/B, Undo/Redo, Mix-Lock), `vespera_console_ui.h/.cpp`
   (`ConsoleBackground`, `PedalFaceplate`, `LedSegmentMeter`, `TopConsoleBar`, `PedalControls`,
   `BottomConsoleBar`, `AboutOverlay`).
@@ -34,9 +34,10 @@
 - `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `audit_iter_0.py`,
   `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..`validate_iter_5b1.py`,
   `calibrate_ui_5a.py`, прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`, `render_max_audition_2a2.py`.
-- `assets/` (26 файлов, `2 188 949 B` = `2.0875 MiB` при бюджете `6.0 MiB`): 4 TTF, `console_plate.jpg`,
+- `assets/` (27 файлов, `2 213 753 B` = `2.1112 MiB` при бюджете `6.0 MiB`): 4 TTF, `console_plate.jpg`,
   5 плит `pedal_plate_{1_v1,2_glow,3_glow_v2,4_glow_v3,5_glow_v4}.jpg`, `pedal_alpha_mask.png`,
-  `knob_pedal.png`, `knob_console_brass.png`, `toggle_harmony_3pos.png`, `switch_ab_2pos.png`,
+  `knob_pedal.png`, `knob_console_brass.png`, `toggle_harmony_3pos.png` (3 aligned frames `256×256`),
+  `voicing_labels_highlight.png` (3 frames `160×48`), `switch_ab_2pos.png`,
   `fs_button.png`, `icon_{undo,redo,save,gear,mixlock,lock_closed,lock_open}.png`, `layout.json`,
   `advanced_layout.json`, `presets_5a.json`.
 - `cmake/toolchain-mingw-w64-x86_64.cmake`, `cmake/mingw_win_shim/Windows.h`, `docs/runbooks/*`;
@@ -57,7 +58,7 @@
 - Windows Release (`build_win/`, gitignored, MinGW-w64 posix): `Vespera_VST3`, `Vespera_Standalone` (`v0.5.0`);
   `-static`, `strip --strip-unneeded`, `VST3_AUTO_MANIFEST FALSE`, `JUCE_DISPLAY_SPLASH_SCREEN=0`,
   `JUCE_MODAL_LOOPS_PERMITTED` отсутствует.
-- Windows VST3 `v0.5.0` (`8 966 634 B`, MD5 `74739534246a64170965dfc74180d713`): `0` MinGW DLL,
+- Windows VST3 `v0.5.0` (`8 995 306 B`, MD5 `d1f976556e6b7075ada1f4cf80b2bcdb`): `0` MinGW DLL,
   3 экспорта (`ExitDll`, `GetPluginFactory`, `InitDll`), без debug/symtab; системный деплой
   `C:\Program Files\Common Files\VST3\Vespera.vst3`, MD5 совпадает, per-user дубль отсутствует.
 - `VesperaAssets`: BinaryData вшивает `assets/*.ttf`, `*.png`, `*.jpg`, `*.json`.
@@ -98,23 +99,31 @@
   исходный тёмный цвет), `Save` справа от капсулы (`667.0,64.5`, `21×21`, векторный high-res),
   `Settings Gear` справа вверху (`850.5,64.0`, `26×26`, векторный `256×256`), `Mix-Lock` справа от `MIX`
   (`147.5,661.0`, bbox `20×20`, opacity `0.60` (прозрачность 40%), centred-блит с нативным аспектом TENEBRA `84×91`/`91×111`);
-  стрелки капсулы `◀` влево / `▶` вправо; 6 ручек педали `d=56`; `HARMONY` draw rect `51.5×86.5`
-  с латунно-медовым оттенком ассета.
+  стрелки капсулы `◀` влево / `▶` вправо; 6 ручек педали `d=56`; `HARMONY` — 3 выровненных кадра
+  `256×256` (общий hinge `(128,128)`, nut alignment error `1.0 px`) с латунно-медовым оттенком,
+  draw rect `103×103` вокруг центра рычага.
 - `PedalFaceplate`: плавный 5-ступенчатый кроссфейд плит `v1 → glow → glow_v2 → glow_v3 → glow_v4`
   по сглаженной энергии аудио и `CHAMBER/STRINGS/AETHER`; при `Reactive Artwork = off` — статичный `v1`;
   процедурные струны/полигоны эф не рисуются (используются плиты с золотыми струнами).
-- `PedalControls`: 6 ручек (`knob_pedal.png`, `d=56`, `-135°..+135°`, double-click default, Shift/Ctrl fine,
-  `KnobReadoutOverlay`), `HARMONY` 3-кадровый атлас `51.5×86.5` (латунно-медовый оттенок), `VOICING` по углам
-  `PIANO -38.559° / CELLO +2.930° / ORGAN +43.072°`, 2 футсвича `fs_button.png` (press `0.955`,
-  `dy +1.1 px`, `0.84`), 2 процедурных LED (`CHAMBER` янтарь, `AETHER` шампань).
+- `PedalControls`: 6 ручек (`knob_pedal.png`, `d=56`, `-135°..+135°`, double-click default, Shift/Ctrl fine),
+  компактный value-only readout без повторения имени параметра; `HARMONY` — 3 полных кадра `256×256`
+  с фиксированным центром, `55 ms` crossfade `RAW↔LOCK` через `ADAPT`, snap для соседних позиций,
+  клик по верхней/средней/нижней трети выбирает позицию, клик по активной зоне циклит, double-click
+  сбрасывает на `ADAPT`; без hover/drag-подложки и тултипа; `VOICING` по углам
+  `PIANO -38.559° / CELLO +2.930° / ORGAN +43.072°` с подсветкой активного слова
+  (`voicing_labels_highlight.png`, точные маски запечённых глифов `PIANO/CELLO/ORGAN`, honey/ivory glow);
+  2 футсвича `fs_button.png` (press `0.955`, `dy +1.1 px`, `0.84`), 2 процедурных LED (`CHAMBER` янтарь,
+  `AETHER` шампань).
 - `LedSegmentMeter`: `IN/OUT` стерео, 52 сегмента на канал, `dB→y` по 6 делениям, attack 4 мс /
   decay 120 мс, peak-hold 1.2 с, градиент янтарь→шампань, unlit `#231E18`; питание от lock-free пиков.
 - `TopConsoleBar`: селектор пресета без программных рамок/фонов/обводок (рамка остаётся запечённой на
   `console_plate.jpg`) — только имя (шрифт `14.5 px`, воздух до стрелок/краёв) + маркер `*` и стрелки
   `◀/▶`; иконки `Save` (векторный `256×256` из 1024 px supersampling), `Undo/Redo` (dimmed), `Gear`
-  (векторный `256×256`), `A/B` (`switch_ab_2pos.png`, `42 px`), клик `FEDOROV` → `AboutOverlay`.
+  (векторный `256×256`), `A/B` (`switch_ab_2pos.png`, `42 px`, без hover-подложки), клик `FEDOROV` →
+  `AboutOverlay`. Тултипы оформлены тёмным `obsidian` с латунной рамкой (`VesperaLookAndFeel::drawTooltip`).
 - `BottomConsoleBar`: `MIX`/`OUT` латунные ручки d=44 в гнёздах d=53 без лишних колец/обводок,
-  `Mix-Lock` (closed/open, `20×20`), кликабельный язычок `ADVANCED` с тултипом/подсветкой (шторка не раскрывается).
+  компактный value-only readout; `Mix-Lock` (closed/open, `20×20`), кликабельный язычок `ADVANCED`
+  с тултипом/подсветкой (шторка не раскрывается).
 - `PresetManager`: `Init` + 14 заводских из `presets_5a.json` + `User` в `AppData/Vespera/Presets`;
   выпадающее меню, `A/B` слоты всех 48 параметров, `Undo/Redo` через `UndoManager`, `Mix-Lock`
   сохраняет `SYS_MIX` при смене пресетов.
@@ -134,13 +143,13 @@
 ## 6. Валидация `validate_iter_5b1.py` и результаты
 
 - `src/scripts/validate_iter_5b1.py` → `docs/iterations/iter_5b1/plots/validation_iter_5b1.json`:
-  **20 PASS / 0 FAIL**: `assets_le_6mib` (`2.0844 MiB`), `layout_roi_fixed` (ошибки ROI `<=3.54 px`, пропорции Undo/Redo `1.3617` vs `1.368`, рамка капсулы на месте),
+  **20 PASS / 0 FAIL**: `assets_le_6mib` (`2.1112 MiB`), `layout_roi_fixed` (ошибки ROI `<=3.54 px`, пропорции Undo/Redo `1.3617` vs `1.368`, рамка капсулы на месте, выравнивание кадров `HARMONY` `x_center 128.0/128.5/128.5`, подсветка `VOICING` `PIANO 129.5` vs `CELLO 91.3 / ORGAN 91.3`, value-only readout, тёмные тултипы, удалённые hover-подложки),
   `no_duplicate_baked_text_audit`, `ui_snapshots_3_states_nonblank` (`idle/active/about`, diff
   `0.0148 / 0.1184`, метры `32.3 → 82.2`), `ui_scale_85_150_fixed` (`816×612`/`1440×1080`,
   `resizable=false`), `gui_idle_timer_stops_audit` (`idle_repaint_count=0`), `presets_15_user_ab_undo_redo_mixlock`,
   `utf8_source_audit_zero`, `dsp_isolation_no_juce`, `sse2_flags_no_avx2`, `no_modal_loops_in_vst3`,
   `dsp_rt_alloc_zero`, `dsp_null_test_bitexact`, `dsp_silence_sweep_lt_minus120`,
-  `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` (CPU `0.014292 @48k` / `0.027043 @96k`), `dsp_hibernation_ge_3x`,
+  `dsp_multi_sr_25_25_cpu_lt_0p015_0p030` (CPU `0.013650 @48k` / `0.025703 @96k`), `dsp_hibernation_ge_3x`,
   `dsp_dead_control_48_of_48`, `registry_48_frozen`, `windows_vst3_v050_build_deploy`, `review_sheet_built`.
 - Регрессия `validate_iter_4b.py`: **19 PASS / 0 FAIL** (включая 3B 37/37, CPU `0.014462 @48k` /
   `0.027363 @96k`, Windows build/deploy, 9 audition WAV).

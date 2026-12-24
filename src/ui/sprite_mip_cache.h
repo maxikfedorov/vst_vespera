@@ -24,6 +24,7 @@ public:
     const juce::Image& knobPedal() const noexcept { return knobPedal_; }
     const juce::Image& knobBrass() const noexcept { return knobBrass_; }
     const juce::Image& harmonyAtlas() const noexcept { return harmonyAtlas_; }
+    const juce::Image& voicingHighlightAtlas() const noexcept { return voicingHighlightAtlas_; }
     const juce::Image& abAtlas() const noexcept { return abAtlas_; }
     const juce::Image& fsButton() const noexcept { return fsButton_; }
     const juce::Image& icon(const juce::String& id) const noexcept;
@@ -39,6 +40,7 @@ private:
     juce::Image knobPedal_;
     juce::Image knobBrass_;
     juce::Image harmonyAtlas_;
+    juce::Image voicingHighlightAtlas_;
     juce::Image abAtlas_;
     juce::Image fsButton_;
     juce::Image iconUndo_;

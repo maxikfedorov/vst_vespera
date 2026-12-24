@@ -118,7 +118,8 @@ private:
 };
 
 class PedalControls final : public juce::Component,
-                            public juce::SettableTooltipClient
+                            public juce::SettableTooltipClient,
+                            private juce::Timer
 {
 public:
     PedalControls(const SpriteMipCache& cache, const UiLayout& layout,
@@ -140,9 +141,13 @@ public:
         aetherLed_ = aether;
     }
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
+    void syncHarmonyState();
     std::function<void()> onWake;
 
 private:
+    void timerCallback() override;
+    void startHarmonyTransition(int from, int to);
+    int harmonyIndexFromPoint(juce::Point<float> p) const noexcept;
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
     bool inKnobHit(int index, juce::Point<float> p) const noexcept;
     bool inHarmonyHit(juce::Point<float> p) const noexcept;
@@ -167,7 +172,11 @@ private:
     int dragKnob_ = -1;
     float dragStartNorm_ = 0.0f;
     float dragStartY_ = 0.0f;
-    bool draggingHarmony_ = false;
+    int harmonyIndex_ = 1;
+    int harmonyVisualFrom_ = 1;
+    int harmonyVisualTo_ = 1;
+    float harmonyTransitionT_ = 1.0f;
+    bool harmonyTransitioning_ = false;
     bool draggingVoicing_ = false;
     float choiceDragAccum_ = 0.0f;
     int pressedFootswitch_ = -1;

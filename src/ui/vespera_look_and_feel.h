@@ -9,6 +9,8 @@ class VesperaLookAndFeel : public juce::LookAndFeel_V4
 public:
     VesperaLookAndFeel();
 
+    void drawTooltip(juce::Graphics&, const juce::String& text, int width, int height) override;
+
     static juce::Font displayFont(float height);
     static juce::Font uiFont(float height);
     static juce::Font boldFont(float height);

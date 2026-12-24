@@ -2899,14 +2899,20 @@
             330.61
           ],
           "label_center_canvas": [
-            641.62,
-            306.83
+            652.19,
+            321.1
           ],
           "label_rect_canvas": [
-            614.62,
-            298.83,
-            54,
-            16
+            637.95,
+            317.54,
+            28.48,
+            7.12
+          ],
+          "label_source_rect": [
+            1425,
+            929,
+            72,
+            18
           ]
         },
         "CELLO": {
@@ -2924,14 +2930,20 @@
             321.46
           ],
           "label_center_canvas": [
-            683.44,
-            293.39
+            682.25,
+            310.22
           ],
           "label_rect_canvas": [
-            656.44,
-            285.39,
-            54,
-            16
+            667.61,
+            306.86,
+            29.27,
+            6.72
+          ],
+          "label_source_rect": [
+            1500,
+            902,
+            74,
+            17
           ]
         },
         "ORGAN": {
@@ -2949,16 +2961,42 @@
             330.72
           ],
           "label_center_canvas": [
-            722.61,
-            310.02
+            709.94,
+            321.1
           ],
           "label_rect_canvas": [
-            695.61,
-            302.02,
-            54,
-            16
+            693.72,
+            317.54,
+            32.44,
+            7.12
+          ],
+          "label_source_rect": [
+            1566,
+            929,
+            82,
+            18
           ]
         }
+      },
+      "label_boxes_source": {
+        "PIANO": [
+          1425,
+          929,
+          72,
+          18
+        ],
+        "CELLO": [
+          1500,
+          902,
+          74,
+          17
+        ],
+        "ORGAN": [
+          1566,
+          929,
+          82,
+          18
+        ]
       },
       "order": [
         "PIANO",
@@ -3244,24 +3282,31 @@
       ],
       "sprite": "assets/toggle_harmony_3pos.png",
       "sprite_atlas": [
-        384,
-        216
+        768,
+        256
       ],
       "frame_size": [
-        128,
-        216
+        256,
+        256
       ],
       "labels": [
         "RAW",
         "ADAPT",
         "LOCK"
       ],
+      "hinge_sprite": [
+        128.0,
+        128.0
+      ],
+      "nut_alignment_error": 1.0,
+      "animation": "55 ms crossfade RAW<->LOCK through ADAPT; snap adjacent",
       "draw_rect_canvas": [
-        249.28,
-        312.06,
-        51.5,
-        86.5
-      ]
+        223.53,
+        303.81,
+        103.0,
+        103.0
+      ],
+      "draw_size_canvas": 103.0
     },
     "voicing": {
       "id": "CORE_VOICING",
@@ -3297,14 +3342,20 @@
             330.61
           ],
           "label_center_canvas": [
-            641.62,
-            306.83
+            652.19,
+            321.1
           ],
           "label_rect_canvas": [
-            614.62,
-            298.83,
-            54,
-            16
+            637.95,
+            317.54,
+            28.48,
+            7.12
+          ],
+          "label_source_rect": [
+            1425,
+            929,
+            72,
+            18
           ]
         },
         "CELLO": {
@@ -3322,14 +3373,20 @@
             321.46
           ],
           "label_center_canvas": [
-            683.44,
-            293.39
+            682.25,
+            310.22
           ],
           "label_rect_canvas": [
-            656.44,
-            285.39,
-            54,
-            16
+            667.61,
+            306.86,
+            29.27,
+            6.72
+          ],
+          "label_source_rect": [
+            1500,
+            902,
+            74,
+            17
           ]
         },
         "ORGAN": {
@@ -3347,17 +3404,32 @@
             330.72
           ],
           "label_center_canvas": [
-            722.61,
-            310.02
+            709.94,
+            321.1
           ],
           "label_rect_canvas": [
-            695.61,
-            302.02,
-            54,
-            16
+            693.72,
+            317.54,
+            32.44,
+            7.12
+          ],
+          "label_source_rect": [
+            1566,
+            929,
+            82,
+            18
           ]
         }
-      }
+      },
+      "highlight_sprite": "assets/voicing_labels_highlight.png",
+      "highlight_atlas": [
+        480,
+        48
+      ],
+      "highlight_frame_size": [
+        160,
+        48
+      ]
     },
     "footswitches": {
       "CHAMBER": {
@@ -3605,7 +3677,7 @@
       "sprite": "assets/switch_ab_2pos.png",
       "source": "reference_roi_diff"
     },
-    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, opacity 80%, original aspect from TENEBRA native 84x91/91x111); RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint."
+    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, opacity 60% / transparency 40%, original aspect from TENEBRA native 84x91/91x111); RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint."
   },
   "meters": {
     "in": {
@@ -4002,12 +4074,12 @@
     "toggle_harmony_3pos": {
       "asset": "assets/toggle_harmony_3pos.png",
       "atlas": [
-        384,
-        216
+        768,
+        256
       ],
       "frame_size": [
-        128,
-        216
+        256,
+        256
       ],
       "frames": 3,
       "labels": [
@@ -4015,7 +4087,94 @@
         "ADAPT",
         "LOCK"
       ],
-      "source": "toggle_register_3pos.png"
+      "source": "toggle_register_3pos.png",
+      "hinge": [
+        128.0,
+        128.0
+      ],
+      "source_to_sprite_scale": 0.141176,
+      "nut_alignment_error": 1.0,
+      "states": [
+        {
+          "state": "RAW",
+          "nut_centre_256": [
+            128.0,
+            129.0
+          ],
+          "nut_centre_error_px": 1.0
+        },
+        {
+          "state": "ADAPT",
+          "nut_centre_256": [
+            128.0,
+            128.0
+          ],
+          "nut_centre_error_px": 0.0
+        },
+        {
+          "state": "LOCK",
+          "nut_centre_256": [
+            129.0,
+            128.0
+          ],
+          "nut_centre_error_px": 1.0
+        }
+      ]
+    },
+    "voicing_labels_highlight": {
+      "asset": "assets/voicing_labels_highlight.png",
+      "atlas": [
+        480,
+        48
+      ],
+      "frame_size": [
+        160,
+        48
+      ],
+      "frames": 3,
+      "core_rect_in_frame": [
+        16,
+        8,
+        128,
+        32
+      ],
+      "labels": [
+        "PIANO",
+        "CELLO",
+        "ORGAN"
+      ],
+      "audit": {
+        "PIANO": {
+          "source_box": [
+            1425,
+            929,
+            72,
+            18
+          ],
+          "glyph_pixels": 1994,
+          "max_alpha": 255
+        },
+        "CELLO": {
+          "source_box": [
+            1500,
+            902,
+            74,
+            17
+          ],
+          "glyph_pixels": 1987,
+          "max_alpha": 255
+        },
+        "ORGAN": {
+          "source_box": [
+            1566,
+            929,
+            82,
+            18
+          ],
+          "glyph_pixels": 2050,
+          "max_alpha": 255
+        }
+      }
     },
     "switch_ab_2pos": {
       "asset": "assets/switch_ab_2pos.png",

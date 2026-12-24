@@ -83,6 +83,8 @@ SpriteMipCache::SpriteMipCache()
                               BinaryData::knob_console_brass_pngSize);
     harmonyAtlas_ = loadEmbedded(BinaryData::toggle_harmony_3pos_png,
                                  BinaryData::toggle_harmony_3pos_pngSize);
+    voicingHighlightAtlas_ = loadEmbedded(BinaryData::voicing_labels_highlight_png,
+                                          BinaryData::voicing_labels_highlight_pngSize);
     abAtlas_ = loadEmbedded(BinaryData::switch_ab_2pos_png, BinaryData::switch_ab_2pos_pngSize);
     fsButton_ = loadEmbedded(BinaryData::fs_button_png, BinaryData::fs_button_pngSize);
     iconUndo_ = loadEmbedded(BinaryData::icon_undo_png, BinaryData::icon_undo_pngSize);
@@ -95,7 +97,8 @@ SpriteMipCache::SpriteMipCache()
     iconLockOpen_ = loadEmbedded(BinaryData::icon_lock_open_png,
                                  BinaryData::icon_lock_open_pngSize);
 
-    for (const auto* img : { &knobPedal_, &knobBrass_, &harmonyAtlas_, &abAtlas_, &fsButton_,
+    for (const auto* img : { &knobPedal_, &knobBrass_, &harmonyAtlas_, &voicingHighlightAtlas_,
+                             &abAtlas_, &fsButton_,
                              &iconUndo_, &iconRedo_, &iconSave_, &iconGear_, &iconMixLock_,
                              &iconLockClosed_, &iconLockOpen_ })
         if (img->isValid())
@@ -103,7 +106,7 @@ SpriteMipCache::SpriteMipCache()
 
     ready_ = consolePlate_.isValid() && pedalPlates_[0].isValid() && pedalPlates_[4].isValid()
              && knobPedal_.isValid() && knobBrass_.isValid() && harmonyAtlas_.isValid()
-             && abAtlas_.isValid() && fsButton_.isValid();
+             && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid();
 }
 
 const juce::Image& SpriteMipCache::icon(const juce::String& id) const noexcept

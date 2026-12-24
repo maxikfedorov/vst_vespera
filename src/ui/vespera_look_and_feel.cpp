@@ -25,6 +25,20 @@ VesperaLookAndFeel::VesperaLookAndFeel()
     setColour(juce::TextButton::textColourOffId, ivory);
 }
 
+void VesperaLookAndFeel::drawTooltip(juce::Graphics& g, const juce::String& text,
+                                     int width, int height)
+{
+    const juce::Rectangle<float> r(0.0f, 0.0f, static_cast<float>(width),
+                                   static_cast<float>(height));
+    g.setColour(obsidian.withAlpha(0.96f));
+    g.fillRoundedRectangle(r, 5.0f);
+    g.setColour(brass.withAlpha(0.72f));
+    g.drawRoundedRectangle(r.reduced(0.5f), 5.0f, 1.0f);
+    g.setColour(ivory);
+    g.setFont(uiFont(11.0f));
+    g.drawFittedText(text, r.toNearestInt().reduced(8, 2), juce::Justification::centred, 2, 0.85f);
+}
+
 juce::Font VesperaLookAndFeel::displayFont(float height)
 {
     static const auto typeface =

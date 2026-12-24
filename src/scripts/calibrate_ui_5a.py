@@ -712,6 +712,31 @@ def extract_fholes(v1: np.ndarray, g4: np.ndarray) -> dict[str, Any]:
     return out
 
 
+def detect_voicing_label_boxes(v1: np.ndarray) -> dict[str, list[int]]:
+    """Locate the three baked voicing words in source pixels (high-pass + CC)."""
+    lum = v1[..., :3].mean(axis=2).astype(np.float64)
+    x0, x1, y0, y1 = 1350, 1750, 840, 1120
+    crop = lum[y0:y1, x0:x1]
+    hp = crop - ndi.gaussian_filter(crop, 12.0)
+    mask = hp > 12.0
+    dil = ndi.binary_dilation(mask, structure=np.ones((1, 7)))
+    lab, n = ndi.label(dil)
+    boxes: list[tuple[int, int, int, int]] = []
+    for i, sl in enumerate(ndi.find_objects(lab)):
+        if sl is None:
+            continue
+        h = int(sl[0].stop - sl[0].start)
+        w = int(sl[1].stop - sl[1].start)
+        area = int((lab[sl] == i + 1).sum())
+        if 15 <= h <= 22 and 55 <= w <= 95 and area > 900:
+            boxes.append((x0 + int(sl[1].start), y0 + int(sl[0].start), w, h))
+    boxes.sort(key=lambda b: b[0])
+    if len(boxes) != 3:
+        raise RuntimeError(f"expected 3 voicing label boxes, found {boxes}")
+    names = ("PIANO", "CELLO", "ORGAN")
+    return {name: [int(v) for v in box] for name, box in zip(names, boxes)}
+
+
 def compute_voicing(v1: np.ndarray) -> dict[str, Any]:
     cx, cy = SRC_VOICING
     items = {}
@@ -731,6 +756,7 @@ def compute_voicing(v1: np.ndarray) -> dict[str, Any]:
         "center_source": [cx, cy],
         "center_hole_diameter_source": 62.0,
         "points": items,
+        "label_boxes_source": detect_voicing_label_boxes(v1),
         "order": ["PIANO", "CELLO", "ORGAN"],
         "note": "PIANO is left, CELLO is upper centre, ORGAN is right; angles are computed from the "
                 "voicing hole centre (1532.0, 1024.5), not from the circle through the three dots.",
@@ -868,6 +894,37 @@ def recenter_rgba_sprite(img: Image.Image, thr: float = 32.0) -> Image.Image:
     return Image.fromarray(np.clip(out, 0, 255).astype(np.uint8))
 
 
+def premultiplied_resize(arr: np.ndarray, size: tuple[int, int]) -> np.ndarray:
+    """Resize straight-alpha RGBA in premultiplied space (no dark fringes)."""
+    rgb = arr[..., :3].astype(np.float64)
+    a = arr[..., 3].astype(np.float64)
+    af = np.clip(a / 255.0, 0.0, 1.0)
+    pm = np.concatenate([rgb * af[..., None], a[..., None]], axis=2)
+    chans = []
+    for i in range(4):
+        im = Image.fromarray(np.clip(pm[..., i], 0, 255).astype(np.uint8), mode="L")
+        chans.append(np.asarray(im.resize(size, Image.LANCZOS), dtype=np.float64))
+    out = np.stack(chans, axis=2)
+    ao = np.clip(out[..., 3], 0.0, 255.0)
+    denom = np.maximum(ao[..., None] / 255.0, 1e-6)
+    rgb_out = np.where(ao[..., None] > 0.5, out[..., :3] / denom, 0.0)
+    return np.concatenate([np.clip(rgb_out, 0, 255), ao[..., None]], axis=2)
+
+
+def largest_alpha_component(arr: np.ndarray) -> np.ndarray:
+    """Keep only the largest connected alpha>8 component (removes stray pixels)."""
+    mask = arr[..., 3] > 8.0
+    lab, n = ndi.label(mask)
+    if n <= 1:
+        return arr
+    counts = np.bincount(lab.ravel())
+    counts[0] = 0
+    keep = lab == int(np.argmax(counts))
+    out = arr.copy()
+    out[~keep] = 0.0
+    return out
+
+
 def tight_icon_rgba(img: Image.Image, out_size: int | None = 128,
                     recolor: tuple[int, int, int] | None = None,
                     square: bool = False) -> Image.Image:
@@ -966,25 +1023,112 @@ def generate_sprites() -> dict[str, Any]:
                                   "axis_offset_from_center_px": round(math.hypot(cxo - 127.5, cyo - 127.5), 3),
                                   "source": "knob_console_brass.png"}
 
-    # toggle_harmony_3pos: 3 equal thirds -> 3 frames 128x216, brass-tinted polish
-    im = Image.open(PEDAL / "toggle_register_3pos.png").convert("RGBA")
-    w, h = im.size
-    fw, fh = 128, 216
+    # toggle_harmony_3pos: TENEBRA-style complete 256x256 sprites sharing one
+    # fixed hinge/nut centre (128,128).  RAW<->LOCK crossfades through ADAPT.
+    sheet = load_rgba_native(PEDAL / "toggle_register_3pos.png")
+    sh, sw = sheet.shape[:2]
+    cols = (sheet[..., 3] > 8).sum(axis=0)
+    runs: list[tuple[int, int]] = []
+    start = None
+    for x in range(sw + 1):
+        on = x < sw and cols[x] > 0
+        if on and start is None:
+            start = x
+        elif not on and start is not None:
+            if x - start > 100:
+                runs.append((start, x - 1))
+            start = None
+    if len(runs) != 3:
+        raise RuntimeError(f"expected 3 harmony toggle sprites, found {runs}")
+    fw, fh = 256, 256
+    scale_t = 128.0 / (sw / 3.0)  # same physical size as the old 128-px frame
     atlas = Image.new("RGBA", (fw * 3, fh), (0, 0, 0, 0))
-    for i in range(3):
-        x0 = int(round(i * w / 3.0))
-        x1 = int(round((i + 1) * w / 3.0))
-        fr = im.crop((x0, 0, x1, h)).resize((fw, fh), Image.LANCZOS)
+    harmony_audit = []
+    for i, (x0, x1) in enumerate(runs):
+        crop = largest_alpha_component(sheet[:, x0:x1 + 1])
+        ys, xs = np.where(crop[..., 3] > 8)
+        crop = crop[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
+        ch, cw = crop.shape[:2]
+        mask = crop[..., 3] > 8
+        dist = ndi.distance_transform_edt(mask)
+        nut_cy, nut_cx = (float(v) for v in np.unravel_index(np.argmax(dist), dist.shape))
+        nw, nh = max(1, round(cw * scale_t)), max(1, round(ch * scale_t))
+        resized = premultiplied_resize(crop, (nw, nh))
+        out = np.zeros((fh, fw, 4), dtype=np.float64)
+        ox = int(round(128.0 - nut_cx * scale_t))
+        oy = int(round(128.0 - nut_cy * scale_t))
+        sx0, sy0 = max(0, -ox), max(0, -oy)
+        dx0, dy0 = max(0, ox), max(0, oy)
+        ww = min(nw - sx0, fw - dx0)
+        hh = min(nh - sy0, fh - dy0)
+        out[dy0:dy0 + hh, dx0:dx0 + ww] = resized[sy0:sy0 + hh, sx0:sx0 + ww]
+        out = np.stack([ndi.shift(out[..., c], (0.5, 0.5), order=1, mode="constant")
+                        for c in range(4)], axis=2)
+        a = out[..., 3]
+        a[a < 8] = 0.0
+        filled = ndi.binary_fill_holes(a > 128)
+        a[filled & ~(a > 128)] = 255.0
+        out[..., 3] = a
+        fr = Image.fromarray(np.clip(out, 0, 255).astype(np.uint8), mode="RGBA")
         fr = tint_brass_asset(fr, 0.42, PALETTE["honey_amber"])
         fa = np.asarray(fr, dtype=np.float32)[..., 3]
         fa[fa < 8] = 0
         fr.putalpha(Image.fromarray(np.clip(fa, 0, 255).astype(np.uint8), mode="L"))
         atlas.paste(fr, (i * fw, 0))
+        d2 = ndi.distance_transform_edt(fa > 8)
+        cy2, cx2 = (float(v) for v in np.unravel_index(np.argmax(d2), d2.shape))
+        harmony_audit.append({"state": ["RAW", "ADAPT", "LOCK"][i],
+                              "nut_centre_256": [round(cx2, 3), round(cy2, 3)],
+                              "nut_centre_error_px": round(float(np.hypot(cx2 - 128.0, cy2 - 128.0)), 3)})
     atlas.save(ASSETS / "toggle_harmony_3pos.png", optimize=True)
-    info["toggle_harmony_3pos"] = {"asset": "assets/toggle_harmony_3pos.png",
-                                   "atlas": [fw * 3, fh], "frame_size": [fw, fh], "frames": 3,
-                                   "labels": ["RAW", "ADAPT", "LOCK"],
-                                   "source": "toggle_register_3pos.png"}
+    info["toggle_harmony_3pos"] = {
+        "asset": "assets/toggle_harmony_3pos.png",
+        "atlas": [fw * 3, fh], "frame_size": [fw, fh], "frames": 3,
+        "labels": ["RAW", "ADAPT", "LOCK"],
+        "source": "toggle_register_3pos.png",
+        "hinge": [128.0, 128.0],
+        "source_to_sprite_scale": round(scale_t, 6),
+        "nut_alignment_error": round(max(a["nut_centre_error_px"] for a in harmony_audit), 3),
+        "states": harmony_audit,
+    }
+
+    # voicing labels highlight: exact baked glyph masks from vespera_frame_v1.png
+    # re-lit in honey/ivory with a soft glow (frame 160x48, core 128x32 at 16,8).
+    v1_img = load_rgba_native(PEDAL / "vespera_frame_v1.png")
+    vboxes = detect_voicing_label_boxes(v1_img)
+    hfw, hfh = 160, 48
+    h_atlas = Image.new("RGBA", (hfw * 3, hfh), (0, 0, 0, 0))
+    v_audit = {}
+    for i, name in enumerate(("PIANO", "CELLO", "ORGAN")):
+        sx, sy, sw_box, sh_box = vboxes[name]
+        pad_x = int(round(sw_box * 0.125))
+        pad_y = int(round(sh_box * 0.25))
+        cx0, cy0 = sx - pad_x, sy - pad_y
+        cx1, cy1 = sx + sw_box + pad_x, sy + sh_box + pad_y
+        crop = v1_img[cy0:cy1, cx0:cx1, :3].mean(axis=2).astype(np.float64)
+        hp = crop - ndi.gaussian_filter(crop, 12.0)
+        glyph = np.where(hp > 6.0, np.clip((hp - 6.0) / 16.0, 0.0, 1.0), 0.0)
+        gm = Image.fromarray(np.clip(glyph * 255.0, 0, 255).astype(np.uint8), mode="L")
+        core = np.asarray(gm.resize((hfw, hfh), Image.LANCZOS), dtype=np.float64) / 255.0
+        glow = ndi.gaussian_filter(core, 2.0)
+        alpha = np.clip(core + glow * 0.55, 0.0, 1.0)
+        core_col = np.array(hex_rgb(PALETTE["pearl_champagne"]), dtype=np.float64)
+        glow_col = np.array(hex_rgb(PALETTE["honey_amber"]), dtype=np.float64)
+        mix = np.clip(core / np.maximum(alpha, 1e-6), 0.0, 1.0)[..., None]
+        rgb = glow_col[None, None, :] * (1.0 - mix) + core_col[None, None, :] * mix
+        rgba = np.concatenate([np.clip(rgb, 0, 255), (alpha * 255.0)[..., None]], axis=2)
+        fr = Image.fromarray(np.clip(rgba, 0, 255).astype(np.uint8), mode="RGBA")
+        h_atlas.paste(fr, (i * hfw, 0))
+        v_audit[name] = {"source_box": [sx, sy, sw_box, sh_box],
+                         "glyph_pixels": int((core > 0.25).sum()),
+                         "max_alpha": int(round(float(alpha.max() * 255.0)))}
+    h_atlas.save(ASSETS / "voicing_labels_highlight.png", optimize=True)
+    info["voicing_labels_highlight"] = {
+        "asset": "assets/voicing_labels_highlight.png",
+        "atlas": [hfw * 3, hfh], "frame_size": [hfw, hfh], "frames": 3,
+        "core_rect_in_frame": [16, 8, 128, 32],
+        "labels": ["PIANO", "CELLO", "ORGAN"], "audit": v_audit,
+    }
 
     # switch_ab_2pos: 2 halves -> 2 frames 128x128
     im = Image.open(PEDAL / "switch_ab_2pos.png").convert("RGBA")
@@ -1135,14 +1279,18 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
     vpoints = {}
     for name, item in voicing["points"].items():
         pt = canvas_from_source(*item["source_point"], tr)
-        ang = math.radians(item["angle_deg_from_top_clockwise"])
-        lr = 62.0
-        lc = [round(vc[0] + lr * math.sin(ang), 2), round(vc[1] - lr * math.cos(ang), 2)]
+        sx, sy, sw_box, sh_box = voicing["label_boxes_source"][name]
+        lx = round(px + sx * scale, 2)
+        ly = round(py + sy * scale, 2)
+        lw = round(sw_box * scale, 2)
+        lh = round(sh_box * scale, 2)
+        lc = [round(lx + lw * 0.5, 2), round(ly + lh * 0.5, 2)]
         vpoints[name] = {
             **item,
             "canvas_point": pt,
             "label_center_canvas": lc,
-            "label_rect_canvas": [round(lc[0] - 27, 2), round(lc[1] - 8, 2), 54, 16],
+            "label_rect_canvas": [lx, ly, lw, lh],
+            "label_source_rect": [sx, sy, sw_box, sh_box],
         }
     voicing_out = {
         **voicing,
@@ -1236,8 +1384,12 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "sprite_atlas": sprites["toggle_harmony_3pos"]["atlas"],
                 "frame_size": sprites["toggle_harmony_3pos"]["frame_size"],
                 "labels": ["RAW", "ADAPT", "LOCK"],
-                "draw_rect_canvas": [round(harmony_canvas[0] - 25.75, 2),
-                                     round(harmony_canvas[1] - 43.25, 2), 51.5, 86.5],
+                "hinge_sprite": sprites["toggle_harmony_3pos"]["hinge"],
+                "nut_alignment_error": sprites["toggle_harmony_3pos"]["nut_alignment_error"],
+                "animation": "55 ms crossfade RAW<->LOCK through ADAPT; snap adjacent",
+                "draw_rect_canvas": [round(harmony_canvas[0] - 51.5, 2),
+                                     round(harmony_canvas[1] - 51.5, 2), 103.0, 103.0],
+                "draw_size_canvas": 103.0,
             },
             "voicing": {
                 "id": "CORE_VOICING", "display_name": reg["CORE_VOICING"]["display_name"],
@@ -1245,6 +1397,9 @@ def build_layout(reg: dict[str, dict[str, Any]], reg_info: dict[str, Any],
                 "sprite": "assets/knob_pedal.png", "sprite_diameter_canvas": 44.0,
                 "labels": ["PIANO", "CELLO", "ORGAN"],
                 "angles": vpoints,
+                "highlight_sprite": "assets/voicing_labels_highlight.png",
+                "highlight_atlas": sprites["voicing_labels_highlight"]["atlas"],
+                "highlight_frame_size": sprites["voicing_labels_highlight"]["frame_size"],
             },
             "footswitches": footswitches,
             "leds": leds,
@@ -1850,11 +2005,22 @@ def render_main_console(layout: dict[str, Any], active: bool = False,
     fr = at.crop((fw * 1, 0, fw * 2, fh)).resize((int(h["draw_rect_canvas"][2]),
                                                   int(h["draw_rect_canvas"][3])), Image.LANCZOS)
     img.alpha_composite(fr, (int(round(h["draw_rect_canvas"][0])), int(round(h["draw_rect_canvas"][1]))))
-    # voicing knob
+    # voicing knob + active mode word highlight (default PIANO = 0)
     v = layout["controls"]["voicing"]
     vx, vy = v["center_canvas"]
     vk = Image.open(ASSETS / "knob_pedal.png").convert("RGBA").resize((44, 44), Image.LANCZOS)
     img.alpha_composite(vk, (int(round(vx - 22)), int(round(vy - 22))))
+    vh = Image.open(ASSETS / "voicing_labels_highlight.png").convert("RGBA")
+    hfw, hfh = v["highlight_frame_size"]
+    active_voicing = 0
+    lr = v["angles"][v["labels"][active_voicing]]["label_rect_canvas"]
+    hx = lr[0] - lr[2] * 0.125
+    hy = lr[1] - lr[3] * 0.25
+    hw = lr[2] * 1.25
+    hh = lr[3] * 1.5
+    hfr = vh.crop((hfw * active_voicing, 0, hfw * (active_voicing + 1), hfh))
+    hfr = hfr.resize((int(round(hw)), int(round(hh))), Image.LANCZOS)
+    img.alpha_composite(hfr, (int(round(hx)), int(round(hy))))
     # footswitches
     for name, fs in layout["controls"]["footswitches"].items():
         cx, cy = fs["center_canvas"]

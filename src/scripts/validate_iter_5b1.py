@@ -162,9 +162,39 @@ def main() -> int:
             issues.append("main knobs diameter != 56")
         if abs(float(top["ab_switch"].get("draw_size_canvas", 0)) - 42.0) > 0.01:
             issues.append("A/B draw size != 42")
-        harmony_rect = layout["controls"]["harmony"]["draw_rect_canvas"]
-        if abs(harmony_rect[2] - 51.5) > 0.01 or abs(harmony_rect[3] - 86.5) > 0.01:
+        harmony = layout["controls"]["harmony"]
+        harmony_rect = harmony["draw_rect_canvas"]
+        if abs(harmony_rect[2] - 103.0) > 0.01 or abs(harmony_rect[3] - 103.0) > 0.01:
             issues.append(f"harmony draw rect {harmony_rect}")
+        hc = harmony["center_canvas"]
+        if abs(harmony_rect[0] + harmony_rect[2] * 0.5 - hc[0]) > 0.05 or abs(harmony_rect[1] + harmony_rect[3] * 0.5 - hc[1]) > 0.05:
+            issues.append("harmony draw rect not centred on hinge")
+        if harmony.get("frame_size") != [256, 256] or harmony.get("sprite_atlas") != [768, 256]:
+            issues.append(f"harmony frame/atlas {harmony.get('frame_size')}/{harmony.get('sprite_atlas')}")
+        if float(harmony.get("nut_alignment_error", 99)) > 1.5:
+            issues.append(f"harmony nut alignment {harmony.get('nut_alignment_error')}")
+        # Aligned frames: same hinge/nut column in all 3 states.
+        hat = np.asarray(Image.open(ASSETS / "toggle_harmony_3pos.png").convert("RGBA"))
+        harmony_frames = []
+        for i in range(3):
+            fr = hat[:, i * 256:(i + 1) * 256]
+            ys, xs = np.where(fr[..., 3] > 16)
+            harmony_frames.append({"bbox": [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())],
+                                   "x_center": round(float((xs.min() + xs.max()) * 0.5), 2)})
+        if max(f["x_center"] for f in harmony_frames) - min(f["x_center"] for f in harmony_frames) > 1.0:
+            issues.append(f"harmony frames shift horizontally: {harmony_frames}")
+        # Voicing label boxes must match the baked words (PIANO left, CELLO top, ORGAN right).
+        vp = layout["controls"]["voicing"]["angles"]
+        vboxes = {n: vp[n]["label_rect_canvas"] for n in ("PIANO", "CELLO", "ORGAN")}
+        if not (vboxes["PIANO"][0] < vboxes["CELLO"][0] < vboxes["ORGAN"][0]
+                and vboxes["CELLO"][1] < vboxes["PIANO"][1] + 2.0):
+            issues.append(f"voicing label boxes {vboxes}")
+        for n, b in vboxes.items():
+            if not (20.0 <= b[2] <= 40.0 and 5.0 <= b[3] <= 10.0):
+                issues.append(f"voicing label box {n} {b}")
+        vhl = Image.open(ASSETS / "voicing_labels_highlight.png").convert("RGBA")
+        if vhl.size != (480, 48):
+            issues.append(f"voicing highlight atlas {vhl.size}")
         if abs(ml["bbox"][2] - 20.0) > 0.01 or abs(ml["bbox"][3] - 20.0) > 0.01:
             issues.append(f"mix_lock bbox {ml['bbox']}")
         if not (ml["bbox"][2] < icons["save"]["bbox"][2]):
@@ -250,6 +280,35 @@ def main() -> int:
         lock_seg = ui_src_check.split("BottomConsoleBar::paint", 1)[1].split("void ", 1)[0]
         if "drawSpriteCentred" not in lock_seg or "0.60f" not in lock_seg:
             issues.append("Mix-Lock not blitted centred at 0.60 opacity")
+        # 5B1 bug-fix polish: fixed-hinge harmony lever, no hover frames,
+        # compact value-only readouts, dark tooltips, voicing highlight.
+        if "draggingHarmony_" in ui_src_check:
+            issues.append("harmony hover/drag overlay state still present")
+        if "fillRoundedRectangle(abDest" in ui_src_check:
+            issues.append("A/B hover backdrop still drawn")
+        if "Harmony mode:" in ui_src_check:
+            issues.append("harmony hover tooltip still present")
+        if "0.055f" not in ui_src_check or "harmonyTransitioning_" not in ui_src_check:
+            issues.append("harmony 55 ms crossfade animation missing")
+        if "cache_.voicingHighlightAtlas()" not in ui_src_check:
+            issues.append("voicing highlight not drawn")
+        pedal_readout = ui_src_check.split("void PedalControls::drawReadout", 1)[1].split("void PedalControls::paint", 1)[0]
+        if "k.label" in pedal_readout or "drawFormattedValue" not in pedal_readout:
+            issues.append("pedal readout is not value-only")
+        bottom_readout = ui_src_check.split("void BottomConsoleBar::drawReadout", 1)[1].split("void BottomConsoleBar::paint", 1)[0]
+        if "spec.displayName" in bottom_readout or "drawFormattedValue" not in bottom_readout:
+            issues.append("bottom readout is not value-only")
+        lnf_src = (ROOT / "src/ui/vespera_look_and_feel.cpp").read_text(encoding="utf-8")
+        if "VesperaLookAndFeel::drawTooltip" not in lnf_src or "obsidian.withAlpha" not in lnf_src:
+            issues.append("tooltip not styled dark obsidian")
+        # Voicing highlight must visibly light the active baked word in the snapshot.
+        snap_img = np.asarray(Image.open(PLOTS / "ui_5b1_idle_960x720.png").convert("RGB"), dtype=np.float32)
+        vlum = {}
+        for n, b in vboxes.items():
+            x0, y0, bw, bh = [int(round(v)) for v in b]
+            vlum[n] = round(float(snap_img[y0:y0 + bh, x0:x0 + bw].mean()), 2)
+        if vlum["PIANO"] <= vlum["CELLO"] + 20.0 or vlum["PIANO"] <= vlum["ORGAN"] + 20.0:
+            issues.append(f"voicing highlight too weak {vlum}")
         # Cross-check against the read-only reference diff ROIs.
         clean = np.asarray(Image.open(ROOT / "user/pedal/console_plate_clean.jpeg")
                            .convert("RGB").resize((960, 720), Image.LANCZOS), dtype=np.float32)
@@ -289,6 +348,13 @@ def main() -> int:
                                 "r_over_g": round(sw_rg, 3), "g_over_b": round(sw_gb, 3)},
             "harmony_tint": {"mean_rgb": [round(float(x), 2) for x in tg_mean],
                              "r_over_g": round(tg_rg, 3), "g_over_b": round(tg_gb, 3)},
+            "harmony_frames_aligned": harmony_frames,
+            "voicing_label_boxes": vboxes,
+            "voicing_highlight_lum": vlum,
+            "harmony_animation": "55 ms crossfade RAW<->LOCK via ADAPT, fixed hinge",
+            "readout_mode": "compact value-only",
+            "hover_frames_removed": True,
+            "tooltip_style": "dark obsidian + brass hairline",
             "save_gear_icon_quality": icon_quality,
             "lock_icon_aspect": lock_quality,
             "mix_lock_opacity": 0.60,

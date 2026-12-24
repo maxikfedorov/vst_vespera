@@ -204,6 +204,7 @@ void VesperaAudioProcessorEditor::refreshUiState()
     topBar_.setAbSlot(processor_.activeAbSlot());
     topBar_.setReactive(processor_.reactiveArtwork());
     pedalControls_.setReactive(processor_.reactiveArtwork());
+    pedalControls_.syncHarmonyState();
 }
 
 float VesperaAudioProcessorEditor::computeTargetStage(float dtSeconds, bool& breathing) const
