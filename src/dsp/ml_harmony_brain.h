@@ -380,12 +380,19 @@ private:
     void decodeWeights() noexcept
     {
         unsigned char raw[harmnet::kRawBytes];
-        const char* p = harmnet::kWeightsBase64;
+        const char* p = nullptr;
+        int partIdx = 0;
         int state = 0;
         uint32_t acc = 0;
         int outIdx = 0;
-        while (*p != '\0' && outIdx < harmnet::kRawBytes)
+        while (outIdx < harmnet::kRawBytes)
         {
+            if (p == nullptr || *p == '\0')
+            {
+                if (partIdx >= harmnet::kWeightsBase64PartCount)
+                    break;
+                p = harmnet::kWeightsBase64Parts[partIdx++];
+            }
             const char c = *p++;
             const int v = b64Value(c);
             if (v < 0)

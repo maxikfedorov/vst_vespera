@@ -11,7 +11,7 @@ if(MSVC)
     # Native Windows MSVC builds use the static CRT (/MT) so the plugin and
     # standalone have no vcruntime/msvcp/UCRT DLL dependencies.
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    add_compile_definitions(_USE_MATH_DEFINES)
+    add_compile_definitions(_USE_MATH_DEFINES __restrict__=__restrict)
 endif()
 
 if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)

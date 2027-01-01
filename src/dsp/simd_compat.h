@@ -28,6 +28,9 @@
 #endif
 
 // HIIR v1.50 platform-specific alias selection.
+// Note: Upsampler2xNeon.h in HIIR v1.50 forgets to include hiir/def.h
+// (hiir_FORCEINLINE), so include it explicitly for all backends.
+#include <hiir/def.h>
 #if defined(VESPERA_SIMD_NEON)
     #include <hiir/Upsampler2xNeon.h>
     #include <hiir/Downsampler2xNeon.h>
