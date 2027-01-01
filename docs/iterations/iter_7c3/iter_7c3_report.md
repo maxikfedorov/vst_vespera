@@ -9,6 +9,11 @@
 не изменялись; 48 APVTS ID и версия `1.0.0` сохранены; `user/` read-only; vision и субагенты не
 использовались; `git push`/теги не выполнялись.
 
+**Статус приёмки:** Заказчик проверил сборку вживую, подтвердил, что глазами всё зафиксировано
+(halo `40%` pedal / `25%` brass, `HARMONY` без scrim, просторные кнопки `UI Scale`, крупная
+типографика `AboutOverlay`), и **доволен результатом**. Итерация `7C.3` закрыта — можно переходить
+к следующей итерации (`7D`: CI, macOS Universal, Windows MSVC/NSIS, релиз `v1.1.0`).
+
 | Гейт | Статус | Ключевые цифры/факты |
 |---|---|---|
 | `src/scripts/validate_iter_7c3.py` → `validation_iter_7c3.json` | **PASS** | **22 PASS / 0 FAIL** (`all_pass=true`) |
@@ -132,6 +137,8 @@ SUMMARY: 22 PASS / 0 FAIL -> /home/maxim/projects/sandbox/vst_vespera/docs/itera
 - `docs/SPEC.md` — As-Is, 222 строки, 7 разделов (`<=250`), отражает `7C.3` (`40/25`).
 - `CHANGELOG.md` — запись `Итерация 7C.3` в `[Unreleased]`.
 - `TODO.md` — `7C.3` закрыта, следующий шаг `7D`.
+- **Приёмка Заказчиком:** живой осмотр выполнен, правки зафиксированы «глазами», Заказчик доволен;
+  ограничений на переход к следующей итерации (`7D`) нет.
 - Коммит на `main`: `fix(iter-7c3): finalize 40% pedal / 25% brass halo levels and sync 7C.3 docs`;
   `git push`, теги и GitHub Release не выполнялись.
 - Вопросы к Архитектору перед `7D` без изменений: (1) AU-тип `aumx` vs `aufx` для `auval`;
