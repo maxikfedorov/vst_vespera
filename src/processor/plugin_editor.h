@@ -48,8 +48,15 @@ public:
     void hideSavePresetOverlayForTest() { hideSavePresetOverlay(); }
     bool isSavePresetOverlayOpenForTest() const noexcept { return savePresetOverlay_.isVisible(); }
     SavePresetOverlay& savePresetOverlayForTest() noexcept { return savePresetOverlay_; }
-    juce::PopupMenu buildPresetMenuForTest() const { return buildPresetMenu(); }
-    juce::PopupMenu buildSettingsMenuForTest() const { return buildSettingsMenu(); }
+    void openPresetBrowserForTest() { showPresetBrowser(); }
+    void closePresetBrowserForTest() { hidePresetBrowser(); }
+    bool isPresetBrowserOpenForTest() const noexcept { return presetBrowser_.isVisible(); }
+    PresetBrowserPopover& presetBrowserForTest() noexcept { return presetBrowser_; }
+    void openSettingsPopoverForTest() { showSettingsPopover(); }
+    void closeSettingsPopoverForTest() { hideSettingsPopover(); }
+    bool isSettingsPopoverOpenForTest() const noexcept { return settingsPopover_.isVisible(); }
+    SettingsPopover& settingsPopoverForTest() noexcept { return settingsPopover_; }
+    juce::String aboutTextForTest() const { return aboutOverlay_.textForTest(); }
     void setShadowsEnabledForTest(bool enabled);
     bool isUiTimerRunningForTest() const noexcept { return timerRunning_; }
     int paintCountForTest() const noexcept { return paintCount_; }
@@ -87,16 +94,20 @@ private:
     void refreshUiState();
     void showAboutOverlay();
     void hideAboutOverlay();
-    void showPresetMenu();
-    void showSettingsMenu();
+    void showPresetBrowser();
+    void hidePresetBrowser();
+    void togglePresetBrowser();
+    void showSettingsPopover();
+    void hideSettingsPopover();
+    void toggleSettingsPopover();
     void showSavePresetOverlay();
     void hideSavePresetOverlay();
-    juce::PopupMenu buildPresetMenu() const;
-    juce::PopupMenu buildSettingsMenu() const;
+    void applyShadowsEnabled(bool enabled);
     void toggleAbSlot();
     void copyActiveAbSlotToInactive();
     void saveCurrentPresetAsUser();
-    void showParameterContextMenu(int paramIndex, juce::Component* target);
+    void showParameterContextMenu(int paramIndex, juce::Component* target,
+                                  juce::Rectangle<int> localRect);
     void resetParameterToDefault(int paramIndex);
     float rawParam(const char* id) const noexcept;
     float computeTargetStage(float dtSeconds, bool& breathing) const;
@@ -117,6 +128,8 @@ private:
     AdvancedDrawer advancedDrawer_;
     AboutOverlay aboutOverlay_;
     SavePresetOverlay savePresetOverlay_;
+    PresetBrowserPopover presetBrowser_;
+    SettingsPopover settingsPopover_;
     std::unique_ptr<juce::TooltipWindow> tooltipWindow_;
 
     bool timerRunning_ = false;

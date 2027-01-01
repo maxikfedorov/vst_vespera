@@ -172,6 +172,7 @@ void VesperaAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
         state.setProperty("uiScale", uiScalePercent_, nullptr);
         state.setProperty("tooltips", tooltipsEnabled_, nullptr);
         state.setProperty("reactiveArtwork", reactiveArtwork_, nullptr);
+        state.setProperty("shadowsEnabled", shadowsEnabled_, nullptr);
         state.setProperty("mixLocked", mixLocked_, nullptr);
         state.setProperty("activeAbSlot", activeAbSlot_, nullptr);
         state.setProperty("currentPreset", currentPresetName_, nullptr);
@@ -196,6 +197,7 @@ void VesperaAudioProcessor::setStateInformation(const void* data, int sizeInByte
             uiScalePercent_ = static_cast<int>(root.getProperty("uiScale", 100));
             tooltipsEnabled_ = static_cast<bool>(root.getProperty("tooltips", true));
             reactiveArtwork_ = static_cast<bool>(root.getProperty("reactiveArtwork", true));
+            shadowsEnabled_ = static_cast<bool>(root.getProperty("shadowsEnabled", true));
             mixLocked_ = static_cast<bool>(root.getProperty("mixLocked", false));
             activeAbSlot_ = static_cast<int>(root.getProperty("activeAbSlot", 0)) == 1 ? 1 : 0;
             currentPresetName_ = root.getProperty("currentPreset", "Init").toString();

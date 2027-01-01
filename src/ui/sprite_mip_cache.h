@@ -55,6 +55,9 @@ public:
     const juce::Image& knobBrassShadow() const noexcept { return knobBrassShadow_; }
     const juce::Image& advancedWordGlow() const noexcept { return advancedWordGlow_; }
     const juce::Image& advancedWordMask() const noexcept { return advancedWordMask_; }
+    const juce::Image& fedorovLogoGlow() const noexcept { return fedorovLogoGlow_; }
+    const juce::Image& fedorovLogoMask() const noexcept { return fedorovLogoMask_; }
+    const juce::Image& harmonyLabelsAtlas() const noexcept { return harmonyLabelsAtlas_; }
     bool shadowsEnabled() const noexcept { return shadowRenderEnabled_; }
     void setShadowRenderEnabledForTest(bool enabled) noexcept { shadowRenderEnabled_ = enabled; }
     bool hasViewportCache() const noexcept { return consolePlateScaled_.isValid(); }
@@ -86,6 +89,9 @@ private:
     juce::Image iconCopy_;
     juce::Image advancedWordGlow_;
     juce::Image advancedWordMask_;
+    juce::Image fedorovLogoGlow_;
+    juce::Image fedorovLogoMask_;
+    juce::Image harmonyLabelsAtlas_;
     juce::Image harmonyAtlas_;
     juce::Image voicingHighlightAtlas_;
     juce::Image abAtlas_;

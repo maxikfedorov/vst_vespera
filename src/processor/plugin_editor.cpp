@@ -35,6 +35,8 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     , advancedDrawer_(cache_, layout_, processor.parameters(), processor)
     , aboutOverlay_(layout_)
     , savePresetOverlay_(layout_)
+    , presetBrowser_(layout_, processor, presetManager_)
+    , settingsPopover_(layout_, processor, presetManager_)
 {
     setName("VESPERA");
     setOpaque(true);
@@ -59,6 +61,10 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     aboutOverlay_.setVisible(false);
     addAndMakeVisible(savePresetOverlay_);
     savePresetOverlay_.setVisible(false);
+    addAndMakeVisible(presetBrowser_);
+    presetBrowser_.setVisible(false);
+    addAndMakeVisible(settingsPopover_);
+    settingsPopover_.setVisible(false);
 
     tooltipWindow_ = std::make_unique<juce::TooltipWindow>(this, 650);
     tooltipWindow_->setOpaque(false);
@@ -80,7 +86,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         bottomBar_.repaint();
         wakeTimer();
     };
-    topBar_.onPresetMenu = [this] { showPresetMenu(); };
+    topBar_.onPresetMenu = [this] { togglePresetBrowser(); };
     topBar_.onSave = [this] { showSavePresetOverlay(); };
     topBar_.onUndo = [this]
     {
@@ -100,7 +106,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         bottomBar_.repaint();
         wakeTimer();
     };
-    topBar_.onGear = [this] { showSettingsMenu(); };
+    topBar_.onGear = [this] { toggleSettingsPopover(); };
     topBar_.onToggleAb = [this] { toggleAbSlot(); };
     topBar_.onAbCopy = [this] { copyActiveAbSlotToInactive(); };
     topBar_.onWake = [this] { wakeTimer(); };
@@ -115,15 +121,17 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     topBar_.setReactive(processor_.reactiveArtwork());
 
     pedalControls_.onWake = [this] { wakeTimer(); };
-    pedalControls_.onParamContextMenu = [this](int idx, juce::Component* target)
+    pedalControls_.onParamContextMenu = [this](int idx, juce::Component* target,
+                                               juce::Rectangle<int> localRect)
     {
-        showParameterContextMenu(idx, target);
+        showParameterContextMenu(idx, target, localRect);
     };
     pedalControls_.setReactive(processor_.reactiveArtwork());
     bottomBar_.onWake = [this] { wakeTimer(); };
-    bottomBar_.onParamContextMenu = [this](int idx, juce::Component* target)
+    bottomBar_.onParamContextMenu = [this](int idx, juce::Component* target,
+                                           juce::Rectangle<int> localRect)
     {
-        showParameterContextMenu(idx, target);
+        showParameterContextMenu(idx, target, localRect);
     };
     bottomBar_.onAdvancedClicked = [this]
     {
@@ -134,9 +142,10 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     bottomBar_.setAdvancedPanelOpen(false);
 
     advancedDrawer_.onWake = [this] { wakeTimer(); };
-    advancedDrawer_.onParamContextMenu = [this](int idx, juce::Component* target)
+    advancedDrawer_.onParamContextMenu = [this](int idx, juce::Component* target,
+                                                juce::Rectangle<int> localRect)
     {
-        showParameterContextMenu(idx, target);
+        showParameterContextMenu(idx, target, localRect);
     };
     advancedDrawer_.onSlideState = [this](float progress, const juce::StringArray& targets,
                                           bool visible)
@@ -170,6 +179,94 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         pedalControls_.repaint();
         bottomBar_.repaint();
         wakeTimer();
+    };
+
+    presetBrowser_.onClose = [this] { hidePresetBrowser(); };
+    presetBrowser_.onPresetLoaded = [this](int)
+    {
+        refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
+        wakeTimer();
+    };
+    presetBrowser_.onPresetDeleted = [this]
+    {
+        refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
+        wakeTimer();
+    };
+    settingsPopover_.onClose = [this] { hideSettingsPopover(); };
+    settingsPopover_.onScaleSelected = [this](int scale)
+    {
+        applyUiScale(scale);
+        refreshUiState();
+        wakeTimer();
+    };
+    settingsPopover_.onTooltipsChanged = [this](bool next)
+    {
+        processor_.setTooltipsEnabled(next);
+        if (next)
+        {
+            tooltipWindow_ = std::make_unique<juce::TooltipWindow>(this, 650);
+            tooltipWindow_->setOpaque(false);
+        }
+        else
+        {
+            tooltipWindow_.reset();
+        }
+        settingsPopover_.repaint();
+    };
+    settingsPopover_.onReactiveChanged = [this](bool next)
+    {
+        processor_.setReactiveArtwork(next);
+        if (! next)
+        {
+            stagePos_ = 0.0f;
+            pedalFaceplate_.setStagePosition(0.0f);
+            pedalFaceplate_.repaintTracked(
+                cache_.pedalScaledRect().expanded(2)
+                    .getIntersection(pedalFaceplate_.getLocalBounds()));
+        }
+        refreshUiState();
+        settingsPopover_.repaint();
+    };
+    settingsPopover_.onShadowsChanged = [this](bool next)
+    {
+        applyShadowsEnabled(next);
+    };
+    settingsPopover_.onMixLockChanged = [this](bool next)
+    {
+        processor_.setMixLocked(next);
+        bottomBar_.repaint();
+        settingsPopover_.repaint();
+        wakeTimer();
+    };
+    settingsPopover_.onClearMidi = [this]
+    {
+        processor_.midiRouter().clearAllMappings();
+        advancedDrawer_.refreshMidiPanel();
+        settingsPopover_.repaint();
+        wakeTimer();
+    };
+    settingsPopover_.onOpenUserPresets = [this]
+    {
+        const auto dir = presetManager_.userPresetDirectory();
+        dir.createDirectory();
+        dir.revealToUser();
+    };
+    settingsPopover_.onResetInit = [this]
+    {
+        presetManager_.resetToInit();
+        refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
+        wakeTimer();
+    };
+    settingsPopover_.onAbout = [this]
+    {
+        hideSettingsPopover();
+        showAboutOverlay();
     };
 
     processor_.setUiWakeCallback([this] { wakeTimer(); });
@@ -218,6 +315,8 @@ void VesperaAudioProcessorEditor::resized()
     advancedDrawer_.setBounds(b);
     aboutOverlay_.setBounds(b);
     savePresetOverlay_.setBounds(b);
+    presetBrowser_.setBounds(b);
+    settingsPopover_.setBounds(b);
 }
 
 void VesperaAudioProcessorEditor::paint(juce::Graphics& g)
@@ -522,7 +621,8 @@ void VesperaAudioProcessorEditor::resetParameterToDefault(int paramIndex)
 }
 
 void VesperaAudioProcessorEditor::showParameterContextMenu(int paramIndex,
-                                                           juce::Component* target)
+                                                           juce::Component* target,
+                                                           juce::Rectangle<int> localRect)
 {
     if (paramIndex < 0 || paramIndex >= static_cast<int>(kParamCount))
         return;
@@ -533,8 +633,14 @@ void VesperaAudioProcessorEditor::showParameterContextMenu(int paramIndex,
                  cc >= 0);
     menu.addSeparator();
     menu.addItem(3, "Reset to Default");
+    auto options = VesperaLookAndFeel::menuOptions(this, target, 220);
+    if (target != nullptr)
+    {
+        const auto exact = localRect.isEmpty() ? target->getLocalBounds() : localRect;
+        options = options.withTargetScreenArea(target->localAreaToGlobal(exact));
+    }
     juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, target, 220),
+    menu.showMenuAsync(options,
                        [safe, paramIndex](int result)
                        {
                            if (safe == nullptr || result <= 0)
@@ -552,6 +658,9 @@ void VesperaAudioProcessorEditor::showParameterContextMenu(int paramIndex,
 
 void VesperaAudioProcessorEditor::showAboutOverlay()
 {
+    hidePresetBrowser();
+    hideSettingsPopover();
+    hideSavePresetOverlay();
     aboutOverlay_.setVisible(true);
     aboutOverlay_.toFront(true);
     aboutOverlay_.grabKeyboardFocus();
@@ -564,114 +673,69 @@ void VesperaAudioProcessorEditor::hideAboutOverlay()
     repaint();
 }
 
-juce::PopupMenu VesperaAudioProcessorEditor::buildPresetMenu() const
+void VesperaAudioProcessorEditor::showPresetBrowser()
 {
-    juce::PopupMenu menu;
-    VesperaLookAndFeel::configureMenu(menu);
-    juce::String lastCategory;
-    const int n = presetManager_.count();
-    const int cur = presetManager_.currentIndex();
-    for (int i = 0; i < n; ++i)
-    {
-        const auto& p = presetManager_.get(i);
-        if (p.category != lastCategory)
-        {
-            menu.addSectionHeader(p.category);
-            lastCategory = p.category;
-        }
-        menu.addItem(i + 1, p.name, true, i == cur);
-    }
-    return menu;
+    hideSettingsPopover();
+    hideSavePresetOverlay();
+    presetBrowser_.open();
+    presetBrowser_.setVisible(true);
+    presetBrowser_.toFront(true);
+    presetBrowser_.grabKeyboardFocus();
+    presetBrowser_.repaint();
+    wakeTimer();
 }
 
-juce::PopupMenu VesperaAudioProcessorEditor::buildSettingsMenu() const
+void VesperaAudioProcessorEditor::hidePresetBrowser()
 {
-    juce::PopupMenu scaleMenu;
-    for (int i = 0; i < 5; ++i)
-        scaleMenu.addItem(100 + i, juce::String(kAllowedScales[i]) + "%", true,
-                          processor_.uiScalePercent() == kAllowedScales[i]);
-    juce::PopupMenu menu;
-    VesperaLookAndFeel::configureMenu(menu);
-    menu.addSubMenu("UI Scale", scaleMenu);
-    menu.addItem(200, "Tooltips", true, processor_.tooltipsEnabled());
-    menu.addItem(201, "Reactive Artwork", true, processor_.reactiveArtwork());
-    menu.addSeparator();
-    menu.addItem(202, "Reset to Init");
-    return menu;
+    if (! presetBrowser_.isVisible() && ! presetBrowser_.isOpen())
+        return;
+    presetBrowser_.close();
+    presetBrowser_.setVisible(false);
+    repaint();
 }
 
-void VesperaAudioProcessorEditor::showPresetMenu()
+void VesperaAudioProcessorEditor::togglePresetBrowser()
 {
-    auto menu = buildPresetMenu();
-    juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, &topBar_, 280),
-                       [safe](int result)
-                       {
-                           if (safe == nullptr || result <= 0)
-                               return;
-                           safe->presetManager_.loadPreset(result - 1);
-                           safe->refreshUiState();
-                           safe->pedalControls_.repaint();
-                           safe->bottomBar_.repaint();
-                           safe->wakeTimer();
-                       });
+    if (presetBrowser_.isVisible())
+        hidePresetBrowser();
+    else
+        showPresetBrowser();
 }
 
-void VesperaAudioProcessorEditor::showSettingsMenu()
+void VesperaAudioProcessorEditor::showSettingsPopover()
 {
-    auto menu = buildSettingsMenu();
-    juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, &topBar_, 240),
-                       [safe](int result)
-                       {
-                           if (safe == nullptr || result <= 0)
-                               return;
-                           if (result >= 100 && result < 105)
-                           {
-                               safe->applyUiScale(kAllowedScales[result - 100]);
-                           }
-                           else if (result == 200)
-                           {
-                               const bool next = ! safe->processor_.tooltipsEnabled();
-                               safe->processor_.setTooltipsEnabled(next);
-                               if (next)
-                               {
-                                   safe->tooltipWindow_ =
-                                       std::make_unique<juce::TooltipWindow>(safe.getComponent(), 650);
-                                   safe->tooltipWindow_->setOpaque(false);
-                               }
-                               else
-                               {
-                                   safe->tooltipWindow_.reset();
-                               }
-                           }
-                           else if (result == 201)
-                           {
-                               const bool next = ! safe->processor_.reactiveArtwork();
-                               safe->processor_.setReactiveArtwork(next);
-                               if (! next)
-                               {
-                                   safe->stagePos_ = 0.0f;
-                                   safe->pedalFaceplate_.setStagePosition(0.0f);
-                                   safe->pedalFaceplate_.repaintTracked(
-                                       safe->cache_.pedalScaledRect().expanded(2)
-                                           .getIntersection(safe->pedalFaceplate_.getLocalBounds()));
-                               }
-                               safe->refreshUiState();
-                           }
-                           else if (result == 202)
-                           {
-                               safe->presetManager_.resetToInit();
-                               safe->refreshUiState();
-                               safe->pedalControls_.repaint();
-                               safe->bottomBar_.repaint();
-                               safe->wakeTimer();
-                           }
-                       });
+    hidePresetBrowser();
+    hideSavePresetOverlay();
+    settingsPopover_.open();
+    settingsPopover_.setVisible(true);
+    settingsPopover_.toFront(true);
+    settingsPopover_.grabKeyboardFocus();
+    settingsPopover_.repaint();
+    wakeTimer();
+}
+
+void VesperaAudioProcessorEditor::hideSettingsPopover()
+{
+    if (! settingsPopover_.isVisible() && ! settingsPopover_.isOpen())
+        return;
+    settingsPopover_.close();
+    settingsPopover_.setVisible(false);
+    repaint();
+}
+
+void VesperaAudioProcessorEditor::toggleSettingsPopover()
+{
+    if (settingsPopover_.isVisible())
+        hideSettingsPopover();
+    else
+        showSettingsPopover();
 }
 
 void VesperaAudioProcessorEditor::showSavePresetOverlay()
 {
+    hidePresetBrowser();
+    hideSettingsPopover();
+    hideAboutOverlay();
     savePresetOverlay_.prepareForShow(presetManager_.suggestName());
     savePresetOverlay_.setVisible(true);
     savePresetOverlay_.toFront(true);
@@ -684,6 +748,18 @@ void VesperaAudioProcessorEditor::hideSavePresetOverlay()
     savePresetOverlay_.setVisible(false);
     repaint();
     wakeTimer();
+}
+
+void VesperaAudioProcessorEditor::applyShadowsEnabled(bool enabled)
+{
+    processor_.setShadowsEnabled(enabled);
+    cache_.setShadowRenderEnabledForTest(enabled);
+    cache_.prepareViewport(layout_, getWidth(), getHeight(), 1.0f);
+    pedalFaceplate_.repaint();
+    pedalControls_.repaint();
+    bottomBar_.repaint();
+    settingsPopover_.repaint();
+    repaint();
 }
 
 void VesperaAudioProcessorEditor::toggleAbSlot()
@@ -715,12 +791,7 @@ void VesperaAudioProcessorEditor::copyActiveAbSlotToInactive()
 
 void VesperaAudioProcessorEditor::setShadowsEnabledForTest(bool enabled)
 {
-    cache_.setShadowRenderEnabledForTest(enabled);
-    cache_.prepareViewport(layout_, getWidth(), getHeight(), 1.0f);
-    pedalFaceplate_.repaint();
-    pedalControls_.repaint();
-    bottomBar_.repaint();
-    repaint();
+    applyShadowsEnabled(enabled);
 }
 
 void VesperaAudioProcessorEditor::saveCurrentPresetAsUser()

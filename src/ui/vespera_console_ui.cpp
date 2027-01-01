@@ -80,27 +80,39 @@ void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float sprite
                       float intensity, float outerRadius, juce::Colour honey,
                       juce::Colour champagne)
 {
-    juce::ignoreUnused(spriteRadius);
     if (intensity <= 0.001f || outerRadius <= 4.0f)
         return;
     constexpr int kStops = 16;
     const float R = outerRadius;
-    juce::ColourGradient grad(champagne.withAlpha(intensity), center.x, center.y,
-                              honey.withAlpha(0.0f), center.x + R, center.y, true);
-    for (int i = 1; i <= kStops; ++i)
+    const float coreR = juce::jlimit(0.0f, R * 0.92f, spriteRadius);
+    const float span = juce::jmax(1.0e-3f, R - coreR);
+    auto colourAt = [&](float u)
     {
-        const float t = static_cast<float>(i) / static_cast<float>(kStops);
-        float window = 1.0f;
-        if (t > 0.80f)
+        return champagne.interpolatedWith(honey, juce::jlimit(0.0f, 1.0f, 0.20f + 0.80f * u));
+    };
+    auto alphaAt = [&](float r)
+    {
+        if (r <= coreR)
+            return intensity;
+        const float u = juce::jlimit(0.0f, 1.0f, (r - coreR) / span);
+        float tail = 1.0f;
+        if (u > 0.78f)
         {
-            const float u = juce::jlimit(0.0f, 1.0f, (t - 0.80f) / 0.20f);
-            window = 1.0f - u * u * (3.0f - 2.0f * u);
+            const float f = juce::jlimit(0.0f, 1.0f, (u - 0.78f) / 0.22f);
+            tail = 1.0f - f * f * (3.0f - 2.0f * f);
         }
-        const float alpha = (i == kStops)
-                                ? 0.0f
-                                : intensity * std::exp(-3.6f * t * t) * window;
-        const auto col = champagne.interpolatedWith(honey, juce::jlimit(0.0f, 1.0f, t / 0.45f));
-        grad.addColour(t, col.withAlpha(juce::jlimit(0.0f, 1.0f, alpha)));
+        return intensity * std::exp(-3.4f * u * u) * tail;
+    };
+    const auto c0 = colourAt(0.0f).withAlpha(juce::jlimit(0.0f, 1.0f, intensity));
+    const auto c1 = colourAt(1.0f).withAlpha(0.0f);
+    juce::ColourGradient grad(c0, center.x, center.y, c1, center.x + R, center.y, true);
+    for (int i = 1; i < kStops - 1; ++i)
+    {
+        const float t = static_cast<float>(i) / static_cast<float>(kStops - 1);
+        const float r = t * R;
+        const float u = r <= coreR ? 0.0f : juce::jlimit(0.0f, 1.0f, (r - coreR) / span);
+        const float alpha = (i == kStops - 1) ? 0.0f : alphaAt(r);
+        grad.addColour(t, colourAt(u).withAlpha(juce::jlimit(0.0f, 1.0f, alpha)));
     }
     g.setGradientFill(grad);
     const float d = R * 2.0f;
@@ -501,9 +513,20 @@ juce::Rectangle<int> TopConsoleBar::copyDirtyPx() const noexcept
     return toPx(zone);
 }
 
+juce::Rectangle<int> TopConsoleBar::aboutDirtyPx() const noexcept
+{
+    const auto zone = layout_.aboutHoverRect.toFloat().getUnion(layout_.aboutBBox.toFloat());
+    return toPx(zone);
+}
+
 bool TopConsoleBar::copyPointContains(juce::Point<float> p) const noexcept
 {
     return layout_.abCopyClick.contains(p.x, p.y);
+}
+
+bool TopConsoleBar::aboutPointContains(juce::Point<float> p) const noexcept
+{
+    return layout_.aboutBBox.contains(p.x, p.y);
 }
 
 void TopConsoleBar::startCopyFlash()
@@ -561,8 +584,8 @@ juce::String TopConsoleBar::getTooltip()
         return juce::String::fromUTF8(processor_.activeAbSlot() == 0
                                           ? "Copy A \xE2\x86\x92 B"
                                           : "Copy B \xE2\x86\x92 A");
-    if (layout_.aboutBBox.contains(p.x, p.y))
-        return "About VESPERA by FEDOROV";
+    if (aboutPointContains(p))
+        return "About VESPERA";
     const auto cap = layout_.capsuleOuter;
     if (cap.contains(p.x, p.y))
     {
@@ -590,6 +613,16 @@ void TopConsoleBar::paint(juce::Graphics& g)
 
     // Preset selector: no frames, fills or outlines - only name + arrows.
     // FEDOROV / A / B are baked in the plate.
+
+    // FEDOROV hover: soft amber glow + brightened glyph mask (zero-alpha borders).
+    if (aboutHover_ && layout_.aboutHoverRect.toFloat().expanded(2.0f).intersects(clipCanvas))
+    {
+        const auto hoverRect = layout_.aboutHoverRect.toFloat();
+        if (cache_.fedorovLogoGlow().isValid())
+            drawSpriteAlpha(g, cache_.fedorovLogoGlow(), hoverRect, 0.46f);
+        if (cache_.fedorovLogoMask().isValid())
+            drawSpriteAlpha(g, cache_.fedorovLogoMask(), hoverRect, 0.40f);
+    }
 
     // Arrows: left arrow points LEFT, right arrow points RIGHT.
     const auto outer = layout_.capsuleOuter.toFloat();
@@ -685,6 +718,16 @@ void TopConsoleBar::mouseMove(const juce::MouseEvent& e)
         if (! dirty.isEmpty())
             repaint(dirty);
     }
+    const bool nowAbout = aboutPointContains(mouseBase_);
+    if (nowAbout != aboutHover_)
+    {
+        aboutHover_ = nowAbout;
+        setMouseCursor(aboutHover_ ? juce::MouseCursor::PointingHandCursor
+                                   : juce::MouseCursor::NormalCursor);
+        const auto dirty = aboutDirtyPx();
+        if (! dirty.isEmpty())
+            repaint(dirty);
+    }
     repaint();
 }
 
@@ -698,6 +741,14 @@ void TopConsoleBar::mouseExit(const juce::MouseEvent&)
         if (! dirty.isEmpty())
             repaint(dirty);
     }
+    if (aboutHover_)
+    {
+        aboutHover_ = false;
+        setMouseCursor(juce::MouseCursor::NormalCursor);
+        const auto dirty = aboutDirtyPx();
+        if (! dirty.isEmpty())
+            repaint(dirty);
+    }
     repaint();
 }
 
@@ -707,7 +758,7 @@ void TopConsoleBar::mouseDown(const juce::MouseEvent& e)
     if (onWake)
         onWake();
     const auto p = mouseBase_;
-    if (layout_.aboutBBox.contains(p.x, p.y))
+    if (aboutPointContains(p))
     {
         if (onAbout) onAbout();
         return;
@@ -792,12 +843,38 @@ juce::Rectangle<int> PedalControls::knobDirtyPx(int knobIndex, bool withReadout)
         return {};
     const auto& k = layout_.mainKnobs[static_cast<size_t>(knobIndex)];
     const float d = k.diameter;
-    const float pad = 13.0f;
+    const float pad = 16.0f;
     juce::Rectangle<float> area(k.center.x - d * 0.5f - pad,
                                 k.center.y - d * 0.5f - pad, d + pad * 2.0f, d + pad * 2.0f);
     if (withReadout)
         area = area.getUnion({ k.center.x - 35.0f, k.center.y - 58.0f, 70.0f, 26.0f });
     return canvasToPx(area);
+}
+
+juce::Rectangle<int> PedalControls::voicingDirtyPx() const noexcept
+{
+    const float d = layout_.voicingDiameter;
+    const float pad = 16.0f;
+    juce::Rectangle<float> area(layout_.voicingCenter.x - d * 0.5f - pad,
+                                layout_.voicingCenter.y - d * 0.5f - pad,
+                                d + pad * 2.0f, d + pad * 2.0f);
+    for (const auto& v : layout_.voicing)
+        if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
+            area = area.getUnion(v.labelRect.toFloat().expanded(4.0f));
+    return canvasToPx(area);
+}
+
+juce::Rectangle<float> PedalControls::voicingShadowDest() const noexcept
+{
+    const float scale = layout_.voicingDiameter / 56.0f;
+    const float size = 96.0f * scale;
+    return { layout_.voicingCenter.x - size * 0.5f,
+             layout_.voicingCenter.y - size * 0.5f, size, size };
+}
+
+juce::Rectangle<float> PedalControls::voicingShadowRectForTest() const noexcept
+{
+    return voicingShadowDest();
 }
 
 void PedalControls::syncHarmonyState()
@@ -1036,12 +1113,24 @@ void PedalControls::paint(juce::Graphics& g)
                             { k.center.x - 48.0f, k.center.y - 48.0f, 96.0f, 96.0f }, 1.0f);
         if (hoverKnob_ == i || dragKnob_ == i)
             drawSoftKnobHalo(g, k.center, d * 0.5f,
-                             dragKnob_ == i ? 0.20f : 0.16f, 38.0f,
+                             dragKnob_ == i ? 0.42f : 0.34f, d * 0.5f + 14.0f,
                              layout_.honey, layout_.champagne);
         if (cache_.knobPedalMip().isValid())
             drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
         else
             drawSpriteRotated(g, cache_.knobPedal(), dest, angle);
+    }
+
+    // HARMONY active-mode label highlight (RAW / ADAPT / LOCK).
+    if (layout_.harmonyHighlightRect.toFloat().expanded(2.0f).intersects(clipCanvas)
+        && cache_.harmonyLabelsAtlas().isValid())
+    {
+        const auto hlRect = layout_.harmonyHighlightRect.toFloat();
+        g.setColour(juce::Colours::black.withAlpha(0.28f));
+        g.fillRoundedRectangle(hlRect.reduced(4.0f), 4.0f);
+        const int frame = juce::jlimit(0, 2, harmonyTransitioning_ ? harmonyVisualTo_
+                                                                  : harmonyIndex_);
+        drawAtlasFrame(g, cache_.harmonyLabelsAtlas(), frame, 3, hlRect, 1.0f);
     }
 
     // HARMONY 3-position lever: fixed hinge, 55 ms crossfade RAW<->LOCK via ADAPT.
@@ -1088,11 +1177,10 @@ void PedalControls::paint(juce::Graphics& g)
         {
             const float angle = vp.angleDegFromTop * kPi / 180.0f;
             if (cache_.shadowsEnabled() && cache_.knobPedalShadow().isValid())
-                drawSpriteAlpha(g, cache_.knobPedalShadow(),
-                                { layout_.voicingCenter.x - 48.0f,
-                                  layout_.voicingCenter.y - 48.0f, 96.0f, 96.0f }, 1.0f);
-            if (draggingVoicing_)
-                drawSoftKnobHalo(g, layout_.voicingCenter, d * 0.5f, 0.20f, 32.0f,
+                drawSpriteAlpha(g, cache_.knobPedalShadow(), voicingShadowDest(), 1.0f);
+            if (draggingVoicing_ || voicingHover_)
+                drawSoftKnobHalo(g, layout_.voicingCenter, d * 0.5f,
+                                 draggingVoicing_ ? 0.42f : 0.34f, d * 0.5f + 14.0f,
                                  layout_.honey, layout_.champagne);
             if (cache_.knobPedalMip().isValid())
                 drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
@@ -1155,13 +1243,17 @@ void PedalControls::mouseMove(const juce::MouseEvent& e)
 {
     mouseBase_ = toBase(e.position);
     const int k = knobAt(mouseBase_);
-    if (k != hoverKnob_)
+    const bool vh = k < 0 && inVoicingHit(mouseBase_);
+    if (k != hoverKnob_ || vh != voicingHover_)
     {
         const int old = hoverKnob_;
+        const bool oldVh = voicingHover_;
         hoverKnob_ = k;
+        voicingHover_ = vh;
         juce::Rectangle<int> dirty;
         if (old >= 0) dirty = dirty.getUnion(knobDirtyPx(old, true));
         if (k >= 0) dirty = dirty.getUnion(knobDirtyPx(k, true));
+        if (oldVh || vh) dirty = dirty.getUnion(voicingDirtyPx());
         if (! dirty.isEmpty()) markDirty(dirty);
     }
 }
@@ -1169,12 +1261,19 @@ void PedalControls::mouseMove(const juce::MouseEvent& e)
 void PedalControls::mouseExit(const juce::MouseEvent&)
 {
     mouseBase_ = { -1000.0f, -1000.0f };
+    juce::Rectangle<int> dirty;
     if (hoverKnob_ != -1)
     {
-        const int old = hoverKnob_;
+        dirty = dirty.getUnion(knobDirtyPx(hoverKnob_, true));
         hoverKnob_ = -1;
-        markDirty(knobDirtyPx(old, true));
     }
+    if (voicingHover_)
+    {
+        voicingHover_ = false;
+        dirty = dirty.getUnion(voicingDirtyPx());
+    }
+    if (! dirty.isEmpty())
+        markDirty(dirty);
 }
 
 void PedalControls::mouseDown(const juce::MouseEvent& e)
@@ -1183,21 +1282,46 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
     if (e.mods.isPopupMenu())
     {
         int idx = -1;
+        juce::Rectangle<float> itemCanvas;
         const int hk = knobAt(mouseBase_);
         if (hk >= 0)
-            idx = findParamIndex(layout_.mainKnobs[static_cast<size_t>(hk)].id.toRawUTF8());
+        {
+            const auto& k = layout_.mainKnobs[static_cast<size_t>(hk)];
+            idx = findParamIndex(k.id.toRawUTF8());
+            const float d = k.diameter;
+            itemCanvas = { k.center.x - d * 0.5f - 4.0f, k.center.y - d * 0.5f - 4.0f,
+                           d + 8.0f, d + 8.0f };
+        }
         else if (inHarmonyHit(mouseBase_))
+        {
             idx = findParamIndex("CORE_HARMONY");
+            itemCanvas = layout_.harmonyDrawRect.toFloat().expanded(4.0f);
+        }
         else if (inVoicingHit(mouseBase_))
+        {
             idx = findParamIndex("CORE_VOICING");
+            const float d = layout_.voicingDiameter;
+            itemCanvas = { layout_.voicingCenter.x - d * 0.5f - 4.0f,
+                           layout_.voicingCenter.y - d * 0.5f - 4.0f,
+                           d + 8.0f, d + 8.0f };
+            for (const auto& v : layout_.voicing)
+                if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
+                    itemCanvas = itemCanvas.getUnion(v.labelRect.toFloat());
+        }
         else
         {
             const int fs = footswitchAt(mouseBase_);
             if (fs >= 0)
-                idx = findParamIndex(layout_.footswitches[static_cast<size_t>(fs)].param.toRawUTF8());
+            {
+                const auto& f = layout_.footswitches[static_cast<size_t>(fs)];
+                idx = findParamIndex(f.param.toRawUTF8());
+                const float d = f.diameter;
+                itemCanvas = { f.center.x - d * 0.5f - 4.0f,
+                               f.center.y - d * 0.5f - 4.0f, d + 8.0f, d + 8.0f };
+            }
         }
         if (idx >= 0 && onParamContextMenu)
-            onParamContextMenu(idx, this);
+            onParamContextMenu(idx, this, canvasToPx(itemCanvas));
         return;
     }
     if (onWake)
@@ -1239,14 +1363,7 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
             cycleChoice("CORE_VOICING", 1);
         draggingVoicing_ = true;
         choiceDragAccum_ = 0.0f;
-        juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 13.0f,
-                                     layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 13.0f,
-                                     layout_.voicingDiameter + 26.0f,
-                                     layout_.voicingDiameter + 26.0f);
-        for (const auto& v : layout_.voicing)
-            if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
-                varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
-        markDirty(canvasToPx(varea));
+        markDirty(voicingDirtyPx());
         return;
     }
     const int fs = footswitchAt(mouseBase_);
@@ -1290,16 +1407,7 @@ void PedalControls::mouseDrag(const juce::MouseEvent& e)
             changed = true;
         }
         if (changed)
-        {
-            juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 13.0f,
-                                         layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 13.0f,
-                                         layout_.voicingDiameter + 26.0f,
-                                         layout_.voicingDiameter + 26.0f);
-            for (const auto& v : layout_.voicing)
-                if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
-                    varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
-            markDirty(canvasToPx(varea));
-        }
+            markDirty(voicingDirtyPx());
         return;
     }
     if (pressedFootswitch_ >= 0)
@@ -1334,7 +1442,10 @@ void PedalControls::mouseUp(const juce::MouseEvent& e)
         markDirty(knobDirtyPx(k, true));
     }
     if (draggingVoicing_)
+    {
         draggingVoicing_ = false;
+        markDirty(voicingDirtyPx());
+    }
     if (pressedFootswitch_ >= 0)
     {
         const int fs = pressedFootswitch_;
@@ -1424,7 +1535,7 @@ juce::Rectangle<int> BottomConsoleBar::jackDirtyPx(int jackIndex, bool withReado
         return {};
     const auto center = jackIndex == 0 ? layout_.mixCenter : layout_.outCenter;
     const float d = layout_.jackKnobDiameter;
-    const float pad = 13.0f;
+    const float pad = 16.0f;
     juce::Rectangle<float> area(center.x - d * 0.5f - pad, center.y - d * 0.5f - pad,
                                 d + pad * 2.0f, d + pad * 2.0f);
     if (withReadout)
@@ -1565,7 +1676,7 @@ void BottomConsoleBar::paint(juce::Graphics& g)
                             { centres[i].x - 48.0f, centres[i].y - 48.0f, 96.0f, 96.0f }, 1.0f);
         if (hoverJack_ == i || dragJack_ == i)
             drawSoftKnobHalo(g, centres[i], d * 0.5f,
-                             dragJack_ == i ? 0.20f : 0.16f, 33.0f,
+                             dragJack_ == i ? 0.38f : 0.30f, d * 0.5f + 14.0f,
                              layout_.honey, layout_.champagne);
         if (cache_.knobBrassMip().isValid())
             drawSpriteRotatedFast(g, cache_.knobBrassMip(), dest, angle);
@@ -1659,7 +1770,13 @@ void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
     {
         const int j = jackAt(mouseBase_);
         if (j >= 0 && onParamContextMenu)
-            onParamContextMenu(findParamIndex(j == 0 ? "SYS_MIX" : "SYS_OUTPUT"), this);
+        {
+            const auto c = j == 0 ? layout_.mixCenter : layout_.outCenter;
+            const float d = layout_.jackKnobDiameter;
+            onParamContextMenu(findParamIndex(j == 0 ? "SYS_MIX" : "SYS_OUTPUT"), this,
+                               canvasToPx({ c.x - d * 0.5f - 4.0f, c.y - d * 0.5f - 4.0f,
+                                            d + 8.0f, d + 8.0f }));
+        }
         return;
     }
     if (onWake)
@@ -1736,6 +1853,891 @@ void BottomConsoleBar::mouseDoubleClick(const juce::MouseEvent& e)
         p->endChangeGesture();
     }
     markDirty(jackDirtyPx(j, true));
+}
+
+// ---------------------------------------------------------------------------
+// PresetBrowserPopover & SettingsPopover
+// ---------------------------------------------------------------------------
+namespace
+{
+const juce::Colour kPopoverGraphite (0xFF161310);
+const juce::Colour kPopoverBrass (0xFFC5A265);
+const juce::Colour kPopoverBrassDark (0xFF8C6A3F);
+const juce::Colour kPopoverHoney (0xFFE9B872);
+const juce::Colour kPopoverChampagne (0xFFF2E3C2);
+const juce::Colour kPopoverIvory (0xFFE0D3B9);
+const juce::Colour kPopoverDim (0xFF8C8070);
+constexpr int kPresetRowHeight = 28;
+constexpr int kPresetVisibleRows = 11;
+
+void drawPopoverShadow(juce::Graphics& g, juce::Rectangle<float> card)
+{
+    // Layered opaque rounded rectangles (no transparency layers).
+    for (int i = 8; i >= 1; --i)
+    {
+        const float e = static_cast<float>(i) * 2.0f;
+        const float a = 0.050f * (1.0f - static_cast<float>(i) / 10.0f);
+        g.setColour(juce::Colours::black.withAlpha(a));
+        g.fillRoundedRectangle(card.expanded(e).translated(0.0f, static_cast<float>(i) * 0.9f),
+                               10.0f + e);
+    }
+}
+
+void drawPopoverFrame(juce::Graphics& g, juce::Rectangle<float> card)
+{
+    g.setColour(kPopoverGraphite);
+    g.fillRoundedRectangle(card, 10.0f);
+    {
+        juce::ColourGradient sheen(juce::Colour(0x14FFFFFF), card.getCentreX(), card.getY(),
+                                   juce::Colour(0x00000000), card.getCentreX(), card.getBottom(),
+                                   false);
+        g.setGradientFill(sheen);
+        g.fillRoundedRectangle(card.reduced(2.0f), 8.5f);
+    }
+    g.setColour(kPopoverBrass.withAlpha(0.92f));
+    g.drawRoundedRectangle(card.reduced(0.7f), 10.0f, 1.4f);
+    g.setColour(kPopoverBrassDark.withAlpha(0.50f));
+    g.drawRoundedRectangle(card.reduced(5.0f), 6.5f, 0.8f);
+}
+} // namespace
+
+PresetBrowserPopover::PresetBrowserPopover(const UiLayout& layout,
+                                           VesperaAudioProcessor& processor,
+                                           PresetManager& presetManager)
+    : layout_(layout), processor_(processor), presetManager_(presetManager)
+{
+    setWantsKeyboardFocus(true);
+    setInterceptsMouseClicks(true, false);
+}
+
+juce::String PresetBrowserPopover::categoryLabel(int index)
+{
+    switch (index)
+    {
+        case 0: return "All";
+        case 1: return "Grand Baritone";
+        case 2: return "Cello & Vocal";
+        case 3: return "Cathedral Organ";
+        case 4: return "Bright Aether";
+        case 5: return "Hybrid";
+        case 6: return "User";
+        default: return "All";
+    }
+}
+
+juce::String PresetBrowserPopover::categoryFilterKey(int index)
+{
+    switch (index)
+    {
+        case 1: return "Grand Baritone";
+        case 2: return "Cello & Vocal";
+        case 3: return "Cathedral Organ";
+        case 4: return "Bright Stretch Aether";
+        case 5: return "Hybrid";
+        default: return {};
+    }
+}
+
+juce::Rectangle<float> PresetBrowserPopover::cardRect() const noexcept
+{
+    return layout_.presetBrowserRect.toFloat();
+}
+
+juce::Rectangle<float> PresetBrowserPopover::listRect() const noexcept
+{
+    const auto card = cardRect();
+    const float leftW = layout_.presetBrowserLeftWidth;
+    return { card.getX() + leftW + 12.0f, card.getY() + 16.0f,
+             card.getWidth() - leftW - 24.0f,
+             static_cast<float>(kPresetVisibleRows * kPresetRowHeight) };
+}
+
+juce::Rectangle<float> PresetBrowserPopover::categoryRect(int index) const noexcept
+{
+    const auto card = cardRect();
+    const int idx = juce::jlimit(0, 6, index);
+    const float leftW = layout_.presetBrowserLeftWidth;
+    const float yStart = card.getY() + 14.0f;
+    float y = yStart + static_cast<float>(idx) * 28.0f;
+    if (idx == 6)
+        y += 14.0f;
+    return { card.getX() + 8.0f, y, leftW - 16.0f, 26.0f };
+}
+
+juce::Rectangle<float> PresetBrowserPopover::rowRect(int visibleRow) const noexcept
+{
+    const auto list = listRect();
+    return { list.getX(), list.getY() + static_cast<float>(visibleRow) * kPresetRowHeight,
+             list.getWidth() - 10.0f, static_cast<float>(kPresetRowHeight) };
+}
+
+juce::Rectangle<float> PresetBrowserPopover::deleteButtonRect(int visibleRow) const noexcept
+{
+    const auto r = rowRect(visibleRow);
+    return { r.getRight() - 22.0f, r.getY() + 4.0f, 20.0f, 20.0f };
+}
+
+bool PresetBrowserPopover::presetMatches(int presetIndex, int categoryIndex) const noexcept
+{
+    if (categoryIndex == 0)
+        return true;
+    if (presetIndex < 0 || presetIndex >= presetManager_.count())
+        return false;
+    const auto& p = presetManager_.get(presetIndex);
+    if (categoryIndex == 6)
+        return p.isUser;
+    if (p.isUser)
+        return false;
+    const auto key = categoryFilterKey(categoryIndex);
+    return key.isNotEmpty() && p.category.containsIgnoreCase(key);
+}
+
+int PresetBrowserPopover::visiblePresetIndices(int* out, int maxOut) const noexcept
+{
+    int n = 0;
+    const int count = presetManager_.count();
+    for (int i = 0; i < count && n < maxOut; ++i)
+        if (presetMatches(i, selectedCategory_))
+            out[n++] = i;
+    return n;
+}
+
+int PresetBrowserPopover::visibleCount() const noexcept
+{
+    int arr[256];
+    return visiblePresetIndices(arr, 256);
+}
+
+int PresetBrowserPopover::visiblePresetIndex(int row) const noexcept
+{
+    int arr[256];
+    const int total = visiblePresetIndices(arr, 256);
+    const int idx = scrollRow_ + row;
+    if (row < 0 || idx < 0 || idx >= total)
+        return -1;
+    return arr[idx];
+}
+
+int PresetBrowserPopover::userPresetCount() const noexcept
+{
+    int n = 0;
+    for (int i = 0; i < presetManager_.count(); ++i)
+        if (presetManager_.get(i).isUser)
+            ++n;
+    return n;
+}
+
+int PresetBrowserPopover::maxScrollRows() const noexcept
+{
+    return juce::jmax(0, visibleCount() - kPresetVisibleRows);
+}
+
+juce::Point<float> PresetBrowserPopover::toBase(juce::Point<float> p) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return { sx > 0.0f ? p.x / sx : p.x, sy > 0.0f ? p.y / sy : p.y };
+}
+
+juce::Rectangle<int> PresetBrowserPopover::canvasToPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy,
+                                  r.getWidth() * sx, r.getHeight() * sy)
+        .getSmallestIntegerContainer().expanded(1);
+}
+
+void PresetBrowserPopover::open()
+{
+    open_ = true;
+    selectedCategory_ = 0;
+    scrollRow_ = 0;
+    hoverCategory_ = -1;
+    hoverRow_ = -1;
+    hoverDelete_ = false;
+    repaint();
+}
+
+void PresetBrowserPopover::close()
+{
+    if (! open_)
+        return;
+    open_ = false;
+    hoverCategory_ = -1;
+    hoverRow_ = -1;
+    hoverDelete_ = false;
+    repaint();
+}
+
+void PresetBrowserPopover::setCategory(int index)
+{
+    const int clamped = juce::jlimit(0, 6, index);
+    if (clamped == selectedCategory_)
+        return;
+    selectedCategory_ = clamped;
+    scrollRow_ = 0;
+    hoverRow_ = -1;
+    hoverDelete_ = false;
+    repaint();
+}
+
+int PresetBrowserPopover::categoryAt(juce::Point<float> p) const noexcept
+{
+    for (int i = 0; i < 7; ++i)
+        if (categoryRect(i).expanded(1.0f).contains(p))
+            return i;
+    return -1;
+}
+
+int PresetBrowserPopover::rowAt(juce::Point<float> p) const noexcept
+{
+    const auto list = listRect();
+    if (! list.contains(p))
+        return -1;
+    const int row = static_cast<int>((p.y - list.getY()) / static_cast<float>(kPresetRowHeight));
+    if (row < 0 || row >= kPresetVisibleRows)
+        return -1;
+    int arr[256];
+    const int total = visiblePresetIndices(arr, 256);
+    const int contentIdx = scrollRow_ + row;
+    if (contentIdx < 0 || contentIdx >= total)
+        return -1;
+    return row;
+}
+
+void PresetBrowserPopover::updateHover(juce::Point<float> p)
+{
+    const int cat = categoryAt(p);
+    const int row = rowAt(p);
+    bool del = false;
+    if (row >= 0)
+    {
+        const int idx = visiblePresetIndex(row);
+        if (idx >= 0 && presetManager_.get(idx).isUser
+            && deleteButtonRect(row).expanded(2.0f).contains(p))
+            del = true;
+    }
+    if (cat != hoverCategory_ || row != hoverRow_ || del != hoverDelete_)
+    {
+        hoverCategory_ = cat;
+        hoverRow_ = row;
+        hoverDelete_ = del;
+        repaint();
+    }
+}
+
+void PresetBrowserPopover::drawShadow(juce::Graphics& g, juce::Rectangle<float> r) const
+{
+    drawPopoverShadow(g, r);
+}
+
+void PresetBrowserPopover::drawCheck(juce::Graphics& g, juce::Point<float> c, float size,
+                                     juce::Colour colour) const
+{
+    juce::Path p;
+    p.startNewSubPath(c.x - size, c.y);
+    p.lineTo(c.x - size * 0.25f, c.y + size * 0.72f);
+    p.lineTo(c.x + size, c.y - size * 0.75f);
+    g.setColour(colour);
+    g.strokePath(p, juce::PathStrokeType(1.7f, juce::PathStrokeType::curved,
+                                         juce::PathStrokeType::rounded));
+}
+
+void PresetBrowserPopover::drawCross(juce::Graphics& g, juce::Rectangle<float> r,
+                                     juce::Colour colour) const
+{
+    const auto c = r.getCentre();
+    const float s = r.getWidth() * 0.34f;
+    g.setColour(colour);
+    g.drawLine(c.x - s, c.y - s, c.x + s, c.y + s, 1.4f);
+    g.drawLine(c.x - s, c.y + s, c.x + s, c.y - s, 1.4f);
+}
+
+void PresetBrowserPopover::paint(juce::Graphics& g)
+{
+    if (! open_)
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+    const auto card = cardRect();
+    const float leftW = layout_.presetBrowserLeftWidth;
+    drawShadow(g, card);
+    drawPopoverFrame(g, card);
+
+    // Vertical brass divider between filter column and preset list.
+    g.setColour(kPopoverBrass.withAlpha(0.34f));
+    g.fillRect(juce::Rectangle<float>(card.getX() + leftW - 0.5f, card.getY() + 12.0f,
+                                      1.0f, card.getHeight() - 24.0f));
+
+    // Left filter column.
+    for (int i = 0; i < 7; ++i)
+    {
+        if (i == 6)
+        {
+            const float sepY = categoryRect(6).getY() - 8.0f;
+            g.setColour(kPopoverBrass.withAlpha(0.26f));
+            g.fillRect(juce::Rectangle<float>(card.getX() + 14.0f, sepY,
+                                              leftW - 28.0f, 1.0f));
+        }
+        const auto r = categoryRect(i);
+        const bool active = i == selectedCategory_;
+        const bool hover = i == hoverCategory_;
+        if (active)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.14f));
+            g.fillRoundedRectangle(r, 5.0f);
+            g.setColour(kPopoverHoney);
+            g.fillRoundedRectangle(juce::Rectangle<float>(r.getX(), r.getY() + 2.0f,
+                                                          2.2f, r.getHeight() - 4.0f), 1.1f);
+        }
+        else if (hover)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.07f));
+            g.fillRoundedRectangle(r, 5.0f);
+        }
+        g.setColour(active ? kPopoverHoney : (hover ? kPopoverChampagne
+                                                    : kPopoverIvory.withAlpha(0.86f)));
+        g.setFont(active ? VesperaLookAndFeel::boldFont(11.5f)
+                         : VesperaLookAndFeel::uiFont(11.5f));
+        g.drawFittedText(categoryLabel(i),
+                         r.withTrimmedLeft(12.0f).withTrimmedRight(i == 6 ? 30.0f : 8.0f)
+                             .toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.78f);
+        if (i == 6)
+        {
+            const juce::Rectangle<float> badge(r.getRight() - 26.0f, r.getCentreY() - 7.5f,
+                                               18.0f, 15.0f);
+            g.setColour(active ? kPopoverHoney.withAlpha(0.22f)
+                               : juce::Colour(0xFF24201B));
+            g.fillRoundedRectangle(badge, 5.0f);
+            g.setColour(active ? kPopoverHoney : kPopoverBrass.withAlpha(0.75f));
+            g.setFont(VesperaLookAndFeel::boldFont(9.5f));
+            g.drawFittedText(juce::String(userPresetCount()), badge.toNearestInt(),
+                             juce::Justification::centred, 1, 0.85f);
+        }
+    }
+
+    // Right preset list.
+    const auto list = listRect();
+    int indices[256];
+    const int total = visiblePresetIndices(indices, 256);
+    const int rows = juce::jmin(kPresetVisibleRows, juce::jmax(0, total - scrollRow_));
+    if (total == 0)
+    {
+        g.setColour(kPopoverDim);
+        g.setFont(VesperaLookAndFeel::uiFont(11.5f));
+        g.drawFittedText("No presets", list.toNearestInt(), juce::Justification::centred, 1, 0.8f);
+    }
+    const int currentIdx = presetManager_.currentIndex();
+    for (int row = 0; row < rows; ++row)
+    {
+        const int idx = indices[scrollRow_ + row];
+        const auto& p = presetManager_.get(idx);
+        const auto r = rowRect(row);
+        const bool active = idx == currentIdx;
+        const bool hover = row == hoverRow_;
+        if (active)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.14f));
+            g.fillRoundedRectangle(r.reduced(2.0f, 1.5f), 5.0f);
+            g.setColour(kPopoverHoney);
+            g.fillRoundedRectangle(juce::Rectangle<float>(r.getX() + 1.0f, r.getY() + 3.5f,
+                                                          2.2f, r.getHeight() - 7.0f), 1.1f);
+        }
+        else if (hover)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.07f));
+            g.fillRoundedRectangle(r.reduced(2.0f, 1.5f), 5.0f);
+        }
+        g.setColour(active ? kPopoverChampagne : kPopoverIvory.withAlpha(0.90f));
+        g.setFont(active ? VesperaLookAndFeel::boldFont(11.8f)
+                         : VesperaLookAndFeel::uiFont(11.8f));
+        const float rightTrim = p.isUser ? 48.0f : 26.0f;
+        g.drawFittedText(p.name,
+                         r.withTrimmedLeft(12.0f).withTrimmedRight(rightTrim).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.76f);
+        if (active)
+            drawCheck(g, { r.getRight() - (p.isUser ? 36.0f : 17.0f), r.getCentreY() },
+                      5.0f, kPopoverHoney);
+        if (p.isUser && hover)
+        {
+            const auto del = deleteButtonRect(row);
+            if (hoverDelete_)
+            {
+                g.setColour(kPopoverHoney.withAlpha(0.20f));
+                g.fillEllipse(del.reduced(1.0f));
+            }
+            drawCross(g, del.reduced(6.0f), hoverDelete_ ? kPopoverChampagne : kPopoverBrass);
+        }
+    }
+
+    const int maxScroll = maxScrollRows();
+    if (maxScroll > 0)
+    {
+        const float trackX = card.getRight() - 10.0f;
+        g.setColour(kPopoverBrass.withAlpha(0.18f));
+        g.fillRoundedRectangle(trackX, list.getY(), 3.0f, list.getHeight(), 1.5f);
+        const float frac = static_cast<float>(kPresetVisibleRows)
+                           / static_cast<float>(juce::jmax(1, total));
+        const float thumbH = juce::jmax(26.0f, list.getHeight() * frac);
+        const float t = static_cast<float>(scrollRow_) / static_cast<float>(maxScroll);
+        const float thumbY = list.getY() + (list.getHeight() - thumbH) * t;
+        g.setColour(kPopoverHoney.withAlpha(0.70f));
+        g.fillRoundedRectangle(trackX, thumbY, 3.0f, thumbH, 1.5f);
+    }
+}
+
+void PresetBrowserPopover::mouseDown(const juce::MouseEvent& e)
+{
+    if (! open_)
+        return;
+    const auto p = toBase(e.position);
+    if (! cardRect().contains(p))
+    {
+        if (onClose) onClose();
+        return;
+    }
+    const int cat = categoryAt(p);
+    if (cat >= 0)
+    {
+        setCategory(cat);
+        return;
+    }
+    const int row = rowAt(p);
+    if (row < 0)
+        return;
+    const int idx = visiblePresetIndex(row);
+    if (idx < 0)
+        return;
+    const auto& p0 = presetManager_.get(idx);
+    if (p0.isUser && deleteButtonRect(row).expanded(2.0f).contains(p))
+    {
+        if (presetManager_.deleteUserPreset(idx))
+        {
+            if (onPresetDeleted) onPresetDeleted();
+            scrollRow_ = juce::jlimit(0, maxScrollRows(), scrollRow_);
+            hoverRow_ = -1;
+            hoverDelete_ = false;
+            repaint();
+        }
+        return;
+    }
+    presetManager_.loadPreset(idx);
+    if (onPresetLoaded) onPresetLoaded(idx);
+    if (onClose) onClose();
+}
+
+void PresetBrowserPopover::mouseMove(const juce::MouseEvent& e)
+{
+    if (! open_)
+        return;
+    updateHover(toBase(e.position));
+}
+
+void PresetBrowserPopover::mouseExit(const juce::MouseEvent&)
+{
+    if (! open_)
+        return;
+    if (hoverCategory_ != -1 || hoverRow_ != -1 || hoverDelete_)
+    {
+        hoverCategory_ = -1;
+        hoverRow_ = -1;
+        hoverDelete_ = false;
+        repaint();
+    }
+}
+
+void PresetBrowserPopover::mouseWheelMove(const juce::MouseEvent& e,
+                                          const juce::MouseWheelDetails& wheel)
+{
+    if (! open_)
+        return;
+    const auto p = toBase(e.position);
+    if (! cardRect().contains(p))
+        return;
+    const int maxScroll = maxScrollRows();
+    if (maxScroll <= 0)
+        return;
+    if (std::abs(wheel.deltaY) < 1.0e-5f)
+        return;
+    const int step = wheel.deltaY > 0.0f ? -3 : 3;
+    const int next = juce::jlimit(0, maxScroll, scrollRow_ + step);
+    if (next != scrollRow_)
+    {
+        scrollRow_ = next;
+        hoverRow_ = -1;
+        hoverDelete_ = false;
+        repaint();
+    }
+}
+
+bool PresetBrowserPopover::keyPressed(const juce::KeyPress& key)
+{
+    if (open_ && key == juce::KeyPress::escapeKey)
+    {
+        if (onClose) onClose();
+        return true;
+    }
+    return false;
+}
+
+SettingsPopover::SettingsPopover(const UiLayout& layout, VesperaAudioProcessor& processor,
+                                 PresetManager& presetManager)
+    : layout_(layout), processor_(processor), presetManager_(presetManager)
+{
+    setWantsKeyboardFocus(true);
+    setInterceptsMouseClicks(true, false);
+}
+
+juce::Rectangle<float> SettingsPopover::cardRect() const noexcept
+{
+    return layout_.settingsPopoverRect.toFloat();
+}
+
+juce::Rectangle<float> SettingsPopover::scalePillRect(int index) const noexcept
+{
+    const auto card = cardRect();
+    const int i = juce::jlimit(0, 4, index);
+    return { card.getX() + 110.0f + static_cast<float>(i) * 24.0f,
+             card.getY() + 34.0f, 22.0f, 18.0f };
+}
+
+juce::Rectangle<float> SettingsPopover::toggleRowRect(int index) const noexcept
+{
+    const auto card = cardRect();
+    static const int offsets[4] = { 58, 84, 110, 164 };
+    const int i = juce::jlimit(0, 3, index);
+    return { card.getX() + 18.0f, card.getY() + static_cast<float>(offsets[i]),
+             card.getWidth() - 36.0f, 22.0f };
+}
+
+juce::Rectangle<float> SettingsPopover::actionRowRect(int index) const noexcept
+{
+    const auto card = cardRect();
+    static const int offsets[4] = { 190, 216, 270, 296 };
+    const int i = juce::jlimit(0, 3, index);
+    return { card.getX() + 18.0f, card.getY() + static_cast<float>(offsets[i]),
+             card.getWidth() - 36.0f, 22.0f };
+}
+
+bool SettingsPopover::clearMidiEnabled() const noexcept
+{
+    return processor_.midiRouter().mappingCount() > 0;
+}
+
+int SettingsPopover::mappingCountForTest() const noexcept
+{
+    return processor_.midiRouter().mappingCount();
+}
+
+bool SettingsPopover::isTooltipsOnForTest() const noexcept
+{
+    return processor_.tooltipsEnabled();
+}
+
+bool SettingsPopover::isReactiveOnForTest() const noexcept
+{
+    return processor_.reactiveArtwork();
+}
+
+bool SettingsPopover::isShadowsOnForTest() const noexcept
+{
+    return processor_.shadowsEnabled();
+}
+
+bool SettingsPopover::isMixLockOnForTest() const noexcept
+{
+    return processor_.mixLocked();
+}
+
+juce::Point<float> SettingsPopover::toBase(juce::Point<float> p) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return { sx > 0.0f ? p.x / sx : p.x, sy > 0.0f ? p.y / sy : p.y };
+}
+
+juce::Rectangle<int> SettingsPopover::canvasToPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy,
+                                  r.getWidth() * sx, r.getHeight() * sy)
+        .getSmallestIntegerContainer().expanded(1);
+}
+
+void SettingsPopover::open()
+{
+    open_ = true;
+    hoverScale_ = -1;
+    hoverToggle_ = -1;
+    hoverAction_ = -1;
+    repaint();
+}
+
+void SettingsPopover::close()
+{
+    if (! open_)
+        return;
+    open_ = false;
+    hoverScale_ = -1;
+    hoverToggle_ = -1;
+    hoverAction_ = -1;
+    repaint();
+}
+
+void SettingsPopover::drawShadow(juce::Graphics& g, juce::Rectangle<float> r) const
+{
+    drawPopoverShadow(g, r);
+}
+
+void SettingsPopover::drawToggle(juce::Graphics& g, int rowIndex, bool on) const
+{
+    const auto row = toggleRowRect(rowIndex);
+    const juce::Rectangle<float> sw(row.getRight() - 34.0f, row.getY() + 3.0f, 34.0f, 16.0f);
+    g.setColour(on ? kPopoverHoney.withAlpha(0.82f) : juce::Colour(0xFF0F0D0B));
+    g.fillRoundedRectangle(sw, 8.0f);
+    g.setColour(on ? kPopoverChampagne.withAlpha(0.85f) : kPopoverBrassDark.withAlpha(0.80f));
+    g.drawRoundedRectangle(sw.reduced(0.5f), 8.0f, 1.0f);
+    const float knobX = on ? sw.getRight() - 8.5f : sw.getX() + 8.5f;
+    g.setColour(on ? kPopoverChampagne : kPopoverDim);
+    g.fillEllipse(knobX - 5.5f, sw.getCentreY() - 5.5f, 11.0f, 11.0f);
+    g.setColour(on ? kPopoverIvory : kPopoverDim.withAlpha(0.85f));
+    g.setFont(VesperaLookAndFeel::boldFont(9.0f));
+    g.drawFittedText(on ? "ON" : "OFF",
+                     juce::Rectangle<float>(sw.getX() - 36.0f, row.getY(), 30.0f, row.getHeight())
+                         .toNearestInt(),
+                     juce::Justification::centredRight, 1, 0.85f);
+}
+
+void SettingsPopover::drawActionRow(juce::Graphics& g, int actionIndex,
+                                    const juce::String& label, bool enabled,
+                                    const juce::String& suffix) const
+{
+    const auto r = actionRowRect(actionIndex);
+    const bool hover = hoverAction_ == actionIndex && enabled;
+    if (hover)
+    {
+        g.setColour(kPopoverHoney.withAlpha(0.10f));
+        g.fillRoundedRectangle(r, 5.0f);
+    }
+    g.setColour(enabled ? (hover ? kPopoverChampagne : kPopoverIvory.withAlpha(0.88f))
+                        : kPopoverDim.withAlpha(0.55f));
+    g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+    const juce::String text = label + suffix;
+    g.drawFittedText(text, r.withTrimmedLeft(8.0f).withTrimmedRight(8.0f).toNearestInt(),
+                     juce::Justification::centredLeft, 1, 0.78f);
+}
+
+void SettingsPopover::paint(juce::Graphics& g)
+{
+    if (! open_)
+        return;
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+    const auto card = cardRect();
+    const float contentX = card.getX() + 18.0f;
+    const float contentW = card.getWidth() - 36.0f;
+    drawShadow(g, card);
+    drawPopoverFrame(g, card);
+
+    auto heading = [&](float y, const juce::String& text)
+    {
+        g.setColour(kPopoverBrass);
+        g.setFont(VesperaLookAndFeel::boldFont(9.2f).withExtraKerningFactor(0.14f));
+        g.drawFittedText(text, juce::Rectangle<float>(contentX, y, contentW, 12.0f)
+                                   .toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.82f);
+    };
+    auto separator = [&](float y)
+    {
+        g.setColour(kPopoverBrass.withAlpha(0.26f));
+        g.fillRect(juce::Rectangle<float>(contentX, y, contentW, 1.0f));
+    };
+
+    heading(card.getY() + 14.0f, "INTERFACE");
+
+    // UI Scale row: 5 compact brass pills.
+    {
+        const auto rowY = card.getY() + 32.0f;
+        g.setColour(kPopoverIvory.withAlpha(0.88f));
+        g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+        g.drawFittedText("UI Scale",
+                         juce::Rectangle<float>(contentX, rowY, 88.0f, 22.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.8f);
+        static const int scales[5] = { 85, 100, 115, 130, 150 };
+        for (int i = 0; i < 5; ++i)
+        {
+            const auto pr = scalePillRect(i);
+            const bool active = processor_.uiScalePercent() == scales[i];
+            const bool hover = hoverScale_ == i;
+            g.setColour(active ? kPopoverHoney
+                               : (hover ? juce::Colour(0xFF2B251E) : juce::Colour(0xFF201C17)));
+            g.fillRoundedRectangle(pr, 9.0f);
+            g.setColour(active ? kPopoverChampagne.withAlpha(0.80f)
+                               : kPopoverBrassDark.withAlpha(hover ? 0.95f : 0.70f));
+            g.drawRoundedRectangle(pr.reduced(0.5f), 9.0f, 1.0f);
+            g.setColour(active ? juce::Colour(0xFF1A1612) : kPopoverIvory.withAlpha(0.88f));
+            g.setFont(VesperaLookAndFeel::boldFont(8.4f));
+            g.drawFittedText(juce::String(scales[i]) + "%", pr.toNearestInt(),
+                             juce::Justification::centred, 1, 0.85f);
+        }
+    }
+
+    struct ToggleSpec { const char* label; bool on; };
+    const ToggleSpec toggles[4] = {
+        { "Tooltips", processor_.tooltipsEnabled() },
+        { "Reactive Pedal Glow", processor_.reactiveArtwork() },
+        { "Directional Shadows", processor_.shadowsEnabled() },
+        { "Mix Lock", processor_.mixLocked() },
+    };
+    for (int i = 0; i < 3; ++i)
+    {
+        const auto row = toggleRowRect(i);
+        if (hoverToggle_ == i)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.07f));
+            g.fillRoundedRectangle(row, 5.0f);
+        }
+        g.setColour(kPopoverIvory.withAlpha(0.88f));
+        g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+        g.drawFittedText(toggles[i].label,
+                         row.withTrimmedLeft(8.0f).withTrimmedRight(86.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.78f);
+        drawToggle(g, i, toggles[i].on);
+    }
+
+    separator(card.getY() + 138.0f);
+    heading(card.getY() + 146.0f, "WORKFLOW & MIDI");
+
+    {
+        const auto row = toggleRowRect(3);
+        if (hoverToggle_ == 3)
+        {
+            g.setColour(kPopoverHoney.withAlpha(0.07f));
+            g.fillRoundedRectangle(row, 5.0f);
+        }
+        g.setColour(kPopoverIvory.withAlpha(0.88f));
+        g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+        g.drawFittedText("Mix Lock",
+                         row.withTrimmedLeft(8.0f).withTrimmedRight(86.0f).toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.78f);
+        drawToggle(g, 3, processor_.mixLocked());
+    }
+    const int mappingCount = processor_.midiRouter().mappingCount();
+    drawActionRow(g, 0, "Clear All MIDI CC", mappingCount > 0,
+                  " (" + juce::String(mappingCount) + ")");
+    drawActionRow(g, 1, "Open User Presets Folder", true);
+    separator(card.getY() + 244.0f);
+    heading(card.getY() + 252.0f, "UTILITY");
+    drawActionRow(g, 2, "Reset to Init Preset", true);
+    drawActionRow(g, 3, "About VESPERA", true);
+}
+
+void SettingsPopover::mouseDown(const juce::MouseEvent& e)
+{
+    if (! open_)
+        return;
+    const auto p = toBase(e.position);
+    if (! cardRect().contains(p))
+    {
+        if (onClose) onClose();
+        return;
+    }
+    for (int i = 0; i < 5; ++i)
+    {
+        if (scalePillRect(i).expanded(1.0f).contains(p))
+        {
+            static const int scales[5] = { 85, 100, 115, 130, 150 };
+            if (onScaleSelected) onScaleSelected(scales[i]);
+            repaint();
+            return;
+        }
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+        if (! toggleRowRect(i).expanded(1.0f).contains(p))
+            continue;
+        if (i == 0 && onTooltipsChanged) onTooltipsChanged(! processor_.tooltipsEnabled());
+        else if (i == 1 && onReactiveChanged) onReactiveChanged(! processor_.reactiveArtwork());
+        else if (i == 2 && onShadowsChanged) onShadowsChanged(! processor_.shadowsEnabled());
+        else if (i == 3 && onMixLockChanged) onMixLockChanged(! processor_.mixLocked());
+        repaint();
+        return;
+    }
+    for (int i = 0; i < 4; ++i)
+    {
+        if (! actionRowRect(i).expanded(1.0f).contains(p))
+            continue;
+        if (i == 0)
+        {
+            if (clearMidiEnabled() && onClearMidi)
+            {
+                onClearMidi();
+                repaint();
+            }
+        }
+        else if (i == 1)
+        {
+            if (onOpenUserPresets) onOpenUserPresets();
+        }
+        else if (i == 2)
+        {
+            if (onResetInit) onResetInit();
+            repaint();
+        }
+        else if (i == 3)
+        {
+            if (onAbout) onAbout();
+        }
+        return;
+    }
+}
+
+void SettingsPopover::mouseMove(const juce::MouseEvent& e)
+{
+    if (! open_)
+        return;
+    const auto p = toBase(e.position);
+    int hs = -1, ht = -1, ha = -1;
+    for (int i = 0; i < 5; ++i)
+        if (scalePillRect(i).expanded(1.0f).contains(p))
+            hs = i;
+    for (int i = 0; i < 4; ++i)
+        if (toggleRowRect(i).expanded(1.0f).contains(p))
+            ht = i;
+    for (int i = 0; i < 4; ++i)
+        if (actionRowRect(i).expanded(1.0f).contains(p))
+            ha = i;
+    if (ha == 0 && ! clearMidiEnabled())
+        ha = -1;
+    if (hs != hoverScale_ || ht != hoverToggle_ || ha != hoverAction_)
+    {
+        hoverScale_ = hs;
+        hoverToggle_ = ht;
+        hoverAction_ = ha;
+        repaint();
+    }
+}
+
+void SettingsPopover::mouseExit(const juce::MouseEvent&)
+{
+    if (! open_)
+        return;
+    if (hoverScale_ != -1 || hoverToggle_ != -1 || hoverAction_ != -1)
+    {
+        hoverScale_ = -1;
+        hoverToggle_ = -1;
+        hoverAction_ = -1;
+        repaint();
+    }
+}
+
+bool SettingsPopover::keyPressed(const juce::KeyPress& key)
+{
+    if (open_ && key == juce::KeyPress::escapeKey)
+    {
+        if (onClose) onClose();
+        return true;
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------------------
@@ -1961,7 +2963,7 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.fillRect(juce::Rectangle<float>(0.0f, 0.0f, layout_.canvasW, layout_.canvasH));
 
     const auto panel = layout_.aboutPanel.toFloat();
-    // Museum card: obsidian body, warm graphite inner sheen, brass hairlines.
+    // Museum booklet card: obsidian body, warm graphite inner sheen, brass hairlines.
     g.setColour(juce::Colour(0xF51A1714));
     g.fillRoundedRectangle(panel, 12.0f);
     {
@@ -1977,14 +2979,14 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.drawRoundedRectangle(panel.reduced(8.0f), 8.0f, 0.8f);
 
     g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::displayFont(34.0f));
-    g.drawText(layout_.aboutTitle, layout_.aboutTitleRect.toFloat(),
-               juce::Justification::centred, false);
+    g.setFont(VesperaLookAndFeel::displayFont(36.0f));
+    g.drawFittedText(layout_.aboutTitle, layout_.aboutTitleRect.toFloat().toNearestInt(),
+                     juce::Justification::centred, 1, 0.86f);
 
     g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::uiFont(13.0f));
-    g.drawText(layout_.aboutSubtitle, layout_.aboutSubtitleRect.toFloat(),
-               juce::Justification::centred, false);
+    g.setFont(VesperaLookAndFeel::uiFont(12.5f).withExtraKerningFactor(0.10f));
+    g.drawFittedText(layout_.aboutSubtitle, layout_.aboutSubtitleRect.toFloat().toNearestInt(),
+                     juce::Justification::centred, 1, 0.82f);
 
     const auto divider = layout_.aboutDividerRect.toFloat();
     {
@@ -2002,26 +3004,51 @@ void AboutOverlay::paint(juce::Graphics& g)
                                           divider.getWidth() * 0.5f, divider.getHeight()));
     }
 
-    g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::uiFont(11.5f));
-    g.drawFittedText(layout_.aboutDescription, layout_.aboutDescriptionRect.toFloat().toNearestInt(),
-                     juce::Justification::centred, 1, 0.78f);
-
-    g.setFont(VesperaLookAndFeel::uiFont(11.0f));
-    for (size_t i = 0; i < layout_.aboutSpecs.size(); ++i)
+    auto heading = [&](const UiRect& r, const juce::String& text)
     {
-        const auto r = layout_.aboutSpecRects[i].toFloat();
-        if (r.getWidth() <= 0.0f || layout_.aboutSpecs[i].isEmpty())
-            continue;
-        g.setColour(i == 0 ? layout_.honey : layout_.ivory.withAlpha(0.92f));
-        g.drawFittedText(layout_.aboutSpecs[i], r.toNearestInt(),
-                         juce::Justification::centred, 1, 0.78f);
+        if (r.w <= 0.0f || r.h <= 0.0f || text.isEmpty())
+            return;
+        g.setColour(layout_.honey);
+        g.setFont(VesperaLookAndFeel::boldFont(10.5f).withExtraKerningFactor(0.16f));
+        g.drawFittedText(text, r.toFloat().toNearestInt(),
+                         juce::Justification::centredLeft, 1, 0.82f);
+    };
+    heading(layout_.aboutSoundHeadingRect, layout_.aboutSoundHeading);
+    for (size_t i = 0; i < layout_.aboutSoundTitles.size(); ++i)
+    {
+        const auto tr = layout_.aboutSoundTitleRects[i].toFloat();
+        const auto br = layout_.aboutSoundBodyRects[i].toFloat();
+        const auto& title = layout_.aboutSoundTitles[i];
+        const auto& body = layout_.aboutSoundBodies[i];
+        if (tr.getWidth() > 0.0f && tr.getHeight() > 0.0f && title.isNotEmpty())
+        {
+            g.setColour(layout_.champagne);
+            g.setFont(VesperaLookAndFeel::boldFont(10.8f));
+            g.drawFittedText(title, tr.toNearestInt(),
+                             juce::Justification::centredLeft, 2, 0.78f);
+        }
+        if (br.getWidth() > 0.0f && br.getHeight() > 0.0f && body.isNotEmpty())
+        {
+            g.setColour(layout_.ivory.withAlpha(0.94f));
+            g.setFont(VesperaLookAndFeel::uiFont(10.8f));
+            g.drawFittedText(body, br.toNearestInt(),
+                             juce::Justification::centredLeft, 3, 0.76f);
+        }
+    }
+    heading(layout_.aboutAestheticHeadingRect, layout_.aboutAestheticHeading);
+    if (layout_.aboutAestheticTextRect.w > 0.0f && layout_.aboutAestheticText.isNotEmpty())
+    {
+        g.setColour(layout_.ivory.withAlpha(0.90f));
+        g.setFont(VesperaLookAndFeel::uiFont(10.8f));
+        g.drawFittedText(layout_.aboutAestheticText,
+                         layout_.aboutAestheticTextRect.toFloat().toNearestInt(),
+                         juce::Justification::centredLeft, 4, 0.76f);
     }
 
     g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::boldFont(10.5f));
+    g.setFont(VesperaLookAndFeel::boldFont(10.2f).withExtraKerningFactor(0.06f));
     g.drawFittedText(layout_.aboutFooter, layout_.aboutFooterRect.toFloat().toNearestInt(),
-                     juce::Justification::centred, 1, 0.8f);
+                     juce::Justification::centredLeft, 1, 0.8f);
 
     const auto close = layout_.aboutCloseRect.toFloat();
     g.setColour(juce::Colour(0xFF26211B));
@@ -2032,6 +3059,17 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.setFont(VesperaLookAndFeel::boldFont(11.0f));
     g.drawFittedText(layout_.aboutCloseLabel, close.reduced(8.0f, 3.0f).toNearestInt(),
                      juce::Justification::centred, 1, 0.8f);
+}
+
+juce::String AboutOverlay::textForTest() const
+{
+    juce::String s = layout_.aboutTitle + " | " + layout_.aboutSubtitle + " | "
+                     + layout_.aboutSoundHeading + " | ";
+    for (size_t i = 0; i < layout_.aboutSoundTitles.size(); ++i)
+        s << layout_.aboutSoundTitles[i] << ": " << layout_.aboutSoundBodies[i] << " | ";
+    s << layout_.aboutAestheticHeading << " | " << layout_.aboutAestheticText << " | "
+      << layout_.aboutFooter << " | " << layout_.aboutCloseLabel;
+    return s;
 }
 
 void AboutOverlay::mouseDown(const juce::MouseEvent&)

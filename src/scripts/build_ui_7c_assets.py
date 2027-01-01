@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
-"""VESPERA Iteration 7C - deterministic UI asset build (numeric, no vision).
+"""VESPERA Iterations 7C / 7C.2 - deterministic UI asset build (numeric, no vision).
 
 Reads user/ strictly read-only and generates:
-  assets/icon_copy.png          (64x64 RGBA, rasterised from 21-iconoir-copy.svg)
-  assets/pedal_shadow.png       (1536x1536 RGBA, AO + cast shadow, light 135 deg)
-  assets/knob_pedal_shadow.png  (384x384 RGBA, 96x96 canvas window)
-  assets/knob_brass_shadow.png  (384x384 RGBA, 96x96 canvas window)
-  assets/advanced_word_glow.png (232x80 RGBA, zero alpha on all 4 borders)
-  assets/advanced_word_mask.png (232x80 RGBA, glyph mask)
-and writes the layout.json 7C geometry nodes (top.ab_copy, bottom.advanced_handle.glow_rect).
+  assets/icon_copy.png              (64x64 RGBA, rasterised from 21-iconoir-copy.svg)
+  assets/pedal_shadow.png           (1536x1536 RGBA, deep AO + cast shadow, light 135 deg)
+  assets/knob_pedal_shadow.png      (384x384 RGBA, 96x96 canvas window)
+  assets/knob_brass_shadow.png      (384x384 RGBA, 96x96 canvas window)
+  assets/advanced_word_glow.png     (232x80 RGBA, zero alpha on all 4 borders)
+  assets/advanced_word_mask.png     (232x80 RGBA, glyph mask)
+  assets/fedorov_logo_glow.png      (314x90 RGBA, zero alpha on all 4 borders)
+  assets/fedorov_logo_mask.png      (314x90 RGBA, glyph mask)
+  assets/harmony_labels_highlight.png (324x120 RGBA, 3 frames of 108x120 for RAW/ADAPT/LOCK)
+and writes layout.json / advanced_layout.json nodes for 7C and 7C.2.
 """
 from __future__ import annotations
 
@@ -29,12 +32,78 @@ W, H = 960, 720
 PLATE_SIZE = 1536
 CONSOLE_W, CONSOLE_H = 2304, 1728
 CANVAS_PER_PLATE = 810.087 / 1536.0  # plate pixel -> canvas pixel
+PLATE_PER_CANVAS = 1536.0 / 810.087  # canvas pixel -> plate pixel
 SHADOW_RGB = (8, 6, 4)
 KNOB_WINDOW = 96  # canvas px window for knob shadows (96x96)
 KNOB_ASSET = 384  # 4 px per canvas px
+KNOB_SPRITE_DIAMETER = 56.0  # main knob shadow source diameter (canvas px)
+
+# 7C.2 deeper pedal shadow (light top-left ~135 deg).
+PEDAL_AO_OFFSET = (2.0, 3.0)
+PEDAL_AO_SIGMA = 5.0
+PEDAL_AO_ALPHA = 0.78
+PEDAL_CAST_OFFSET = (14.0, 18.0)
+PEDAL_CAST_SIGMA = 12.0
+PEDAL_CAST_ALPHA = 0.62
+# 7C.2 knob shadows ~10% stronger.
+KNOB_AO_OFFSET = (0.8, 1.2)
+KNOB_AO_SIGMA = 2.5
+KNOB_AO_ALPHA = 0.50
+KNOB_CAST_OFFSET = (3.0, 4.2)
+KNOB_CAST_SIGMA = 2.0
+KNOB_CAST_ALPHA = 0.40
 
 ADV_REGION = [423, 680, 116, 40]  # canvas rect with >=12 px padding around word
 ADV_SIZE = (232, 80)  # @2x canvas
+
+# 7C.2 FEDOROV wordmark hover glow + mask (canvas rect -> 2x asset).
+FED_TEXT_RECT = [55, 56, 109, 17]
+FED_REGION = [31, 42, 157, 45]
+FED_SIZE = (314, 90)  # @2x canvas
+
+# 7C.2 HARMONY labels (RAW / ADAPT / LOCK) 3-frame atlas, zero alpha at frame borders.
+HARMONY_REGION = [294, 326, 54, 60]  # canvas rect around the 3 baked labels
+HARMONY_FRAME = (108, 120)  # @2x canvas
+HARMONY_WORDS = [
+    ("RAW", [304.3, 334.9, 326.6, 343.7]),
+    ("ADAPT", [303.5, 351.3, 337.2, 360.0]),
+    ("LOCK", [304.5, 367.6, 330.9, 376.4]),
+]
+
+ABOUT_OVERLAY_7C2 = {
+    "rect": [160.0, 118.0, 640.0, 484.0],
+    "title_rect": [200.0, 138.0, 560.0, 44.0],
+    "subtitle_rect": [200.0, 182.0, 560.0, 20.0],
+    "divider_rect": [220.0, 208.0, 520.0, 1.0],
+    "sound_heading_rect": [204.0, 220.0, 552.0, 18.0],
+    "sound_title_rects": [[204.0, 246.0, 146.0, 16.0],
+                          [204.0, 300.0, 146.0, 16.0],
+                          [204.0, 354.0, 146.0, 16.0]],
+    "sound_body_rects": [[356.0, 242.0, 400.0, 42.0],
+                         [356.0, 296.0, 400.0, 42.0],
+                         [356.0, 350.0, 400.0, 42.0]],
+    "aesthetic_heading_rect": [204.0, 404.0, 552.0, 18.0],
+    "aesthetic_text_rect": [204.0, 426.0, 552.0, 64.0],
+    "footer_rect": [204.0, 546.0, 420.0, 22.0],
+    "close_rect": [696.0, 542.0, 80.0, 28.0],
+    "title": "VESPERA",
+    "subtitle": "LUTHIER RESONATOR & AETHER  \u00b7  by FEDOROV",
+    "sound_heading": "THE SOUND",
+    "sound_entries": [
+        {"title": "WARMTH & CHAMBER",
+         "body": "Warm valve density and a living wooden soundboard with three voices: Piano, Cello, Organ."},
+        {"title": "STRINGS & HARMONY",
+         "body": "Twenty-four sympathetic strings with an adaptive ear that sing along with your chords, like the sustain pedal of a grand piano."},
+        {"title": "AETHER",
+         "body": "A viscous, crystalline, seamless stretch of the wave without granular dust, and a smart damper that clears the tail when the harmony changes."},
+    ],
+    "aesthetic_heading": "THE AESTHETIC",
+    "aesthetic_text": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
+    "footer": "VESPERA v1.0.0  \u00b7  FEDOROV  \u00b7  GNU GPLv3",
+    "close_label": "Close",
+    "current_version": "1.0.0",
+    "target_version": "1.0.0",
+}
 
 
 def hex_rgb(h: str) -> tuple[int, int, int]:
@@ -128,12 +197,10 @@ def build_icon_copy() -> dict:
                 draw.ellipse([px - rad, py - rad, px + rad, py + rad], fill=255)
     alpha = np.asarray(mask.resize((out, out), Image.LANCZOS), dtype=np.float32)
     alpha[alpha < 8.0] = 0.0
-    # Safe-area glyph (48x48 centered) check.
     ys, xs = np.where(alpha > 8.0)
     bbox = [int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max())]
     cx = float(xs.mean()) if len(xs) else 0.0
     cy = float(ys.mean()) if len(ys) else 0.0
-    # Subtle antique-brass gradient: champagne top-left -> brass bottom-right.
     yy, xx = np.mgrid[0:out, 0:out].astype(np.float32)
     t = np.clip((xx + yy) / (2.0 * (out - 1)), 0.0, 1.0)
     c0 = np.array(hex_rgb("#D8BF8A"), dtype=np.float32)
@@ -168,8 +235,7 @@ def _rgba_from_alpha(alpha: np.ndarray, rgb=SHADOW_RGB) -> Image.Image:
     out[..., 1] = rgb[1]
     out[..., 2] = rgb[2]
     out[..., 3] = np.clip(np.round(a * 255.0), 0, 255).astype(np.uint8)
-    img = Image.fromarray(out, mode="RGBA")
-    return img
+    return Image.fromarray(out, mode="RGBA")
 
 
 def _ensure_border_zero(alpha: np.ndarray, border: int = 2) -> np.ndarray:
@@ -186,44 +252,47 @@ def build_pedal_shadow() -> dict:
     if mask_img.size != (PLATE_SIZE, PLATE_SIZE):
         mask_img = mask_img.resize((PLATE_SIZE, PLATE_SIZE), Image.LANCZOS)
     mask = np.asarray(mask_img, dtype=np.float64) / 255.0
-    # AO: narrow contour shadow, (+1,+2) canvas -> plate px, sigma 5 canvas -> plate.
-    m_ao = ndi.shift(mask, (2.0 * CANVAS_PER_PLATE, 1.0 * CANVAS_PER_PLATE),
+    m_ao = ndi.shift(mask, (PEDAL_AO_OFFSET[1] * PLATE_PER_CANVAS,
+                            PEDAL_AO_OFFSET[0] * PLATE_PER_CANVAS),
                      order=1, mode="constant", cval=0.0)
-    a_ao = ndi.gaussian_filter(m_ao, 5.0 * CANVAS_PER_PLATE) * 0.40
-    # Cast: elongated silhouette shifted (+10,+13) canvas, sigma 10 canvas.
-    m_cast = ndi.shift(mask, (10.0 * CANVAS_PER_PLATE, 13.0 * CANVAS_PER_PLATE),
+    a_ao = ndi.gaussian_filter(m_ao, PEDAL_AO_SIGMA * PLATE_PER_CANVAS) * PEDAL_AO_ALPHA
+    m_cast = ndi.shift(mask, (PEDAL_CAST_OFFSET[1] * PLATE_PER_CANVAS,
+                              PEDAL_CAST_OFFSET[0] * PLATE_PER_CANVAS),
                        order=1, mode="constant", cval=0.0)
-    a_cast = ndi.gaussian_filter(m_cast, 10.0 * CANVAS_PER_PLATE) * 0.34
+    a_cast = ndi.gaussian_filter(m_cast, PEDAL_CAST_SIGMA * PLATE_PER_CANVAS) * PEDAL_CAST_ALPHA
     alpha = _screen(a_ao, a_cast)
     alpha = _ensure_border_zero(alpha, 2)
     img = _rgba_from_alpha(alpha)
     img.save(ASSETS / "pedal_shadow.png", optimize=True)
 
-    # Numeric directional audit around the silhouette contour.
     ring = ndi.binary_dilation(mask > 0.5, iterations=60) & ~(mask > 0.5)
     yy, xx = np.mgrid[0:PLATE_SIZE, 0:PLATE_SIZE]
-    # shift relative to silhouette centre
     ys, xs = np.where(mask > 0.5)
     cy, cx = float(ys.mean()), float(xs.mean())
     br = ring & (xx > cx + 40) & (yy > cy + 40)
     tl = ring & (xx < cx - 40) & (yy < cy - 40)
     mean_br = float(alpha[br].mean())
     mean_tl = float(alpha[tl].mean())
+    border_max = int(max(alpha[0, :].max(), alpha[-1, :].max(),
+                         alpha[:, 0].max(), alpha[:, -1].max()) * 255.0)
     return {
         "asset": "assets/pedal_shadow.png", "size": [PLATE_SIZE, PLATE_SIZE],
         "bytes": (ASSETS / "pedal_shadow.png").stat().st_size,
-        "offset_ao_canvas": [1.0, 2.0], "sigma_ao_canvas": 5.0, "alpha_ao": 0.40,
-        "offset_cast_canvas": [10.0, 13.0], "sigma_cast_canvas": 10.0, "alpha_cast": 0.34,
+        "offset_ao_canvas": list(PEDAL_AO_OFFSET), "sigma_ao_canvas": PEDAL_AO_SIGMA,
+        "alpha_ao": PEDAL_AO_ALPHA,
+        "offset_cast_canvas": list(PEDAL_CAST_OFFSET), "sigma_cast_canvas": PEDAL_CAST_SIGMA,
+        "alpha_cast": PEDAL_CAST_ALPHA,
         "mean_alpha_bottom_right_ring": round(mean_br, 5),
         "mean_alpha_top_left_ring": round(mean_tl, 5),
         "directional_ratio_br_tl": round(mean_br / max(mean_tl, 1e-6), 3),
         "max_alpha": int(round(float(alpha.max()) * 255.0)),
+        "border_max_alpha": border_max,
+        "unclipped_border": border_max == 0,
     }
 
 
 def build_knob_shadow(name: str, src_asset: str, sprite_diameter_canvas: float) -> dict:
     src = Image.open(ASSETS / src_asset).convert("RGBA")
-    # Build the silhouette on the 96x96 canvas window at 4 px/canvas.
     win = KNOB_ASSET  # 384
     sil = np.zeros((win, win), dtype=np.float64)
     target_px = int(round(sprite_diameter_canvas / KNOB_WINDOW * win))
@@ -232,10 +301,12 @@ def build_knob_shadow(name: str, src_asset: str, sprite_diameter_canvas: float) 
     o = (win - target_px) // 2
     sil[o:o + target_px, o:o + target_px] = arr
     scale = win / float(KNOB_WINDOW)
-    m_ao = ndi.shift(sil, (1.2 * scale, 0.8 * scale), order=1, mode="constant", cval=0.0)
-    a_ao = ndi.gaussian_filter(m_ao, 2.5 * scale) * 0.45
-    m_cast = ndi.shift(sil, (4.2 * scale, 3.0 * scale), order=1, mode="constant", cval=0.0)
-    a_cast = ndi.gaussian_filter(m_cast, 2.0 * scale) * 0.36
+    m_ao = ndi.shift(sil, (KNOB_AO_OFFSET[1] * scale, KNOB_AO_OFFSET[0] * scale),
+                     order=1, mode="constant", cval=0.0)
+    a_ao = ndi.gaussian_filter(m_ao, KNOB_AO_SIGMA * scale) * KNOB_AO_ALPHA
+    m_cast = ndi.shift(sil, (KNOB_CAST_OFFSET[1] * scale, KNOB_CAST_OFFSET[0] * scale),
+                       order=1, mode="constant", cval=0.0)
+    a_cast = ndi.gaussian_filter(m_cast, KNOB_CAST_SIGMA * scale) * KNOB_CAST_ALPHA
     alpha = _screen(a_ao, a_cast)
     alpha = _ensure_border_zero(alpha, 2)
     img = _rgba_from_alpha(alpha)
@@ -248,24 +319,51 @@ def build_knob_shadow(name: str, src_asset: str, sprite_diameter_canvas: float) 
     tl = ring & (xx < c - 6) & (yy < c - 6)
     mean_br = float(alpha[br].mean())
     mean_tl = float(alpha[tl].mean())
+    border_max = int(max(alpha[0, :].max(), alpha[-1, :].max(),
+                         alpha[:, 0].max(), alpha[:, -1].max()) * 255.0)
     return {
         "asset": f"assets/{name}", "size": [win, win],
         "canvas_window": [KNOB_WINDOW, KNOB_WINDOW],
         "source_silhouette": f"assets/{src_asset}",
         "sprite_diameter_canvas": sprite_diameter_canvas,
         "bytes": (ASSETS / name).stat().st_size,
-        "offset_ao_canvas": [0.8, 1.2], "sigma_ao_canvas": 2.5, "alpha_ao": 0.45,
-        "offset_cast_canvas": [3.0, 4.2], "sigma_cast_canvas": 2.0, "alpha_cast": 0.36,
+        "offset_ao_canvas": list(KNOB_AO_OFFSET), "sigma_ao_canvas": KNOB_AO_SIGMA,
+        "alpha_ao": KNOB_AO_ALPHA,
+        "offset_cast_canvas": list(KNOB_CAST_OFFSET), "sigma_cast_canvas": KNOB_CAST_SIGMA,
+        "alpha_cast": KNOB_CAST_ALPHA,
         "mean_alpha_bottom_right": round(mean_br, 5),
         "mean_alpha_top_left": round(mean_tl, 5),
         "directional_ratio_br_tl": round(mean_br / max(mean_tl, 1e-6), 3),
         "max_alpha": int(round(float(alpha.max()) * 255.0)),
+        "border_max_alpha": border_max,
     }
 
 
 # --------------------------------------------------------------------------
 # 3. ADVANCED word glow + glyph mask
 # --------------------------------------------------------------------------
+def _glow_rgba(core: np.ndarray, sigmas_asset: tuple[float, ...],
+               window_pad: int, guard: int) -> tuple[np.ndarray, np.ndarray]:
+    glow = (ndi.gaussian_filter(core, sigmas_asset[0])
+            + 0.5 * ndi.gaussian_filter(core, sigmas_asset[1])
+            + 0.25 * ndi.gaussian_filter(core, sigmas_asset[2]))
+    h, w = glow.shape
+    pad = max(2, min(window_pad, h // 3, w // 3))
+    wy = np.ones(h)
+    wx = np.ones(w)
+    ramp = np.linspace(0.0, 1.0, pad)
+    ramp = ramp * ramp * (3.0 - 2.0 * ramp)
+    wy[:pad] = ramp
+    wy[-pad:] = ramp[::-1]
+    wx[:pad] = ramp
+    wx[-pad:] = ramp[::-1]
+    glow = glow * wy[:, None] * wx[None, :]
+    glow = _ensure_border_zero(glow, max(3, guard - 2))
+    glow /= max(float(glow.max()), 1e-9)
+    glow = _ensure_border_zero(glow, guard)
+    return glow, core
+
+
 def build_advanced_word() -> dict:
     src = Image.open(PEDAL / "console_plate_clean.jpeg").convert("L").resize(
         (CONSOLE_W, CONSOLE_H), Image.LANCZOS)
@@ -278,8 +376,6 @@ def build_advanced_word() -> dict:
     y1 = int(round((ADV_REGION[1] + ADV_REGION[3]) * sy))
     hp_full = lum - ndi.gaussian_filter(lum, 10.0)
     glyph_full = np.where(hp_full > 8.0, np.clip((hp_full - 8.0) / 40.0, 0.0, 1.0), 0.0)
-    # Isolate the baked word strictly inside text_rect [447,694,67,13] (+1 px slack)
-    # so nearby trapezoid/console engravings never leak into the glyph mask.
     roi = np.zeros_like(glyph_full)
     rx0 = int(round((447 - 1) * sx))
     ry0 = int(round((694 - 1) * sy))
@@ -287,30 +383,11 @@ def build_advanced_word() -> dict:
     ry1 = int(round((694 + 13 + 1) * sy))
     roi[ry0:ry1, rx0:rx1] = 1.0
     glyph = (glyph_full * roi)[y0:y1, x0:x1]
-    # Convert to 2x-canvas asset grid (232x80).
     g_img = Image.fromarray(np.clip(glyph * 255.0, 0, 255).astype(np.uint8), mode="L")
     core = np.asarray(g_img.resize(ADV_SIZE, Image.LANCZOS), dtype=np.float64) / 255.0
-    # Normal spread: sigma in 2x-canvas pixels (2x canvas sigma).
     s = 2.0
-    glow = (ndi.gaussian_filter(core, 1.5 * s)
-            + 0.5 * ndi.gaussian_filter(core, 4.0 * s)
-            + 0.25 * ndi.gaussian_filter(core, 7.0 * s))
-    # Force a smooth window to exact zero at all 4 borders (padding >= 12 canvas = 24 px).
+    glow, core = _glow_rgba(core, (1.5 * s, 4.0 * s, 7.0 * s), 20, 8)
     h, w = glow.shape
-    pad = 20
-    wy = np.ones(h)
-    wx = np.ones(w)
-    ramp = np.linspace(0.0, 1.0, pad)
-    ramp = ramp * ramp * (3.0 - 2.0 * ramp)
-    wy[:pad] = ramp
-    wy[-pad:] = ramp[::-1]
-    wx[:pad] = ramp
-    wx[-pad:] = ramp[::-1]
-    glow = glow * wy[:, None] * wx[None, :]
-    glow = _ensure_border_zero(glow, 3)
-    glow /= max(float(glow.max()), 1e-9)
-    # Zero a wider guard band so 2:1 high-resampling at 1x cannot bleed into borders.
-    glow = _ensure_border_zero(glow, 8)
 
     honey = np.array(hex_rgb("#E9B872"), dtype=np.float64)
     champagne = np.array(hex_rgb("#F2E3C2"), dtype=np.float64)
@@ -327,10 +404,9 @@ def build_advanced_word() -> dict:
     rgb_mask = mask_col[None, None, :] * (1.0 - cm) + core_col[None, None, :] * cm
     alpha_mask = _ensure_border_zero(np.clip(core, 0.0, 1.0), 3)
     rgba_mask = np.concatenate([rgb_mask, (alpha_mask * 255.0)[..., None]], axis=2)
-    m_img = Image.fromarray(np.clip(rgba_mask, 0, 255).astype(np.uint8), mode="RGBA")
-    m_img.save(ASSETS / "advanced_word_mask.png", optimize=True)
+    Image.fromarray(np.clip(rgba_mask, 0, 255).astype(np.uint8), mode="RGBA").save(
+        ASSETS / "advanced_word_mask.png", optimize=True)
 
-    # Numeric audit: border alpha is exactly zero on all 4 edges.
     border_max = int(max(alpha_glow[0, :].max(), alpha_glow[-1, :].max(),
                          alpha_glow[:, 0].max(), alpha_glow[:, -1].max()) * 255.0)
     return {
@@ -350,7 +426,151 @@ def build_advanced_word() -> dict:
 
 
 # --------------------------------------------------------------------------
-# 4. layout.json 7C nodes
+# 4. FEDOROV wordmark hover glow + glyph mask
+# --------------------------------------------------------------------------
+def build_fedorov_logo() -> dict:
+    src = Image.open(PEDAL / "console_plate_clean.jpeg").convert("L").resize(
+        (CONSOLE_W, CONSOLE_H), Image.LANCZOS)
+    lum = np.asarray(src, dtype=np.float64)
+    sx = CONSOLE_W / float(W)
+    sy = CONSOLE_H / float(H)
+    x0 = int(round(FED_REGION[0] * sx))
+    y0 = int(round(FED_REGION[1] * sy))
+    x1 = int(round((FED_REGION[0] + FED_REGION[2]) * sx))
+    y1 = int(round((FED_REGION[1] + FED_REGION[3]) * sy))
+    hp_full = lum - ndi.gaussian_filter(lum, 10.0)
+    glyph_full = np.where(hp_full > 8.0, np.clip((hp_full - 8.0) / 40.0, 0.0, 1.0), 0.0)
+    roi = np.zeros_like(glyph_full)
+    rx0 = int(round((FED_TEXT_RECT[0] - 1) * sx))
+    ry0 = int(round((FED_TEXT_RECT[1] - 1) * sy))
+    rx1 = int(round((FED_TEXT_RECT[0] + FED_TEXT_RECT[2] + 1) * sx))
+    ry1 = int(round((FED_TEXT_RECT[1] + FED_TEXT_RECT[3] + 1) * sy))
+    roi[ry0:ry1, rx0:rx1] = 1.0
+    glyph = (glyph_full * roi)[y0:y1, x0:x1]
+    g_img = Image.fromarray(np.clip(glyph * 255.0, 0, 255).astype(np.uint8), mode="L")
+    core = np.asarray(g_img.resize(FED_SIZE, Image.LANCZOS), dtype=np.float64) / 255.0
+    s = 2.0
+    glow, core = _glow_rgba(core, (1.4 * s, 3.6 * s, 6.5 * s), 22, 8)
+    h, w = glow.shape
+
+    honey = np.array(hex_rgb("#E9B872"), dtype=np.float64)
+    champagne = np.array(hex_rgb("#F2E3C2"), dtype=np.float64)
+    mix = np.clip(ndi.gaussian_filter(core, 2.0) / max(float(core.max()), 1e-9), 0.0, 1.0)[..., None]
+    rgb_glow = honey[None, None, :] * (1.0 - mix) + champagne[None, None, :] * mix
+    alpha_glow = np.clip(glow * 0.86, 0.0, 1.0)
+    rgba_glow = np.concatenate([rgb_glow, (alpha_glow * 255.0)[..., None]], axis=2)
+    Image.fromarray(np.clip(rgba_glow, 0, 255).astype(np.uint8), mode="RGBA").save(
+        ASSETS / "fedorov_logo_glow.png", optimize=True)
+
+    mask_col = np.array(hex_rgb("#F4DFB4"), dtype=np.float64)
+    core_col = np.array(hex_rgb("#FCE7B8"), dtype=np.float64)
+    cm = np.clip(core / max(float(core.max()), 1e-9), 0.0, 1.0)[..., None]
+    rgb_mask = mask_col[None, None, :] * (1.0 - cm) + core_col[None, None, :] * cm
+    alpha_mask = _ensure_border_zero(np.clip(core, 0.0, 1.0), 3)
+    rgba_mask = np.concatenate([rgb_mask, (alpha_mask * 255.0)[..., None]], axis=2)
+    Image.fromarray(np.clip(rgba_mask, 0, 255).astype(np.uint8), mode="RGBA").save(
+        ASSETS / "fedorov_logo_mask.png", optimize=True)
+
+    border_max = int(max(alpha_glow[0, :].max(), alpha_glow[-1, :].max(),
+                         alpha_glow[:, 0].max(), alpha_glow[:, -1].max()) * 255.0)
+    mask_border = int(max(alpha_mask[0, :].max(), alpha_mask[-1, :].max(),
+                          alpha_mask[:, 0].max(), alpha_mask[:, -1].max()) * 255.0)
+    return {
+        "glow_asset": "assets/fedorov_logo_glow.png",
+        "mask_asset": "assets/fedorov_logo_mask.png",
+        "canvas_rect": FED_REGION, "asset_size": [FED_SIZE[0], FED_SIZE[1]],
+        "text_rect": FED_TEXT_RECT,
+        "source_box_2304": [x0, y0, x1 - x0, y1 - y0],
+        "glow_border_max_alpha": border_max,
+        "mask_border_max_alpha": mask_border,
+        "glow_max_alpha": int(round(float(alpha_glow.max()) * 255.0)),
+        "mask_max_alpha": int(round(float(alpha_mask.max()) * 255.0)),
+        "glyph_pixels": int((core > 0.25).sum()),
+        "glow_bytes": (ASSETS / "fedorov_logo_glow.png").stat().st_size,
+        "mask_bytes": (ASSETS / "fedorov_logo_mask.png").stat().st_size,
+        "glow_mean_center": round(float(alpha_glow[h // 3:2 * h // 3, w // 3:2 * w // 3].mean()), 5),
+    }
+
+
+# --------------------------------------------------------------------------
+# 5. HARMONY labels highlight atlas (3 frames: RAW / ADAPT / LOCK)
+# --------------------------------------------------------------------------
+def build_harmony_labels() -> dict:
+    layout = json.loads((ASSETS / "layout.json").read_text(encoding="utf-8"))
+    rx, ry, rw, rh = layout["pedal"]["canvas_square_rect"]
+    src_img = Image.open(PEDAL / "vespera_frame_v1.png").convert("L")
+    lum = np.asarray(src_img, dtype=np.float64)
+    src_w, src_h = src_img.size
+
+    def canvas_to_px(x: float, y: float) -> tuple[float, float]:
+        return (x - rx) / rw * src_w, (y - ry) / rh * src_h
+
+    # Sample the full atlas region from the clean pedal art onto the 2x asset grid.
+    r0x, r0y = canvas_to_px(HARMONY_REGION[0], HARMONY_REGION[1])
+    r1x, r1y = canvas_to_px(HARMONY_REGION[0] + HARMONY_REGION[2],
+                            HARMONY_REGION[1] + HARMONY_REGION[3])
+    ix0, iy0 = int(math.floor(r0x)), int(math.floor(r0y))
+    ix1, iy1 = int(math.ceil(r1x)), int(math.ceil(r1y))
+    region = Image.fromarray(np.clip(lum[iy0:iy1, ix0:ix1], 0, 255).astype(np.uint8), mode="L")
+    region_core = np.asarray(region.resize(HARMONY_FRAME, Image.LANCZOS), dtype=np.float64) / 255.0
+
+    fw, fh = HARMONY_FRAME
+    frames_rgba = []
+    frame_audits = []
+    for word, bbox in HARMONY_WORDS:
+        mask = np.zeros_like(region_core)
+        # Place soft glyph mask from the exact tight word bbox in canvas coordinates.
+        bx0 = (bbox[0] - HARMONY_REGION[0]) / HARMONY_REGION[2] * fw
+        by0 = (bbox[1] - HARMONY_REGION[1]) / HARMONY_REGION[3] * fh
+        bx1 = (bbox[2] - HARMONY_REGION[0]) / HARMONY_REGION[2] * fw
+        by1 = (bbox[3] - HARMONY_REGION[1]) / HARMONY_REGION[3] * fh
+        x0i, y0i = max(0, int(math.floor(bx0)) - 1), max(0, int(math.floor(by0)) - 1)
+        x1i, y1i = min(fw, int(math.ceil(bx1)) + 1), min(fh, int(math.ceil(by1)) + 1)
+        lum_asset = region_core[y0i:y1i, x0i:x1i] * 255.0
+        soft = np.clip((lum_asset - 115.0) / 75.0, 0.0, 1.0)
+        mask[y0i:y1i, x0i:x1i] = soft
+        mask = _ensure_border_zero(mask, 2)
+
+        s = 2.0
+        glow, core = _glow_rgba(mask, (1.0 * s, 2.8 * s, 5.0 * s), 14, 8)
+        # Combine soft amber halo with crisp champagne-ivory glyph core.
+        honey = np.array(hex_rgb("#E9B872"), dtype=np.float64)
+        core_col = np.array(hex_rgb("#FCE7B8"), dtype=np.float64)
+        c_norm = np.clip(core / max(float(core.max()), 1e-9), 0.0, 1.0)[..., None]
+        rgb = honey[None, None, :] * (1.0 - c_norm) + core_col[None, None, :] * c_norm
+        a_glow = glow * 0.80
+        a_core = np.clip(core, 0.0, 1.0) * 0.96
+        alpha = 1.0 - (1.0 - a_glow) * (1.0 - a_core)
+        alpha = _ensure_border_zero(alpha, 8)
+        rgba = np.concatenate([rgb, (np.clip(alpha, 0.0, 1.0) * 255.0)[..., None]], axis=2)
+        frames_rgba.append(np.clip(rgba, 0, 255).astype(np.uint8))
+        border_max = int(max(alpha[0, :].max(), alpha[-1, :].max(),
+                             alpha[:, 0].max(), alpha[:, -1].max()) * 255.0)
+        frame_audits.append({
+            "word": word,
+            "bbox_canvas": bbox,
+            "glyph_pixels": int((core > 0.25).sum()),
+            "max_alpha": int(round(float(alpha.max()) * 255.0)),
+            "border_max_alpha": border_max,
+            "core_max_alpha_px": int(round(float(a_core.max()) * 255.0)),
+            "glow_max_alpha_px": int(round(float(a_glow.max()) * 255.0)),
+        })
+
+    atlas = np.concatenate(frames_rgba, axis=1)
+    Image.fromarray(atlas, mode="RGBA").save(ASSETS / "harmony_labels_highlight.png",
+                                             optimize=True)
+    return {
+        "asset": "assets/harmony_labels_highlight.png",
+        "canvas_rect": HARMONY_REGION,
+        "atlas_size": [fw * 3, fh],
+        "frame_size": [fw, fh],
+        "frames": frame_audits,
+        "bytes": (ASSETS / "harmony_labels_highlight.png").stat().st_size,
+    }
+
+
+# --------------------------------------------------------------------------
+# 6. layout.json / advanced_layout.json 7C + 7C.2 nodes
 # --------------------------------------------------------------------------
 def update_layout() -> dict:
     p = ASSETS / "layout.json"
@@ -364,21 +584,97 @@ def update_layout() -> dict:
         "tooltip": {"active_a": "Copy A \u2192 B", "active_b": "Copy B \u2192 A"},
         "flash_ms": 180,
     }
+    about = top.setdefault("about", {})
+    about["hover_rect"] = FED_REGION
+    about["glow_asset"] = "assets/fedorov_logo_glow.png"
+    about["mask_asset"] = "assets/fedorov_logo_mask.png"
+    about["asset_size"] = [FED_SIZE[0], FED_SIZE[1]]
     ah = data.setdefault("bottom", {}).setdefault("advanced_handle", {})
     ah["glow_rect"] = ADV_REGION
     ah["glow_asset"] = "assets/advanced_word_glow.png"
     ah["mask_asset"] = "assets/advanced_word_mask.png"
     ah["glow_asset_size"] = [ADV_SIZE[0], ADV_SIZE[1]]
-    data.setdefault("effects_7c", {
+    harmony = data.setdefault("controls", {}).setdefault("harmony", {})
+    harmony["highlight_rect"] = HARMONY_REGION
+    harmony["highlight_asset"] = "assets/harmony_labels_highlight.png"
+    harmony["highlight_atlas"] = [HARMONY_FRAME[0] * 3, HARMONY_FRAME[1]]
+    harmony["highlight_frame_size"] = [HARMONY_FRAME[0], HARMONY_FRAME[1]]
+    harmony["word_rects"] = [[w[1][0], w[1][1], round(w[1][2] - w[1][0], 2), round(w[1][3] - w[1][1], 2)] for w in HARMONY_WORDS]
+    data["effects_7c"] = {
         "directional_light_deg": 135,
         "pedal_shadow": "assets/pedal_shadow.png",
         "knob_pedal_shadow": "assets/knob_pedal_shadow.png",
         "knob_brass_shadow": "assets/knob_brass_shadow.png",
         "knob_shadow_canvas_window": [KNOB_WINDOW, KNOB_WINDOW],
-        "halo_outer_radius_canvas": 38.0,
-    })
+        "halo_outer_radius_canvas": 42.0,
+        "halo_outer_offset_canvas": 14.0,
+        "halo_falloff_k": 3.4,
+        "halo_core_intensity_hover": 0.34,
+        "halo_core_intensity_drag": 0.42,
+        "halo_gold_hover": 0.30,
+        "halo_gold_drag": 0.38,
+        "voicing_shadow_scale": 44.0 / KNOB_SPRITE_DIAMETER,
+    }
+    data["effects_7c2"] = {
+        "fedorov_logo": {
+            "hover_rect": FED_REGION,
+            "glow_asset": "assets/fedorov_logo_glow.png",
+            "mask_asset": "assets/fedorov_logo_mask.png",
+            "asset_size": [FED_SIZE[0], FED_SIZE[1]],
+            "tooltip": "About VESPERA",
+        },
+        "harmony_labels": {
+            "rect": HARMONY_REGION,
+            "asset": "assets/harmony_labels_highlight.png",
+            "atlas_size": [HARMONY_FRAME[0] * 3, HARMONY_FRAME[1]],
+            "frame_size": [HARMONY_FRAME[0], HARMONY_FRAME[1]],
+            "labels": ["RAW", "ADAPT", "LOCK"],
+        },
+        "preset_browser": {
+            "rect": [260.0, 92.0, 440.0, 340.0],
+            "left_width": 148.0,
+            "corner_radius": 10.0,
+            "background": "#161310",
+            "border_outer": "#C5A265",
+            "border_inner": "#8C6A3F",
+            "anchor": "centered_below_preset_capsule",
+            "categories": ["All", "Grand Baritone", "Cello & Vocal",
+                           "Cathedral Organ", "Bright Aether", "Hybrid", "User"],
+        },
+        "settings_popover": {
+            "rect": [668.0, 92.0, 246.0, 344.0],
+            "corner_radius": 10.0,
+            "background": "#161310",
+            "border_outer": "#C5A265",
+            "border_inner": "#8C6A3F",
+            "anchor": "right_aligned_under_gear",
+            "ui_scales": [85, 100, 115, 130, 150],
+        },
+    }
+    # Update legacy layout.json about_overlay copy (no dev jargon).
+    about_root = {
+        "trigger": "FEDOROV wordmark click zone",
+        "trigger_bbox": [47, 48, 125, 33],
+        "current_version": "1.0.0",
+        "target_version": "1.0.0",
+        "title": ABOUT_OVERLAY_7C2["title"],
+        "subtitle": ABOUT_OVERLAY_7C2["subtitle"],
+        "description": ABOUT_OVERLAY_7C2["aesthetic_text"],
+        "specs": [e["title"] + " - " + e["body"] for e in ABOUT_OVERLAY_7C2["sound_entries"][:2]],
+        "footer": ABOUT_OVERLAY_7C2["footer"],
+        "lines": [ABOUT_OVERLAY_7C2["subtitle"], ABOUT_OVERLAY_7C2["aesthetic_text"]],
+    }
+    data["about_overlay"] = about_root
     p.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    return {"layout_json_bytes": p.stat().st_size}
+
+    ap = ASSETS / "advanced_layout.json"
+    adata = json.loads(ap.read_text(encoding="utf-8"))
+    adata["about_overlay"] = dict(ABOUT_OVERLAY_7C2)
+    ap.write_text(json.dumps(adata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return {
+        "layout_json_bytes": p.stat().st_size,
+        "advanced_layout_json_bytes": ap.stat().st_size,
+    }
 
 
 def main() -> int:
@@ -390,6 +686,8 @@ def main() -> int:
         "knob_brass_shadow": build_knob_shadow("knob_brass_shadow.png",
                                                "knob_console_brass.png", 44.0),
         "advanced_word": build_advanced_word(),
+        "fedorov_logo": build_fedorov_logo(),
+        "harmony_labels": build_harmony_labels(),
         "layout": update_layout(),
     }
     files = [p for p in ASSETS.rglob("*") if p.is_file()]

@@ -59,7 +59,7 @@ public:
     ChoiceGeometryAudit choiceGeometryForTest() const;
     std::array<juce::Point<float>, 6> midiArrowVerticesForTest() const;
 
-    std::function<void(int, juce::Component*)> onParamContextMenu;
+    std::function<void(int, juce::Component*, juce::Rectangle<int>)> onParamContextMenu;
     std::function<void()> onWake;
 
 private:
@@ -249,7 +249,7 @@ public:
     float advanceChevronForTest(float dtSeconds);
 
     std::function<void(float, const juce::StringArray&, bool)> onSlideState;
-    std::function<void(int, juce::Component*)> onParamContextMenu;
+    std::function<void(int, juce::Component*, juce::Rectangle<int>)> onParamContextMenu;
     std::function<void()> onWake;
 
 private:

@@ -10,8 +10,9 @@ UI главной консоли и шторки `ADVANCED`, медиа-витр
 
 ## Релиз `v1.1.0` — дорожная карта (Мастер-RFC: `docs/iterations/iter_7a/iter_7a_rfc_v1_1.md`)
 
-Итерации `7B` (`validate_iter_7b.py`: 28 PASS / 0 FAIL) и `7C` (`validate_iter_7c.py`: 18 PASS / 0 FAIL)
-закрыты; следующий шаг — `7D` (CI + macOS Universal AU/VST3 + Windows MSVC + релиз `v1.1.0`).
+Итерации `7B` (`validate_iter_7b.py`: 28 PASS / 0 FAIL), `7C` (`validate_iter_7c.py`: 18 PASS / 0 FAIL)
+и `7C.2` (`validate_iter_7c2.py`: 22 PASS / 0 FAIL) закрыты; следующий шаг — `7D`
+(CI + macOS Universal AU/VST3 + Windows MSVC + релиз `v1.1.0`).
 
 ### Итерация 7D — CI и релиз `v1.1.0`
 - [ ] `.github/workflows/ci.yml`: Linux GCC/Ninja QA + `pluginval` lvl 10 + `vst3validator`; Windows MSVC (`moduleinfo.json`, NSIS, exports) + `pluginval`/`vst3validator`; macOS Universal (`AU` + `VST3` + `Standalone`, `lipo`, `auval -v <aumx|aufx> Vspa Fedr`, `pluginval`, `vst3validator`).

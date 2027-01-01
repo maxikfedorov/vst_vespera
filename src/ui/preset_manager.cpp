@@ -289,4 +289,18 @@ juce::String PresetManager::suggestName() const
     const auto base = current().name.isNotEmpty() ? current().name : juce::String("User");
     return base + " User";
 }
+
+bool PresetManager::deleteUserPreset(int index)
+{
+    if (index < factoryCount_ || index >= count())
+        return false;
+    const auto removed = presets_[static_cast<size_t>(index)];
+    if (removed.userFile.existsAsFile())
+        removed.userFile.deleteFile();
+    const bool wasCurrent = processor_.currentPresetName() == removed.name;
+    presets_.erase(presets_.begin() + index);
+    if (wasCurrent)
+        loadPreset(0);
+    return true;
+}
 } // namespace vespera

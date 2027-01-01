@@ -1681,72 +1681,122 @@
   "paintings": [],
   "about_overlay": {
     "rect": [
-      230.0,
-      150.0,
-      500.0,
-      420.0
+      160.0,
+      118.0,
+      640.0,
+      484.0
     ],
     "title_rect": [
-      270.0,
-      176.0,
-      420.0,
+      200.0,
+      138.0,
+      560.0,
       44.0
     ],
     "subtitle_rect": [
-      270.0,
-      224.0,
+      200.0,
+      182.0,
+      560.0,
+      20.0
+    ],
+    "divider_rect": [
+      220.0,
+      208.0,
+      520.0,
+      1.0
+    ],
+    "sound_heading_rect": [
+      204.0,
+      220.0,
+      552.0,
+      18.0
+    ],
+    "sound_title_rects": [
+      [
+        204.0,
+        246.0,
+        146.0,
+        16.0
+      ],
+      [
+        204.0,
+        300.0,
+        146.0,
+        16.0
+      ],
+      [
+        204.0,
+        354.0,
+        146.0,
+        16.0
+      ]
+    ],
+    "sound_body_rects": [
+      [
+        356.0,
+        242.0,
+        400.0,
+        42.0
+      ],
+      [
+        356.0,
+        296.0,
+        400.0,
+        42.0
+      ],
+      [
+        356.0,
+        350.0,
+        400.0,
+        42.0
+      ]
+    ],
+    "aesthetic_heading_rect": [
+      204.0,
+      404.0,
+      552.0,
+      18.0
+    ],
+    "aesthetic_text_rect": [
+      204.0,
+      426.0,
+      552.0,
+      64.0
+    ],
+    "footer_rect": [
+      204.0,
+      546.0,
       420.0,
       22.0
     ],
-    "divider_rect": [
-      300.0,
-      264.0,
-      360.0,
-      1.0
-    ],
-    "description_rect": [
-      250.0,
-      282.0,
-      460.0,
-      24.0
-    ],
-    "spec_rects": [
-      [
-        250.0,
-        326.0,
-        460.0,
-        20.0
-      ],
-      [
-        250.0,
-        354.0,
-        460.0,
-        20.0
-      ]
-    ],
-    "specs": [
-      "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
-      "48 Parameters · 15 Factory Presets · True Stereo"
-    ],
-    "footer_rect": [
-      250.0,
-      462.0,
-      460.0,
-      20.0
-    ],
     "close_rect": [
-      440.0,
-      510.0,
+      696.0,
+      542.0,
       80.0,
       28.0
     ],
-    "current_version": "1.0.0",
-    "target_version": "1.0.0",
     "title": "VESPERA",
-    "subtitle": "by FEDOROV",
-    "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
-    "footer": "v1.0.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
-    "close_label": "Close"
+    "subtitle": "LUTHIER RESONATOR & AETHER  ·  by FEDOROV",
+    "sound_heading": "THE SOUND",
+    "sound_entries": [
+      {
+        "title": "WARMTH & CHAMBER",
+        "body": "Warm valve density and a living wooden soundboard with three voices: Piano, Cello, Organ."
+      },
+      {
+        "title": "STRINGS & HARMONY",
+        "body": "Twenty-four sympathetic strings with an adaptive ear that sing along with your chords, like the sustain pedal of a grand piano."
+      },
+      {
+        "title": "AETHER",
+        "body": "A viscous, crystalline, seamless stretch of the wave without granular dust, and a smart damper that clears the tail when the harmony changes."
+      }
+    ],
+    "aesthetic_heading": "THE AESTHETIC",
+    "aesthetic_text": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
+    "footer": "VESPERA v1.0.0  ·  FEDOROV  ·  GNU GPLv3",
+    "close_label": "Close",
+    "current_version": "1.0.0",
+    "target_version": "1.0.0"
   },
   "param_display_names": {
     "CORE_WARMTH": "Warmth",

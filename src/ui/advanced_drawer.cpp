@@ -484,7 +484,7 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
         g.fillEllipse(c.x - sr, c.y - sr + 4.5f, sr * 2.0f, sr * 2.0f);
     }
     if (hover_ || dragging_)
-        drawSoftKnobHalo(g, c, rKnob, dragging_ ? 0.20f : 0.16f, rKnob + 10.0f,
+        drawSoftKnobHalo(g, c, rKnob, dragging_ ? 0.38f : 0.30f, rKnob + 14.0f,
                          layout_.honey, layout_.champagne);
 
     // 27-tick scale: two-pass core + soft bloom for lit ticks; muted unlit ticks.
@@ -622,7 +622,8 @@ void AdvancedControlCell::mouseDown(const juce::MouseEvent& e)
     if (e.mods.isPopupMenu())
     {
         if (onParamContextMenu)
-            onParamContextMenu(control_.paramIndex, this);
+            onParamContextMenu(control_.paramIndex, this,
+                               canvasToPx(cellCanvasRect().expanded(2.0f)));
         return;
     }
     if (onWake)
@@ -725,9 +726,14 @@ void AdvancedControlCell::showChannelMenu()
     for (int i = 0; i < 17; ++i)
         menu.addItem(i + 1, control_.choices.isEmpty() ? juce::String(i) : control_.choices[i],
                      true, i == cur);
+    const auto c = control_.center;
+    const juce::Rectangle<float> capCanvas(c.x - 62.0f, c.y - 16.0f, 124.0f, 32.0f);
+    const auto itemPx = canvasToPx(capCanvas);
+    auto options = VesperaLookAndFeel::menuOptions(getTopLevelComponent(), this, 200);
+    if (! itemPx.isEmpty())
+        options = options.withTargetScreenArea(localAreaToGlobal(itemPx));
     juce::Component::SafePointer<AdvancedControlCell> safe(this);
-    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(getTopLevelComponent(), this, 200),
-                       [safe](int result)
+    menu.showMenuAsync(options, [safe](int result)
                        {
                            if (safe == nullptr || result <= 0)
                                return;
@@ -1437,10 +1443,11 @@ AdvancedDrawer::AdvancedDrawer(const SpriteMipCache& cache, UiLayout& layout,
         auto cell = std::make_unique<AdvancedControlCell>(
             cache_, layout_, layout_.advanced.controls[static_cast<std::size_t>(i)], apvts_,
             processor_);
-        cell->onParamContextMenu = [this](int idx, juce::Component* target)
+        cell->onParamContextMenu = [this](int idx, juce::Component* target,
+                                          juce::Rectangle<int> localRect)
         {
             if (onParamContextMenu)
-                onParamContextMenu(idx, target);
+                onParamContextMenu(idx, target, localRect);
         };
         cell->onWake = [this]
         {

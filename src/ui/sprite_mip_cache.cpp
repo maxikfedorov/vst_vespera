@@ -125,13 +125,20 @@ SpriteMipCache::SpriteMipCache()
                                      BinaryData::advanced_word_glow_pngSize);
     advancedWordMask_ = loadEmbedded(BinaryData::advanced_word_mask_png,
                                      BinaryData::advanced_word_mask_pngSize);
+    fedorovLogoGlow_ = loadEmbedded(BinaryData::fedorov_logo_glow_png,
+                                    BinaryData::fedorov_logo_glow_pngSize);
+    fedorovLogoMask_ = loadEmbedded(BinaryData::fedorov_logo_mask_png,
+                                    BinaryData::fedorov_logo_mask_pngSize);
+    harmonyLabelsAtlas_ = loadEmbedded(BinaryData::harmony_labels_highlight_png,
+                                       BinaryData::harmony_labels_highlight_pngSize);
 
     for (const auto* img : { &knobPedal_, &knobBrass_, &harmonyAtlas_, &voicingHighlightAtlas_,
                              &abAtlas_, &fsButton_,
                              &iconUndo_, &iconRedo_, &iconSave_, &iconGear_, &iconMixLock_,
                              &iconLockClosed_, &iconLockOpen_, &iconCopy_,
                              &pedalShadow_, &knobPedalShadow_, &knobBrassShadow_,
-                             &advancedWordGlow_, &advancedWordMask_ })
+                             &advancedWordGlow_, &advancedWordMask_,
+                             &fedorovLogoGlow_, &fedorovLogoMask_, &harmonyLabelsAtlas_ })
         if (img->isValid())
             ++decodedCount_;
 
@@ -140,7 +147,8 @@ SpriteMipCache::SpriteMipCache()
              && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid()
              && iconCopy_.isValid() && pedalShadow_.isValid() && knobPedalShadow_.isValid()
              && knobBrassShadow_.isValid() && advancedWordGlow_.isValid()
-             && advancedWordMask_.isValid();
+             && advancedWordMask_.isValid() && fedorovLogoGlow_.isValid()
+             && fedorovLogoMask_.isValid() && harmonyLabelsAtlas_.isValid();
 }
 
 void SpriteMipCache::setViewportCacheDisabledForTest(bool disabled)

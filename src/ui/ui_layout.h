@@ -160,11 +160,14 @@ struct UiLayout
     UiPoint voicingCenter;
     float voicingDiameter = 44.0f;
     std::array<UiVoicingPoint, 3> voicing;
+    UiRect harmonyHighlightRect { 294.0f, 326.0f, 54.0f, 60.0f };
+    std::array<UiRect, 3> harmonyWordRects;
 
     std::array<UiFootswitchSpec, 2> footswitches;
     std::array<UiLedSpec, 2> leds;
 
     UiRect aboutBBox;
+    UiRect aboutHoverRect { 31.0f, 42.0f, 157.0f, 45.0f };
     UiRect capsuleOuter;
     UiRect capsuleInner;
     UiRect capsuleText;
@@ -196,6 +199,10 @@ struct UiLayout
     UiRect advancedGlowRect { 423.0f, 680.0f, 116.0f, 40.0f };
     std::array<UiPoint, 4> advancedPoly;
 
+    UiRect presetBrowserRect { 260.0f, 92.0f, 440.0f, 340.0f };
+    float presetBrowserLeftWidth = 148.0f;
+    UiRect settingsPopoverRect { 668.0f, 92.0f, 246.0f, 344.0f };
+
     UiRect aboutPanel;
     UiRect aboutTitleRect;
     UiRect aboutSubtitleRect;
@@ -205,12 +212,22 @@ struct UiLayout
     UiRect aboutFooterRect;
     UiRect aboutBodyRect;
     UiRect aboutCloseRect;
+    UiRect aboutSoundHeadingRect;
+    std::array<UiRect, 3> aboutSoundTitleRects;
+    std::array<UiRect, 3> aboutSoundBodyRects;
+    UiRect aboutAestheticHeadingRect;
+    UiRect aboutAestheticTextRect;
     juce::String aboutTitle;
     juce::String aboutSubtitle;
     juce::String aboutDescription;
     std::array<juce::String, 2> aboutSpecs;
     juce::String aboutFooter;
     juce::String aboutCloseLabel;
+    juce::String aboutSoundHeading;
+    std::array<juce::String, 3> aboutSoundTitles;
+    std::array<juce::String, 3> aboutSoundBodies;
+    juce::String aboutAestheticHeading;
+    juce::String aboutAestheticText;
     juce::String aboutCurrentVersion;
     juce::String aboutTargetVersion;
     juce::StringArray aboutLines;

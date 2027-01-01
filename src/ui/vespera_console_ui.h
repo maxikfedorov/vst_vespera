@@ -144,6 +144,7 @@ public:
     bool isCopyFlashTimerRunningForTest() const noexcept { return isTimerRunning(); }
     float copyFlashForTest() const noexcept { return copyFlash_; }
     void advanceCopyFlashForTest(double deltaMs);
+    bool isAboutHoverForTest() const noexcept { return aboutHover_; }
 
     std::function<void()> onAbout, onPrevious, onNext, onPresetMenu, onSave;
     std::function<void()> onUndo, onRedo, onGear, onToggleAb, onAbCopy, onWake, onEmptyClick;
@@ -152,9 +153,11 @@ private:
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
     juce::Rectangle<int> toPx(juce::Rectangle<float> r) const noexcept;
     juce::Rectangle<int> copyDirtyPx() const noexcept;
+    juce::Rectangle<int> aboutDirtyPx() const noexcept;
     void timerCallback() override;
     void updateCopyFlash(double deltaMs);
     bool copyPointContains(juce::Point<float> p) const noexcept;
+    bool aboutPointContains(juce::Point<float> p) const noexcept;
     const SpriteMipCache& cache_;
     const UiLayout& layout_;
     VesperaAudioProcessor& processor_;
@@ -165,6 +168,7 @@ private:
     int abSlot_ = 0;
     bool reactive_ = true;
     bool copyHover_ = false;
+    bool aboutHover_ = false;
     float copyFlash_ = 0.0f;
     double copyFlashElapsedMs_ = 0.0;
     double copyFlashLastMs_ = 0.0;
@@ -197,17 +201,21 @@ public:
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
     void syncHarmonyState();
     const UiDirtyAudit& lastDirtyAuditForTest() const noexcept { return lastDirty_; }
+    juce::Rectangle<float> voicingShadowRectForTest() const noexcept;
+    bool isVoicingHoverForTest() const noexcept { return voicingHover_; }
     bool isDragging() const noexcept
     {
         return dragKnob_ >= 0 || draggingVoicing_ || pressedFootswitch_ >= 0;
     }
     std::function<void()> onWake;
-    std::function<void(int, juce::Component*)> onParamContextMenu;
+    std::function<void(int, juce::Component*, juce::Rectangle<int>)> onParamContextMenu;
 
 private:
     void markDirty(juce::Rectangle<int> area);
     juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
     juce::Rectangle<int> knobDirtyPx(int knobIndex, bool withReadout) const noexcept;
+    juce::Rectangle<int> voicingDirtyPx() const noexcept;
+    juce::Rectangle<float> voicingShadowDest() const noexcept;
     void timerCallback() override;
     void startHarmonyTransition(int from, int to);
     int harmonyIndexFromPoint(juce::Point<float> p) const noexcept;
@@ -242,6 +250,7 @@ private:
     float harmonyTransitionT_ = 1.0f;
     bool harmonyTransitioning_ = false;
     bool draggingVoicing_ = false;
+    bool voicingHover_ = false;
     float choiceDragAccum_ = 0.0f;
     int pressedFootswitch_ = -1;
     float chamberLed_ = 0.0f;
@@ -269,7 +278,7 @@ public:
 
     std::function<void()> onWake;
     std::function<void()> onAdvancedClicked;
-    std::function<void(int, juce::Component*)> onParamContextMenu;
+    std::function<void(int, juce::Component*, juce::Rectangle<int>)> onParamContextMenu;
     void setAdvancedPanelOpen(bool open) noexcept;
     void setMouseBaseForTest(juce::Point<float> p) noexcept { mouseBase_ = p; }
     void setAdvancedPanelOpenForTest(bool open) noexcept { setAdvancedPanelOpen(open); }
@@ -305,6 +314,126 @@ private:
     bool advancedPressed_ = false;
     bool advancedPanelOpen_ = false;
     juce::Point<float> mouseBase_ { -1000.0f, -1000.0f };
+};
+
+class PresetBrowserPopover final : public juce::Component
+{
+public:
+    PresetBrowserPopover(const UiLayout& layout, VesperaAudioProcessor& processor,
+                         PresetManager& presetManager);
+    void paint(juce::Graphics& g) override;
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseMove(const juce::MouseEvent& e) override;
+    void mouseExit(const juce::MouseEvent& e) override;
+    void mouseWheelMove(const juce::MouseEvent& e,
+                        const juce::MouseWheelDetails& wheel) override;
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    void open();
+    void close();
+    bool isOpen() const noexcept { return open_; }
+    static juce::String categoryLabel(int index);
+    static juce::String categoryFilterKey(int index);
+    juce::Rectangle<float> cardRect() const noexcept;
+    juce::Rectangle<float> listRect() const noexcept;
+    juce::Rectangle<float> categoryRect(int index) const noexcept;
+    juce::Rectangle<float> rowRect(int visibleRow) const noexcept;
+    juce::Rectangle<float> deleteButtonRect(int visibleRow) const noexcept;
+    int selectedCategory() const noexcept { return selectedCategory_; }
+    void setCategory(int index);
+    int visiblePresetIndices(int* out, int maxOut) const noexcept;
+    int visibleCount() const noexcept;
+    int visiblePresetIndex(int row) const noexcept;
+    int userPresetCount() const noexcept;
+    int maxScrollRows() const noexcept;
+    int scrollRowOffsetForTest() const noexcept { return scrollRow_; }
+    bool isDeleteHoverForTest() const noexcept { return hoverDelete_; }
+    int hoverRowForTest() const noexcept { return hoverRow_; }
+    juce::String categoryLabelForTest(int index) const { return categoryLabel(index); }
+    bool presetMatchesForTest(int presetIndex, int categoryIndex) const noexcept
+    {
+        return presetMatches(presetIndex, categoryIndex);
+    }
+
+    std::function<void()> onClose;
+    std::function<void(int)> onPresetLoaded;
+    std::function<void()> onPresetDeleted;
+
+private:
+    juce::Point<float> toBase(juce::Point<float> p) const noexcept;
+    juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
+    bool presetMatches(int presetIndex, int categoryIndex) const noexcept;
+    int categoryAt(juce::Point<float> p) const noexcept;
+    int rowAt(juce::Point<float> p) const noexcept;
+    void updateHover(juce::Point<float> p);
+    void drawShadow(juce::Graphics& g, juce::Rectangle<float> r) const;
+    void drawCheck(juce::Graphics& g, juce::Point<float> c, float size,
+                   juce::Colour colour) const;
+    void drawCross(juce::Graphics& g, juce::Rectangle<float> r,
+                   juce::Colour colour) const;
+
+    const UiLayout& layout_;
+    VesperaAudioProcessor& processor_;
+    PresetManager& presetManager_;
+    bool open_ = false;
+    int selectedCategory_ = 0;
+    int scrollRow_ = 0;
+    int hoverCategory_ = -1;
+    int hoverRow_ = -1;
+    bool hoverDelete_ = false;
+};
+
+class SettingsPopover final : public juce::Component
+{
+public:
+    SettingsPopover(const UiLayout& layout, VesperaAudioProcessor& processor,
+                    PresetManager& presetManager);
+    void paint(juce::Graphics& g) override;
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseMove(const juce::MouseEvent& e) override;
+    void mouseExit(const juce::MouseEvent& e) override;
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    void open();
+    void close();
+    bool isOpen() const noexcept { return open_; }
+    juce::Rectangle<float> cardRect() const noexcept;
+    juce::Rectangle<float> scalePillRect(int index) const noexcept;
+    juce::Rectangle<float> toggleRowRect(int index) const noexcept;
+    juce::Rectangle<float> actionRowRect(int index) const noexcept;
+    bool clearMidiEnabled() const noexcept;
+    int mappingCountForTest() const noexcept;
+    bool isTooltipsOnForTest() const noexcept;
+    bool isReactiveOnForTest() const noexcept;
+    bool isShadowsOnForTest() const noexcept;
+    bool isMixLockOnForTest() const noexcept;
+
+    std::function<void()> onClose;
+    std::function<void(int)> onScaleSelected;
+    std::function<void(bool)> onTooltipsChanged;
+    std::function<void(bool)> onReactiveChanged;
+    std::function<void(bool)> onShadowsChanged;
+    std::function<void(bool)> onMixLockChanged;
+    std::function<void()> onClearMidi;
+    std::function<void()> onOpenUserPresets;
+    std::function<void()> onResetInit;
+    std::function<void()> onAbout;
+
+private:
+    juce::Point<float> toBase(juce::Point<float> p) const noexcept;
+    juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
+    void drawShadow(juce::Graphics& g, juce::Rectangle<float> r) const;
+    void drawToggle(juce::Graphics& g, int rowIndex, bool on) const;
+    void drawActionRow(juce::Graphics& g, int actionIndex, const juce::String& label,
+                       bool enabled, const juce::String& suffix = {}) const;
+
+    const UiLayout& layout_;
+    VesperaAudioProcessor& processor_;
+    PresetManager& presetManager_;
+    bool open_ = false;
+    int hoverScale_ = -1;
+    int hoverToggle_ = -1;
+    int hoverAction_ = -1;
 };
 
 class SavePresetOverlay final : public juce::Component
@@ -353,6 +482,7 @@ public:
     void paint(juce::Graphics& g) override;
     void mouseDown(const juce::MouseEvent& e) override;
     bool keyPressed(const juce::KeyPress& key) override;
+    juce::String textForTest() const;
     std::function<void()> onClose;
 
 private:

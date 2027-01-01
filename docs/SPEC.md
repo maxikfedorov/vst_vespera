@@ -1,4 +1,4 @@
-# VESPERA — As-Is спецификация репозитория (v1.0.0 + Итерации 7B/7C)
+# VESPERA — As-Is спецификация репозитория (v1.0.0 + Итерации 7B/7C/7C.2)
 
 Документ строго **As-Is**: описывает только то, что реально существует в репозитории сейчас.
 
@@ -9,13 +9,17 @@
   Universal в CMake-политике), GNU GPLv3, версия `1.0.0` (бамп на `1.1.0` — в `7D`).
 - Боевой C++20/SSE2 DSP-тракт: `WARMTH + CHAMBER + STRINGS + ML Harmony Brain + AETHER`; 48 APVTS ID
   заморожены; `src/dsp/` не включает JUCE/APVTS/IO.
-- Боевой UI `v1.0.0` в полише `7C` — главная консоль `960×720` + выдвижная шторка `ADVANCED`
+- Боевой UI `v1.0.0` в полише `7C.2` — главная консоль `960×720` + выдвижная шторка `ADVANCED`
   (`y=360..720`, `170 ms` slide, 5 вкладок, 36 контролов); раскладка/позиции элементов не менялись,
-  добавлены кнопка `A↔B copy`, фирменные меню, `SavePresetOverlay`, запечённые тени, плавные halo,
-  glyph glow слова `ADVANCED`, контрастные тики с bloom и fade шеврона.
+  добавлены кнопка `A↔B copy`, встроенные `PresetBrowserPopover` (2 колонки, центрирован под
+  капсулой) и `SettingsPopover` (справа под шестерёнкой), `SavePresetOverlay`, `AboutOverlay` с
+  саунд/эстетическим описанием, усиленные направленные тени, масштабированная тень `VOICING`,
+  видимые плавные halo, подсветка активного режима `HARMONY`, hover-подсветка `FEDOROV`,
+  запечённый glow слова `ADVANCED`, контрастные тики с bloom и fade шеврона.
 - Документы: `README.md`, `DEPLOY.md`, `LICENSE` (GNU GPLv3), `docs/MANIFEST.md`,
   `docs/PARAMETER_REGISTRY.md`, `docs/RESEARCH_DSP.md`, `docs/RESEARCH_ACOUSTIC.md`,
-  `docs/POSTMORTEM_BEST_PRACTICES.md`, RFC/отчёты `iter_1a/`..`iter_7a/`, `iter_7b/`, `iter_7c/`.
+  `docs/POSTMORTEM_BEST_PRACTICES.md`, RFC/отчёты `iter_1a/`..`iter_7a/`, `iter_7b/`, `iter_7c/`,
+  `iter_7c2/`.
 
 ## 2. Структура репозитория (фактически существующие файлы)
 
@@ -31,32 +35,39 @@
 - `src/processor/`: `parameter_layout.h/.cpp`, `midi_cc_router.h/.cpp`, `plugin_processor.h/.cpp`,
   `plugin_editor.h/.cpp`.
 - `src/ui/`: `vespera_look_and_feel.h/.cpp`, `ui_layout.h/.cpp`, `sprite_mip_cache.h/.cpp`,
-  `preset_manager.h/.cpp`, `vespera_console_ui.h/.cpp` (`SavePresetOverlay`, `drawSoftKnobHalo`,
-  `TopConsoleBar` copy flash, `PedalControls`/`BottomConsoleBar` halo/shadows), `advanced_drawer.h/.cpp`.
+  `preset_manager.h/.cpp` (`deleteUserPreset`, публичный `userPresetDirectory`),
+  `vespera_console_ui.h/.cpp` (`PresetBrowserPopover`, `SettingsPopover`, `SavePresetOverlay`,
+  `AboutOverlay`, `drawSoftKnobHalo`, `TopConsoleBar` copy/about hover, `PedalControls`/
+  `BottomConsoleBar` halo/shadows), `advanced_drawer.h/.cpp`.
 - `src/cli/`: `wav_io.h/.cpp`, `vespera_cli.cpp` (`--dump-params`, `--null-test`, `--silence-test`,
   `--rt-alloc-test`, `--multi-sr-test`, `--knob-sweep-bench`, `--hibernation-test`, `--limiter-test`,
   `--feedback-stress-test`, `--dead-control-*`, `--triode-core`, `--ml-*`, `--strings-render`,
   `--aether-*`, `--wcet-bench`, `--ragged-block-test`, `--offline-hibernation-test`,
-  `--hibernation-memory-test`, `--aether-zip-test`), `vespera_ui_snapshot.cpp` (snapshot suite
-  `ui_1_0_0`, 17 self-tests включая 7C `ab_copy/save_overlay/shadows/halo/advanced_word/
-  advanced_ticks/chevron_fade`, idle-аудит, `--perf-bench`, `--hidpi-parity-test`,
-  `--slide-close-ghosting-test`, `--audio-wcet-bench`).
+  `--hibernation-memory-test`, `--aether-zip-test`), `vespera_ui_snapshot.cpp` (snapshot suite,
+  23 self-tests включая 7C.2 `fedorov_hover/harmony_highlight/preset_browser/settings_popover/
+  about_text`, 7C `ab_copy/save_overlay/shadows/halo/advanced_word/advanced_ticks/chevron_fade`,
+  idle-аудит, `--perf-bench`, `--hidpi-parity-test`, `--slide-close-ghosting-test`,
+  `--audio-wcet-bench`).
 - `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `package_release.sh`,
   `build_iter_6_media.py`, `render_demo_audio.py`, `calibrate_ui_5a.py`, `build_ui_7c_assets.py`,
   `audit_iter_0.py`, `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..
-  `validate_iter_6.py`, `validate_iter_7b.py`, `validate_iter_7c.py`, прототипы `proto_*`, `eda_*`,
-  `train_harmnet_3a.py`.
-- `assets/` (`34` файла, `3 446 001 B` = `3.2864 MiB` при бюджете `6.0 MiB`): 4 TTF,
+  `validate_iter_6.py`, `validate_iter_7b.py`, `validate_iter_7c.py`, `validate_iter_7c2.py`,
+  прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`.
+- `assets/` (`37` файлов, `3 503 084 B` = `3.3408 MiB` при бюджете `6.0 MiB`): 4 TTF,
   `console_plate.jpg` (`2304×1728`), 5 плит `pedal_plate_*.jpg` и `pedal_alpha_mask.png` (`1536×1536`),
   `knob_pedal.png`, `knob_console_brass.png`, `toggle_harmony_3pos.png`,
   `voicing_labels_highlight.png`, `switch_ab_2pos.png`, `fs_button.png`, 7 иконок + `icon_copy.png`
-  (`64×64` из `21-iconoir-copy.svg`), `pedal_shadow.png`, `knob_pedal_shadow.png`,
-  `knob_brass_shadow.png`, `advanced_word_glow.png`, `advanced_word_mask.png`, `vespera.ico`
+  (`64×64` из `21-iconoir-copy.svg`), `pedal_shadow.png` (`1536×1536`),
+  `knob_pedal_shadow.png`, `knob_brass_shadow.png` (`384×384`), `advanced_word_glow.png`,
+  `advanced_word_mask.png` (`232×80`), `fedorov_logo_glow.png`, `fedorov_logo_mask.png` (`314×90`),
+  `harmony_labels_highlight.png` (`324×120`, 3 кадра `108×120`), `vespera.ico`
   (7-слойный DIB `16..256 px`), `layout.json` (+`top.ab_copy`, `bottom.advanced_handle.glow_rect`,
-  `effects_7c`), `advanced_layout.json`, `presets_5a.json`.
+  `effects_7c`, `effects_7c2`, `top.about.hover_rect`, `controls.harmony.highlight_rect/word_rects`),
+  `advanced_layout.json` (+new `about_overlay`), `presets_5a.json`.
 - `docs/media/` (`8` файлов, `2 997 414 B`): hero/editorial/macro/avatar и 3 UI-снимка.
 - `docs/iterations/iter_7b/plots/validation_iter_7b.json`;
-  `docs/iterations/iter_7c/{iter_7c_report.md,plots/*.png,plots/validation_iter_7c.json}`.
+  `docs/iterations/iter_7c/{iter_7c_report.md,plots/*.png,plots/validation_iter_7c.json}`;
+  `docs/iterations/iter_7c2/{iter_7c2_report.md,plots/*.png,plots/validation_iter_7c2.json}`.
 
 ## 3. Сборка, toolchain и зависимости
 
@@ -71,8 +82,8 @@
   `vespera_cli`, `vespera_ui_snapshot` (`JUCE_MODAL_LOOPS_PERMITTED=1` только здесь, только Linux),
   `Vespera_VST3`, `Vespera_Standalone`.
 - Windows MinGW-w64 posix cross (`build_win/`, gitignored): `VST3_AUTO_MANIFEST FALSE`, `strip`,
-  `installer/vespera.rc` для `WIN32`; сборка `7C`: `Vespera.vst3` `10 431 466 B`
-  (SHA-256 `6c829f80…`, MD5 `2147983c…`), `Vespera.exe` `11 635 800 B`, `0` MinGW DLL,
+  `installer/vespera.rc` для `WIN32`; сборка `7C.2`: `Vespera.vst3` `10 541 034 B`
+  (SHA-256 `46633685…`, MD5 `7155ea1e…`), `Vespera.exe` `11 746 392 B`, `0` MinGW DLL,
   3 экспорта (`ExitDll/GetPluginFactory/InitDll`), 0 modal loops; задеплоен в
   `C:\Program Files\Common Files\VST3\Vespera.vst3` (MD5 совпал, per-user дубль отсутствует).
 - Windows MSVC: `VST3_AUTO_MANIFEST TRUE`; macOS: `FORMATS AU VST3 Standalone`, `BUNDLE_ID
@@ -106,7 +117,7 @@
   арифметики/сравнений/shuffle/`exp2ApproxVec`, `mix16_u8`, HIIR aliases `Sse/Neon/Fpu`,
   `ScopedNoDenormals`.
 
-## 5. UI главной консоли и шторки `ADVANCED` в полише `7C`, CLI-контракт
+## 5. UI главной консоли и шторки `ADVANCED` в полише `7C.2`, CLI-контракт
 
 - Окно фиксированное `960×720` (`setConstrainer(nullptr); setResizable(false,false)`), масштабы
   `85/100/115/130/150%` только через `setSize`; `highResamplingQuality` везде, `0` low/medium
@@ -116,68 +127,89 @@
   bbox `[142,126.5,18,18]`, клик-зона `[138,122,26,27]`; клик копирует активный слот в неактивный
   без смены активного слота/параметров/`presetDirty`; тултип `Copy A → B` / `Copy B → A` через
   `fromUTF8`; hover-ореол и `180 ms` flash-таймер, останавливающийся при `0`.
-- **Меню и SavePresetOverlay**: `VesperaLookAndFeel` стилизует все `PopupMenu` (графит `#181512`,
-  скругление 8, двойная латунная рамка, янтарный hover + 2 px акцент, галочки/стрелки подменю,
-  uppercase заголовки, `UISans 12.5`); все 4 меню (preset, settings+`UI Scale`, parameter context,
-  `SYS_MIDI_CHANNEL`) вызывают `showMenuAsync` с `menuOptions(...)`/`withParentComponent`.
-  `SavePresetOverlay`: scrim `0.58`, карточка `[260,220,440,180]`, `TextEditor` (max 64 символа,
+- **PresetBrowserPopover**: встроенный компонент в окне (`0` modal loops), карточка
+  `[260,92,440,340]` строго по центру под капсулой пресетов (`x=260`, `y=92`, `capsule bottom=82`),
+  скругление 10, графит `#161310`, двойная латунная рамка `#C5A265`/`#8C6A3F`, мягкая тень; левая
+  колонка `148 px` (`All`, 5 заводских фильтров `Grand Baritone`, `Cello & Vocal`, `Cathedral Organ`,
+  `Bright Aether`, `Hybrid`, разделитель, `User` с бейджем числа); правая колонка `292 px` (11 строк
+  по 28 px, колесо мыши, тонкий латунный скроллбар, hover, активный пресет amber-акцент + галочка,
+  `×` при hover на `User` → `PresetManager::deleteUserPreset`); клик по пресету загружает и закрывает,
+  вне карточки/`Esc`/повторный клик по капсуле закрывают.
+- **SettingsPopover**: встроенный компонент справа под шестерёнкой, карточка `[668,92,246,344]`,
+  тот же стиль; секция `INTERFACE`: `UI Scale` (5 пилюль `85/100/115/130/150%`), переключатели
+  `Tooltips`, `Reactive Pedal Glow`, `Directional Shadows` (сохраняется в состоянии плагина как
+  `shadowsEnabled`); `WORKFLOW & MIDI`: `Mix Lock`, `Clear All MIDI CC (N)` (неактивен при `0`),
+  `Open User Presets Folder` (`revealToUser`); `UTILITY`: `Reset to Init Preset`, `About VESPERA`;
+  закрывается кликом вне, `Esc`, повторным кликом по шестерёнке.
+- **SavePresetOverlay**: scrim `0.58`, карточка `[260,220,440,180]`, `TextEditor` (max 64 символа,
   фон `#0F0D0B`, каретка honey), `Cancel/Save`, `Enter`=Save (`<current> User` по умолчанию),
   `Esc`/клик вне карточки=Cancel; сохраняет через `PresetManager::saveUserPreset`; без нативных окон.
-- **Тени**: `pedal_shadow.png` (`1536×1536`, AO `(+1,+2)` α`0.40` σ`5` + cast `(+10,+13)` α`0.34`
-  σ`10` canvas, свет 135°), `knob_pedal_shadow.png` и `knob_brass_shadow.png` (`384×384`, окно
-  `96×96` canvas, cast `(+3,+4.2)`); статичны, не вращаются; `PedalFaceplate` вклеивает тень в
-  5 RGB-композитов под плитой (кроссфейд не изменён), крутилки/MIX-OUT получают RGBA-блит до
-  поворота; dirty-rect `knobDirtyPx/jackDirtyPx` расширены (`pad=13`), `shadowRenderEnabled_` —
-  тестовый переключатель.
-- **Halo**: `drawSoftKnobHalo()` — 16-стоповый радиальный градиент `exp(-3.6 t²)` к строгому
-  `alpha=0` с окном на границе; применяется к 6 ручкам (`R=38`), `VOICING` (`R=32`), `MIX/OUT`
-  (`R=33`) и `AdvancedControlCell` (`R=rKnob+10`, hover/drag) вместо сплошных `fillEllipse`.
+- **Context-меню**: остались два `PopupMenu` (`MIDI Learn`) — правый клик параметра и
+  `SYS_MIDI_CHANNEL`; оба стилизованы `VesperaLookAndFeel` и позиционируются через
+  `withTargetScreenArea(localAreaToGlobal(...))`.
+- **Тени**: `pedal_shadow.png` (`1536×1536`, AO `(+2,+3)` α`0.78` σ`5` + cast `(+14,+18)` α`0.62`
+  σ`12` canvas, свет 135°, нулевые границы), `knob_pedal_shadow.png`/`knob_brass_shadow.png`
+  (`384×384`, окно `96×96` canvas, α`0.50`/`0.40`); статичны; `PedalFaceplate` вклеивает тень в
+  5 RGB-композитов под плитой; крутилки/MIX-OUT блитят до поворота; тень `VOICING` масштабируется
+  `96 × voicingDiameter/56 = 75.43 px`; dirty-rect `knobDirtyPx/jackDirtyPx` (`pad=16`).
+- **Halo**: `drawSoftKnobHalo()` — 16-стоповый радиальный градиент: плоское ядро до `spriteRadius`
+  с `A = 0.34` hover / `0.42` drag (для `MIX/OUT` и `AdvancedControlCell` `0.30`/`0.38`), снаружи
+  `A·exp(-3.4 u²)` с `u=(r-spriteRadius)/(R_outer-spriteRadius)`, `R_outer = spriteRadius+14`,
+  строгий `0.0` при `u=1`; `VOICING` имеет hover-state; `snapshot peak = 50.6/53.7/54.0 luma`.
+- **HARMONY highlight**: `assets/harmony_labels_highlight.png` (`324×120`, 3 кадра `108×120` для
+  `RAW`/`ADAPT`/`LOCK`, нулевые границы) из `user/pedal/vespera_frame_v1.png`; в `PedalControls`
+  приглушение неактивных подписей scrim `0.28` + отрисовка кадра активного режима; snapshot
+  active-vs-inactive `+51.8..+63.4 luma`.
+- **FEDOROV hover**: `fedorov_logo_glow.png`/`fedorov_logo_mask.png` (`314×90`, hover rect
+  `[31,42,157,45]`, нулевые границы) из `console_plate_clean.jpeg`; в `TopConsoleBar` hover-курсор
+  `PointingHandCursor`, тултип `About VESPERA`, мягкий glow `0.46` + mask `0.40`; idle рендер
+  восстанавливается байт-в-байт.
 - **ADVANCED word**: `advanced_word_glow.png`/`advanced_word_mask.png` (`232×80`, rect
-  `[423,680,116,40]`), альфа строго `0` по всем 4 границам; в `BottomConsoleBar` только
-  `drawSpriteAlpha` (glow `0.42/0.55`, mask `0.38/0.55`), без `fillEllipse` и перерисовки шрифта.
-- **Тики ADVANCED**: 2-проходный рендер пройденных рисок (bloom `#E9B872` α`0.22–0.34`, ширина
-  `2.4–4.0`; core `#FCE7B8`/`#F4D28A` α`0.88–1.0`, ширина `1.1–2.0`), непройденные `#6B5638`
-  α`0.38–0.60`; указатель значения также 2-проходный; `dirty_rect_ratio ≈ 0.0238 < 0.045`.
-- **Шеврон**: `chevronHoverAlpha_`/`chevronHoverTarget_`, `160 ms` smoothstep, таймер 60 Гц
-  перерисовывает только `[320,678,320,42]` и останавливается при `alpha==target && !animating_`;
-  при `alpha==0` рендер байт-в-байт совпадает с idle.
+  `[423,680,116,40]`), альфа строго `0` по всем 4 границам; `drawSpriteAlpha` glow `0.42/0.55`,
+  mask `0.38/0.55`. **Тики**: 2-проходные bloom/core, контраст `149.6 luma`, dirty ratio `0.0238`.
+  **Шеврон**: `160 ms` smoothstep, перерисовка `[320,678,320,42]`, idle-рендер байт-в-байт.
+- **AboutOverlay**: карточка `[160,118,640,484]` с заголовком `VESPERA`, подзаголовком
+  `LUTHIER RESONATOR & AETHER · by FEDOROV`, секциями `THE SOUND` (`WARMTH & CHAMBER`,
+  `STRINGS & HARMONY`, `AETHER`) и `THE AESTHETIC`, футером `VESPERA v1.0.0 · FEDOROV · GNU GPLv3`
+  и кнопкой `Close`; developer-жаргон отсутствует.
 - **`AdvancedDrawer`**: `y=360..720`, `170 ms` slide, 5 вкладок, 36/36 контролов (29 Float, 6 Choice,
   `SYS_MIDI_CHANNEL`), `SpotlightOverlay`, `ChromaAstrolabe`, `MidiCcMapPanel`.
 - **`MidiCcRouter`**: lock-free `audioTargetNorm_/ccSeq_/syncedSeq_`, сглаженный (`tau≈8 ms`)
   `applyAudioTargets()` в `processBlock` (offline-safe), message-thread жесты/`UndoManager`/`Timer
-  50 ms` (закрытие по 250 ms простоя, остановка), очистка `midiMessages` в `processBlock`.
+  50 ms`, очистка `midiMessages` в `processBlock`.
 - CLI: `--wcet-bench`, `--ragged-block-test`, `--offline-hibernation-test`,
-  `--hibernation-memory-test`, `--aether-zip-test`; `vespera_ui_snapshot` — 17 self-tests,
+  `--hibernation-memory-test`, `--aether-zip-test`; `vespera_ui_snapshot` — 23 self-tests,
   `--audio-wcet-bench`, `--perf-bench`, `--hidpi-parity-test`, `--slide-close-ghosting-test`.
 
-## 6. Валидация `validate_iter_7c.py` и результаты
+## 6. Валидация `validate_iter_7c2.py` и результаты
 
-- `src/scripts/validate_iter_7c.py` → `docs/iterations/iter_7c/plots/validation_iter_7c.json`:
-  **18 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`).
-- 7C-гейты: `ab_copy_icon_and_selftest` (icon `64×64`, bbox `[8..55]`, brass `mean`, tooltip A/B,
-  copy без смены active/params/dirty, flash timer stop); `custom_menus_and_save_overlay` (4
-  `showMenuAsync`/4 `menuOptions`, graphite ~0.59, brass/amber pixels, `SavePresetOverlay` Enter/Esc/
-  outside/click + PNG); `baked_directional_shadows` (pedal asset ratio `4.479`, knob assets
-  `14.299/12.076`, rendered `shadows_selftest ok`, 7/7 ручек); `knob_halo_smooth_no_rim`
-  (knob/jack/cell peak `2.37/3.28/2.28`, edge `0.0`, tail `0.0`, max step `0.69/1.11/0.80`);
-  `advanced_word_glow_clean_edges` (asset border alpha `0`, snapshot border/outside delta `0.0`,
-  center `+70.3`, above/below `+2.14/+4.07`); `advanced_ticks_contrast_and_bloom` (lit `204.0` vs
-  unlit `54.4` → contrast `149.6 > 70`, bloom excess `168.7`, dirty ratio `0.0238`, perf drag
-  `0.277 ms` p95 `0.350`); `chevron_fade_smooth_and_idle_stop` (`166.7 ms` in/out, monotonic,
-  timer stopped, outside diff `0.0`, idle restore diff `0.0`, `idle_repaint_count=0`).
-- Регрессия: `ui_snapshots_7c_suite_and_regression` (17/17 self-tests, включая legacy
-  `self_test`, `midi_cc_router`, `daw_contract`, `slide_close_ghosting`), `gui_idle_zero_cpu`,
+- `src/scripts/validate_iter_7c2.py` → `docs/iterations/iter_7c2/plots/validation_iter_7c2.json`:
+  **22 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`).
+- 7C.2-гейты: `pedal_shadow_deeper_visible_unclipped` (asset max α `234`, border `0`, ratio `8.9`;
+  rendered outside dark `3.29/4.04`); `knob_shadows_stronger_and_voicing_scaled` (knob max α `179`,
+  ratio `14.18/11.95`; `VOICING` shadow width `75.43 = 96×44/56`); `halo_visible_smooth_no_rim`
+  (peak `50.61/53.74/54.04`, edge `-0.009/0.006/0.077`); `harmony_active_highlight` (3 frame borders
+  `0`, snapshot deltas `+63.35/+52.43/+51.77`); `fedorov_hover_glow` (borders `0`, inside `+77.92`,
+  outside `0.0`, cursor hand, tooltip `About VESPERA`); `preset_browser_popover` (rect
+  `[260,92,440,340]`, left `148`, 7 категорий, counts `4/3/3/2/2`, delete user file/entry);
+  `settings_popover_right_anchored` (rect `[668,92,246,344]`, все переключатели/пилюли/действия);
+  `about_artistic_no_dev_jargon` (0 dev-терминов, все required-фразы, panel `[160,118,640,484]`);
+  `context_menus_positioned` (2 `showMenuAsync`/2 `withTargetScreenArea`).
+- Регрессия и гигиена: `ui_snapshots_7c2_suite_and_regression` (23/23 self-tests),
+  `gui_idle_zero_cpu` (`idle_repaint_count=0`), `ab_copy_and_save_overlay_regression`,
+  `advanced_word_ticks_chevron_regression` (drag `0.266 ms`, dirty `0.0238`, dims `166.7 ms`),
   `no_transparency_layers_and_high_resampling_only`, `utf8_source_audit_zero`,
   `no_modal_loops_in_vst3`, `dsp_rt_alloc_zero_and_baseline` (`rt-alloc 0`, silence `< -120 dBFS`,
-  null `0.0`), `assets_le_6mib` (`3.2864 MiB`, 34 файла), `asset_builder_and_layout_nodes`,
-  `windows_mingw_cross_build_hygiene`, `external_validators_available_or_deferred_to_7d`.
+  null `0.0`), `assets_le_6mib` (`3.3408 MiB`, 37 файлов), `asset_builder_and_layout_nodes`,
+  `windows_mingw_cross_build_hygiene` (`Vespera.vst3` `10 541 034 B`, SHA-256 `46633685…`),
+  `external_validators_available_or_deferred_to_7d`.
 
 ## 7. Текущая граница: что отсутствует в git-репозитории
 
 - `dist/` (релизные пакеты `v1.0.0`), `build_linux/`, `build_win/`, `external/`, `.venv/`, `.temp/` —
   gitignored; артефакты воспроизводятся `src/scripts/package_release.sh` и CMake.
 - `user/` — read-only материал Заказчика, исключён из git (`.gitignore`) и из релизных пакетов.
-- `docs/iterations/iter_7c/` содержит отчёт, JSON валидатора и скриншоты для осмотра; ветка `main`
-  содержит коммиты `7A` (`e5b1a8e`), `7B` (`a53fc93`) и `7C`; `git push`, теги и GitHub Release в
-  `7B/7C` не выполнялись (только по прямой команде Заказчика в `7D`). Опубликованный GitHub Release
-  `v1.0.0` остаётся актуальным релизом.
+- `docs/iterations/iter_7c2/` содержит отчёт, JSON валидатора (22 PASS) и 7 скриншотов для осмотра;
+  ветка `main` содержит коммиты `7A`, `7B`, `7C` и `7C.2`; `git push`, теги и GitHub Release не
+  выполнялись (только по прямой команде Заказчика в `7D`). Опубликованный GitHub Release `v1.0.0`
+  остаётся актуальным релизом.

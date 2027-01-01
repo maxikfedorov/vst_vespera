@@ -95,6 +95,8 @@ public:
     void setTooltipsEnabled(bool enabled) noexcept { tooltipsEnabled_ = enabled; }
     bool reactiveArtwork() const noexcept { return reactiveArtwork_; }
     void setReactiveArtwork(bool enabled) noexcept { reactiveArtwork_ = enabled; }
+    bool shadowsEnabled() const noexcept { return shadowsEnabled_; }
+    void setShadowsEnabled(bool enabled) noexcept { shadowsEnabled_ = enabled; }
     bool mixLocked() const noexcept { return mixLocked_; }
     void setMixLocked(bool locked) noexcept { mixLocked_ = locked; }
     int activeAbSlot() const noexcept { return activeAbSlot_; }
@@ -141,6 +143,7 @@ private:
     int uiScalePercent_ = 100;
     bool tooltipsEnabled_ = true;
     bool reactiveArtwork_ = true;
+    bool shadowsEnabled_ = true;
     bool mixLocked_ = false;
     int activeAbSlot_ = 0;
     bool abSlotAValid_ = false;

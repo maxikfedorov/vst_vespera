@@ -3306,7 +3306,42 @@
         103.0,
         103.0
       ],
-      "draw_size_canvas": 103.0
+      "draw_size_canvas": 103.0,
+      "highlight_rect": [
+        294,
+        326,
+        54,
+        60
+      ],
+      "highlight_asset": "assets/harmony_labels_highlight.png",
+      "highlight_atlas": [
+        324,
+        120
+      ],
+      "highlight_frame_size": [
+        108,
+        120
+      ],
+      "word_rects": [
+        [
+          304.3,
+          334.9,
+          22.3,
+          8.8
+        ],
+        [
+          303.5,
+          351.3,
+          33.7,
+          8.7
+        ],
+        [
+          304.5,
+          367.6,
+          26.4,
+          8.8
+        ]
+      ]
     },
     "voicing": {
       "id": "CORE_VOICING",
@@ -3507,6 +3542,18 @@
       "center": [
         109.0,
         64.0
+      ],
+      "hover_rect": [
+        31,
+        42,
+        157,
+        45
+      ],
+      "glow_asset": "assets/fedorov_logo_glow.png",
+      "mask_asset": "assets/fedorov_logo_mask.png",
+      "asset_size": [
+        314,
+        90
       ]
     },
     "preset_capsule": {
@@ -4073,17 +4120,16 @@
     "current_version": "1.0.0",
     "target_version": "1.0.0",
     "title": "VESPERA",
-    "subtitle": "by FEDOROV",
-    "description": "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
+    "subtitle": "LUTHIER RESONATOR & AETHER  ·  by FEDOROV",
+    "description": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
     "specs": [
-      "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
-      "48 Parameters · 15 Factory Presets · True Stereo"
+      "WARMTH & CHAMBER - Warm valve density and a living wooden soundboard with three voices: Piano, Cello, Organ.",
+      "STRINGS & HARMONY - Twenty-four sympathetic strings with an adaptive ear that sing along with your chords, like the sustain pedal of a grand piano."
     ],
-    "footer": "v1.0.0  ·  GNU GPLv3  ·  C++20 / JUCE 7 / SSE2",
+    "footer": "VESPERA v1.0.0  ·  FEDOROV  ·  GNU GPLv3",
     "lines": [
-      "Luthier Resonator · ML Sympathetic Harp · Bright Stretch Reverb",
-      "4 DSP Modules · Embedded VesperaHarmNet (9,222 params)",
-      "48 Parameters · 15 Factory Presets · True Stereo"
+      "LUTHIER RESONATOR & AETHER  ·  by FEDOROV",
+      "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk."
     ]
   },
   "sprites": {
@@ -4321,6 +4367,95 @@
       96,
       96
     ],
-    "halo_outer_radius_canvas": 38.0
+    "halo_outer_radius_canvas": 42.0,
+    "halo_outer_offset_canvas": 14.0,
+    "halo_falloff_k": 3.4,
+    "halo_core_intensity_hover": 0.34,
+    "halo_core_intensity_drag": 0.42,
+    "halo_gold_hover": 0.3,
+    "halo_gold_drag": 0.38,
+    "voicing_shadow_scale": 0.7857142857142857
+  },
+  "effects_7c2": {
+    "fedorov_logo": {
+      "hover_rect": [
+        31,
+        42,
+        157,
+        45
+      ],
+      "glow_asset": "assets/fedorov_logo_glow.png",
+      "mask_asset": "assets/fedorov_logo_mask.png",
+      "asset_size": [
+        314,
+        90
+      ],
+      "tooltip": "About VESPERA"
+    },
+    "harmony_labels": {
+      "rect": [
+        294,
+        326,
+        54,
+        60
+      ],
+      "asset": "assets/harmony_labels_highlight.png",
+      "atlas_size": [
+        324,
+        120
+      ],
+      "frame_size": [
+        108,
+        120
+      ],
+      "labels": [
+        "RAW",
+        "ADAPT",
+        "LOCK"
+      ]
+    },
+    "preset_browser": {
+      "rect": [
+        260.0,
+        92.0,
+        440.0,
+        340.0
+      ],
+      "left_width": 148.0,
+      "corner_radius": 10.0,
+      "background": "#161310",
+      "border_outer": "#C5A265",
+      "border_inner": "#8C6A3F",
+      "anchor": "centered_below_preset_capsule",
+      "categories": [
+        "All",
+        "Grand Baritone",
+        "Cello & Vocal",
+        "Cathedral Organ",
+        "Bright Aether",
+        "Hybrid",
+        "User"
+      ]
+    },
+    "settings_popover": {
+      "rect": [
+        668.0,
+        92.0,
+        246.0,
+        344.0
+      ],
+      "corner_radius": 10.0,
+      "background": "#161310",
+      "border_outer": "#C5A265",
+      "border_inner": "#8C6A3F",
+      "anchor": "right_aligned_under_gear",
+      "ui_scales": [
+        85,
+        100,
+        115,
+        130,
+        150
+      ]
+    }
   }
 }

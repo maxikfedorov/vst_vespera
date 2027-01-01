@@ -104,6 +104,18 @@ UiLayout loadUiLayoutFromBinary()
     if (auto* labels = prop(harmony, "labels").getArray())
         for (const auto& l : *labels)
             L.harmonyLabels.add(toStr(l));
+    const auto hhr = rectFromArray(prop(harmony, "highlight_rect"));
+    if (hhr.w > 0.0f && hhr.h > 0.0f)
+        L.harmonyHighlightRect = hhr;
+    if (auto* wr = prop(harmony, "word_rects").getArray())
+        for (int i = 0; i < juce::jmin(3, wr->size()); ++i)
+            L.harmonyWordRects[static_cast<std::size_t>(i)] = rectFromArray((*wr)[i]);
+    if (L.harmonyWordRects[0].w <= 0.0f)
+    {
+        L.harmonyWordRects[0] = { 304.3f, 334.9f, 22.3f, 8.8f };
+        L.harmonyWordRects[1] = { 303.5f, 351.3f, 33.7f, 8.7f };
+        L.harmonyWordRects[2] = { 304.5f, 367.6f, 26.4f, 8.8f };
+    }
 
     const auto voicing = prop(controls, "voicing");
     L.voicingCenter = pointFromArray(prop(voicing, "center_canvas"));
@@ -148,6 +160,20 @@ UiLayout loadUiLayoutFromBinary()
     const auto top = prop(root, "top");
     const auto about = prop(top, "about");
     L.aboutBBox = rectFromArray(prop(about, "bbox"));
+    const auto ahr = rectFromArray(prop(about, "hover_rect"));
+    if (ahr.w > 0.0f && ahr.h > 0.0f)
+        L.aboutHoverRect = ahr;
+
+    const auto eff2 = prop(root, "effects_7c2");
+    const auto pbr = rectFromArray(prop(prop(eff2, "preset_browser"), "rect"));
+    if (pbr.w > 0.0f && pbr.h > 0.0f)
+        L.presetBrowserRect = pbr;
+    const float pbl = toFloat(prop(prop(eff2, "preset_browser"), "left_width"), 148.0f);
+    if (pbl > 0.0f)
+        L.presetBrowserLeftWidth = pbl;
+    const auto spr = rectFromArray(prop(prop(eff2, "settings_popover"), "rect"));
+    if (spr.w > 0.0f && spr.h > 0.0f)
+        L.settingsPopoverRect = spr;
 
     const auto capsule = prop(top, "preset_capsule");
     L.capsuleOuter = rectFromArray(prop(capsule, "outer_rect"));
@@ -272,6 +298,27 @@ UiLayout loadUiLayoutFromBinary()
     L.aboutFooter = toStr(prop(ao, "footer"));
     L.aboutCloseLabel = toStr(prop(ao, "close_label"));
     if (L.aboutCloseLabel.isEmpty()) L.aboutCloseLabel = "Close";
+    L.aboutSoundHeading = toStr(prop(ao, "sound_heading"));
+    L.aboutAestheticHeading = toStr(prop(ao, "aesthetic_heading"));
+    L.aboutAestheticText = toStr(prop(ao, "aesthetic_text"));
+    L.aboutSoundHeadingRect = rectFromArray(prop(ao, "sound_heading_rect"));
+    L.aboutAestheticHeadingRect = rectFromArray(prop(ao, "aesthetic_heading_rect"));
+    L.aboutAestheticTextRect = rectFromArray(prop(ao, "aesthetic_text_rect"));
+    if (auto* entries = prop(ao, "sound_entries").getArray())
+    {
+        for (int i = 0; i < juce::jmin(3, entries->size()); ++i)
+        {
+            const auto& e = (*entries)[i];
+            L.aboutSoundTitles[static_cast<std::size_t>(i)] = toStr(prop(e, "title"));
+            L.aboutSoundBodies[static_cast<std::size_t>(i)] = toStr(prop(e, "body"));
+        }
+    }
+    if (auto* str = prop(ao, "sound_title_rects").getArray())
+        for (int i = 0; i < juce::jmin(3, str->size()); ++i)
+            L.aboutSoundTitleRects[static_cast<std::size_t>(i)] = rectFromArray((*str)[i]);
+    if (auto* sbr = prop(ao, "sound_body_rects").getArray())
+        for (int i = 0; i < juce::jmin(3, sbr->size()); ++i)
+            L.aboutSoundBodyRects[static_cast<std::size_t>(i)] = rectFromArray((*sbr)[i]);
     if (auto* info = prop(ao, "info").getArray())
         for (const auto& line : *info)
             L.aboutLines.add(toStr(line));

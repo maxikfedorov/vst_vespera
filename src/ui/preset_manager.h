@@ -47,6 +47,8 @@ public:
     int saveUserPreset(const juce::String& requestedName);
     int saveCurrentAsUser();
     juce::String suggestName() const;
+    bool deleteUserPreset(int index);
+    juce::File userPresetDirectory() const;
 
     void setParameterValue(int paramIndex, float actualValue);
     float getParameterValue(int paramIndex) const;
@@ -57,7 +59,6 @@ public:
 private:
     void loadFactoryPresets();
     void loadUserPresets();
-    juce::File userPresetDirectory() const;
 
     VesperaAudioProcessor& processor_;
     juce::AudioProcessorValueTreeState& apvts_;
