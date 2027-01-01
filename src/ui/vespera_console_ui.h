@@ -489,6 +489,8 @@ private:
     const UiLayout& layout_;
 };
 
+void setHaloIntensityScale(float scale);
+float haloIntensityScale();
 void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
                       float intensity, float outerRadius, juce::Colour honey,
                       juce::Colour champagne);

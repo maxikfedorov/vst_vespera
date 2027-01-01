@@ -2423,8 +2423,8 @@ juce::var runHaloSelfTest(vespera::VesperaAudioProcessorEditor& editor,
         double tail = 0.0;
         for (size_t i = static_cast<size_t>(std::max(0, outerIdx + 1)); i < vals.size(); ++i)
             tail = std::max(tail, std::abs(vals[i]));
-        return monotonic && peak >= 15.0 && std::abs(edgeValue) <= 0.75 && tail <= 0.75
-               && maxStep < 16.0;
+        return monotonic && peak >= 22.0 && std::abs(edgeValue) <= 0.75 && tail <= 0.75
+               && maxStep < 12.0;
     };
     double kStep = 0, kEdge = 0, kPeak = 0;
     double jStep = 0, jEdge = 0, jPeak = 0;
@@ -2432,8 +2432,12 @@ juce::var runHaloSelfTest(vespera::VesperaAudioProcessorEditor& editor,
     const bool knobOk = evaluate(knobProfile, 29, 42, kStep, kEdge, kPeak);
     const bool jackOk = evaluate(jackProfile, 23, 36, jStep, jEdge, jPeak);
     const bool cellOk = evaluate(cellProfile, 26, 39, cStep, cEdge, cPeak);
-    const bool ok = knobOk && jackOk && cellOk;
+    const float scale = vespera::haloIntensityScale();
+    const bool scaleOk = std::abs(scale - 0.65f) < 0.01f;
+    const bool ok = knobOk && jackOk && cellOk && scaleOk;
     res->setProperty("ok", ok);
+    res->setProperty("halo_scale_ok", scaleOk);
+    res->setProperty("halo_intensity_scale", scale);
     res->setProperty("knob_ok", knobOk);
     res->setProperty("knob_profile", knobProfile);
     res->setProperty("knob_peak", kPeak);
@@ -2906,7 +2910,7 @@ juce::var runHarmonyHighlightSelfTest(vespera::VesperaAudioProcessorEditor& edit
         activeCoreDelta.add(delta);
         inactiveCoreMax.add(inactiveMax);
         activeHaloDelta.add(haloDelta);
-        if (! (delta >= 12.0))
+        if (! (delta >= 18.0))
             allOk = false;
     }
     editor.presetManager().loadPreset(0);
@@ -3098,10 +3102,16 @@ juce::var runSettingsPopoverSelfTest(vespera::VesperaAudioProcessorEditor& edito
     editor.openSettingsPopoverForTest();
     const bool open = editor.isSettingsPopoverOpenForTest() && sp.isOpen();
     const auto card = sp.cardRect();
-    const bool geometryOk = std::abs(card.getX() - 668.0f) < 0.01f
+    const bool geometryOk = std::abs(card.getX() - 632.0f) < 0.01f
                             && std::abs(card.getY() - 92.0f) < 0.01f
-                            && std::abs(card.getWidth() - 246.0f) < 0.01f
-                            && std::abs(card.getHeight() - 344.0f) < 0.01f;
+                            && std::abs(card.getWidth() - 282.0f) < 0.01f
+                            && std::abs(card.getHeight() - 376.0f) < 0.01f;
+    const auto b0 = sp.scalePillRect(0);
+    const auto b4 = sp.scalePillRect(4);
+    const bool scaleButtonsOk = std::abs(b0.getWidth() - 46.0f) < 0.01f
+                                && std::abs(b0.getHeight() - 26.0f) < 0.01f
+                                && std::abs(b4.getRight() - (card.getRight() - 16.0f)) < 0.01f
+                                && std::abs((b4.getX() - b0.getX()) - 4.0f * 51.0f) < 0.01f;
 
     auto clickLocal = [&](juce::Component& comp, juce::Rectangle<float> canvasRect)
     {
@@ -3172,7 +3182,7 @@ juce::var runSettingsPopoverSelfTest(vespera::VesperaAudioProcessorEditor& edito
     sp.mouseDown(makeMouseEvent(&sp, gearPos, gearPos, now, false));
     const bool gearCloses = ! editor.isSettingsPopoverOpenForTest();
 
-    const bool ok = open && geometryOk && scale115 && scale100 && clearDisabledAtStart
+    const bool ok = open && geometryOk && scaleButtonsOk && scale115 && scale100 && clearDisabledAtStart
                     && tipOff && tipOn && reactiveOff && reactiveOn && shadowsOff && shadowsOn
                     && mixOn && mixOff && clearEnabled && cleared && resetInit && aboutOpened
                     && outsideCloses && escCloses && gearCloses;
@@ -3181,6 +3191,9 @@ juce::var runSettingsPopoverSelfTest(vespera::VesperaAudioProcessorEditor& edito
     res->setProperty("card_rect", juce::Array<juce::var>{
         card.getX(), card.getY(), card.getWidth(), card.getHeight() });
     res->setProperty("geometry_ok", geometryOk);
+    res->setProperty("scale_buttons_ok", scaleButtonsOk);
+    res->setProperty("scale_button_rect", juce::Array<juce::var>{
+        b0.getX(), b0.getY(), b0.getWidth(), b0.getHeight() });
     res->setProperty("scale115", scale115);
     res->setProperty("scale100", scale100);
     res->setProperty("tooltips_toggle_ok", tipOff && tipOn);
@@ -3314,6 +3327,105 @@ juce::Image renderMenuPreview(const juce::PopupMenu& menu, int width, juce::Look
     return img;
 }
 
+juce::Image cropHiRes(juce::Image& hi, float canvasX, float canvasY,
+                      float canvasW, float canvasH, float dpi)
+{
+    const int sx = juce::roundToInt(canvasX * dpi);
+    const int sy = juce::roundToInt(canvasY * dpi);
+    const int sw = juce::roundToInt(canvasW * dpi);
+    const int sh = juce::roundToInt(canvasH * dpi);
+    juce::Image out(juce::Image::RGB, sw, sh, true);
+    juce::Graphics g(out);
+    g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+    g.drawImage(hi, 0, 0, sw, sh, sx, sy, sw, sh);
+    return out;
+}
+
+int runIter7c3Previews(vespera::VesperaAudioProcessorEditor& editor,
+                       vespera::VesperaAudioProcessor& processor,
+                       const std::string& dirStr)
+{
+    const juce::File dir(juce::File::getCurrentWorkingDirectory().getChildFile(juce::String(dirStr)));
+    dir.createDirectory();
+    auto save = [&](juce::Image img, const std::string& name)
+    {
+        return writePng(img, (dir.getChildFile(juce::String(name)).getFullPathName()).toRawUTF8());
+    };
+
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.closePresetBrowserForTest();
+    editor.closeSettingsPopoverForTest();
+    editor.closeAboutForTest();
+    editor.hideSavePresetOverlayForTest();
+    editor.setShadowsEnabledForTest(true);
+    editor.perfFlushAsyncForTest();
+    const auto& L = editor.uiLayout();
+    const auto now = juce::Time::getCurrentTime();
+    auto& pedal = editor.pedalControlsForTest();
+    auto& bottom = editor.bottomBarForTest();
+    const juce::Point<float> away(-1000.0f, -1000.0f);
+
+    // 1. Halo intensity sweep: 10..60 % of the 7C.2 level for pedal WARMTH and gold OUT.
+    static const int percents[] = { 10, 20, 30, 40, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100 };
+    for (int pct : percents)
+    {
+        vespera::setHaloIntensityScale(static_cast<float>(pct) / 100.0f);
+        pedal.mouseExit(makeMouseEvent(&pedal, away, away, now, false));
+        const auto c = L.mainKnobs[0].center;
+        pedal.mouseMove(makeMouseEvent(&pedal, c, c, now, false));
+        juce::Image hi = renderEditor(editor, 2.0f);
+        juce::Image crop = cropHiRes(hi, c.x - 60.0f, c.y - 60.0f, 120.0f, 120.0f, 2.0f);
+        save(crop, "halo_pedal_" + std::to_string(pct) + ".png");
+
+        bottom.mouseExit(makeMouseEvent(&bottom, away, away, now, false));
+        const auto jc = L.outCenter;
+        bottom.mouseMove(makeMouseEvent(&bottom, jc, jc, now, false));
+        juce::Image hiJ = renderEditor(editor, 2.0f);
+        juce::Image cropJ = cropHiRes(hiJ, jc.x - 60.0f, jc.y - 60.0f, 120.0f, 120.0f, 2.0f);
+        save(cropJ, "halo_out_" + std::to_string(pct) + ".png");
+    }
+    vespera::setHaloIntensityScale(1.0f);
+    pedal.mouseExit(makeMouseEvent(&pedal, away, away, now, false));
+    bottom.mouseExit(makeMouseEvent(&bottom, away, away, now, false));
+
+    // 2. HARMONY RAW / ADAPT / LOCK without scrim (2x crops around lever + labels).
+    {
+        static const char* modes[3] = { "raw", "adapt", "lock" };
+        auto* harmonyParam = processor.parameters().getParameter("CORE_HARMONY");
+        for (int mode = 0; mode < 3; ++mode)
+        {
+            if (harmonyParam != nullptr)
+                harmonyParam->setValueNotifyingHost(static_cast<float>(mode) / 2.0f);
+            editor.perfFlushAsyncForTest();
+            juce::Image hi = renderEditor(editor, 2.0f);
+            juce::Image crop = cropHiRes(hi, 200.0f, 296.0f, 170.0f, 110.0f, 2.0f);
+            save(crop, std::string("harmony_") + modes[mode] + ".png");
+        }
+        editor.presetManager().loadPreset(0);
+        editor.perfFlushAsyncForTest();
+    }
+
+    // 3. Settings popover: full 960x720 + 2x crop of the UI Scale block.
+    editor.openSettingsPopoverForTest();
+    juce::Image settingsFull = renderEditor(editor);
+    save(settingsFull, "settings_full.png");
+    juce::Image settingsHi = renderEditor(editor, 2.0f);
+    juce::Image scaleCrop = cropHiRes(settingsHi, 624.0f, 100.0f, 298.0f, 80.0f, 2.0f);
+    save(scaleCrop, "settings_scale_crop.png");
+    editor.closeSettingsPopoverForTest();
+
+    // 4. About overlay with enlarged typography (full 960x720).
+    editor.openAboutForTest();
+    juce::Image aboutFull = renderEditor(editor);
+    save(aboutFull, "about_full.png");
+    editor.closeAboutForTest();
+    editor.perfFlushAsyncForTest();
+    return 0;
+}
+
 int main(int argc, char** argv)
 {
     std::string outPath = "vespera_ui_snapshot.png";
@@ -3325,6 +3437,7 @@ int main(int argc, char** argv)
     bool hidpiParityTest = false;
     bool slideCloseGhostingTest = false;
     std::string hidpiDir;
+    std::string iter7c3PreviewDir;
     for (int i = 1; i < argc; ++i)
     {
         const std::string a = argv[i];
@@ -3346,12 +3459,15 @@ int main(int argc, char** argv)
             slideCloseGhostingTest = true;
         else if (a == "--hidpi-dir" && i + 1 < argc)
             hidpiDir = argv[++i];
+        else if (a == "--iter7c3-previews" && i + 1 < argc)
+            iter7c3PreviewDir = argv[++i];
         else if (a == "--help" || a == "-h")
         {
             std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
                          "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench] "
                          "[--hidpi-parity-test] [--slide-close-ghosting-test] "
-                         "[--audio-wcet-bench] [--hidpi-dir dir]" << std::endl;
+                         "[--audio-wcet-bench] [--hidpi-dir dir] "
+                         "[--iter7c3-previews dir]" << std::endl;
             return 0;
         }
     }
@@ -3398,6 +3514,9 @@ int main(int argc, char** argv)
         }
         return test.getProperty("ok", false) ? 0 : 1;
     }
+
+    if (! iter7c3PreviewDir.empty())
+        return runIter7c3Previews(*editor, processor, iter7c3PreviewDir);
 
     if (perfBench)
     {

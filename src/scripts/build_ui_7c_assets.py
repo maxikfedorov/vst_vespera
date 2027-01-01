@@ -71,21 +71,21 @@ HARMONY_WORDS = [
 ]
 
 ABOUT_OVERLAY_7C2 = {
-    "rect": [160.0, 118.0, 640.0, 484.0],
-    "title_rect": [200.0, 138.0, 560.0, 44.0],
-    "subtitle_rect": [200.0, 182.0, 560.0, 20.0],
-    "divider_rect": [220.0, 208.0, 520.0, 1.0],
-    "sound_heading_rect": [204.0, 220.0, 552.0, 18.0],
-    "sound_title_rects": [[204.0, 246.0, 146.0, 16.0],
-                          [204.0, 300.0, 146.0, 16.0],
-                          [204.0, 354.0, 146.0, 16.0]],
-    "sound_body_rects": [[356.0, 242.0, 400.0, 42.0],
-                         [356.0, 296.0, 400.0, 42.0],
-                         [356.0, 350.0, 400.0, 42.0]],
-    "aesthetic_heading_rect": [204.0, 404.0, 552.0, 18.0],
-    "aesthetic_text_rect": [204.0, 426.0, 552.0, 64.0],
-    "footer_rect": [204.0, 546.0, 420.0, 22.0],
-    "close_rect": [696.0, 542.0, 80.0, 28.0],
+    "rect": [120.0, 56.0, 720.0, 608.0],
+    "title_rect": [152.0, 74.0, 656.0, 52.0],
+    "subtitle_rect": [152.0, 128.0, 656.0, 24.0],
+    "divider_rect": [180.0, 160.0, 600.0, 1.0],
+    "sound_heading_rect": [156.0, 174.0, 648.0, 24.0],
+    "sound_title_rects": [[156.0, 208.0, 186.0, 44.0],
+                          [156.0, 282.0, 186.0, 44.0],
+                          [156.0, 356.0, 186.0, 44.0]],
+    "sound_body_rects": [[352.0, 206.0, 456.0, 68.0],
+                         [352.0, 280.0, 456.0, 68.0],
+                         [352.0, 354.0, 456.0, 68.0]],
+    "aesthetic_heading_rect": [156.0, 436.0, 648.0, 24.0],
+    "aesthetic_text_rect": [156.0, 466.0, 648.0, 96.0],
+    "footer_rect": [156.0, 618.0, 480.0, 28.0],
+    "close_rect": [724.0, 614.0, 84.0, 32.0],
     "title": "VESPERA",
     "subtitle": "LUTHIER RESONATOR & AETHER  \u00b7  by FEDOROV",
     "sound_heading": "THE SOUND",
@@ -614,6 +614,7 @@ def update_layout() -> dict:
         "halo_gold_hover": 0.30,
         "halo_gold_drag": 0.38,
         "voicing_shadow_scale": 44.0 / KNOB_SPRITE_DIAMETER,
+        "halo_final_scale": 0.65,
     }
     data["effects_7c2"] = {
         "fedorov_logo": {
@@ -642,13 +643,22 @@ def update_layout() -> dict:
                            "Cathedral Organ", "Bright Aether", "Hybrid", "User"],
         },
         "settings_popover": {
-            "rect": [668.0, 92.0, 246.0, 344.0],
+            "rect": [632.0, 92.0, 282.0, 376.0],
             "corner_radius": 10.0,
             "background": "#161310",
             "border_outer": "#C5A265",
             "border_inner": "#8C6A3F",
             "anchor": "right_aligned_under_gear",
             "ui_scales": [85, 100, 115, 130, 150],
+            "scale_buttons": {
+                "rect": [648.0, 146.0, 250.0, 26.0],
+                "button_size": [46.0, 26.0],
+                "gap": 5.0,
+                "corner_radius": 4.8,
+                "font_size": 11.8,
+                "label_font_size": 11.5,
+                "layout": "dedicated_full_width_row_below_label",
+            },
         },
     }
     # Update legacy layout.json about_overlay copy (no dev jargon).

@@ -5,6 +5,14 @@
 
 ## [Unreleased]
 
+### Added / Changed — Итерация 7C.3 (4 финальных UI-штриха)
+
+- **Halo ручек зафиксирован на 65%:** `gHaloIntensityScale = 0.65f` в `drawSoftKnobHalo()` (`src/ui/vespera_console_ui.cpp`) применяется централизованно ко всем ручкам (6 педальных, `VOICING`, золотые `MIX/OUT`, ячейки `ADVANCED`); тестовый `setHaloIntensityScale()` оставлен для превью; `layout.json` `effects_7c.halo_final_scale = 0.65`; snapshot peak `32.13/34.59/34.84 luma` (было `50.6/53.7/54.0`), edge `≈0`.
+- **HARMONY без тёмной плашки:** удалён чёрный scrim `alpha=0.28` по `harmonyHighlightRect.reduced(4)` в `PedalControls::paint`; остаётся чистая текстура ореха + кадр активного слова; snapshot active-vs-inactive deltas `+46.6/+33.1/+33.2 luma`, selftest `+52.2/+30.6/+21.7`.
+- **Просторные кнопки `UI Scale`:** `SettingsPopover` расширен влево до `[632,92,282,376]` (right `914` сохранён), 5 скруглённых кнопок вынесены на отдельную полноширинную строку под подписью: `46×26 px`, зазор `5 px`, радиус `4.8 px`, шрифт `11.8 px bold` (подпись `11.5 px`); последующие секции сдвинуты на `+32 px`; обновлены `layout.json` (`scale_buttons`) и `build_ui_7c_assets.py`.
+- **Крупная типографика `AboutOverlay`:** карточка `[120,56,720,608]` по центру холста; кегли `39 px` заголовок, `15.5 px` подзаголовок, `13.5 px` заголовки секций, `13.8 px` названия/текст саунда и эстетики, `12.8 px` футер, `12.5 px` `Close`; увеличены боксы/интерлиньяж; обновлены `advanced_layout.json` (`typography`) и builder-скрипт; 0 dev-терминов сохранено.
+- **CLI/QA:** `vespera_ui_snapshot` получил `--iter7c3-previews` и `halo_intensity_scale` в `halo_selftest`, пороги halo/harmony актуализированы (`peak >= 22`, `delta >= 18`); новые `src/scripts/render_7c3_previews.py` (5 превью в `docs/iterations/iter_7c3/plots/`) и `src/scripts/validate_iter_7c3.py` → `validation_iter_7c3.json`: **22 PASS / 0 FAIL**; `assets/` `3.3414 MiB` (37 файлов); Windows MinGW пересобран (`Vespera.vst3` `10 542 058 B`, SHA-256 `cc577cec…`, MD5 `226949be…`, `0` MinGW DLL, 3 экспорта, `0` modal loops) и задеплоен в системный VST3 (MD5 совпал, per-user дубля нет); версия оставлена `1.0.0`.
+
 ### Added / Changed — Итерация 7C.2 (финальная полировка UI по живому осмотру)
 
 - **Тени педали и ручек:** `build_ui_7c_assets.py` исправлен перевод canvas→plate (`PLATE_PER_CANVAS = 1536/810.087`), благодаря чему `pedal_shadow.png` получил реальные AO `(+2,+3)` α`0.78` σ`5` и cast `(+14,+18)` α`0.62` σ`12` canvas (свет 135°, border alpha `0`, max alpha `234`, directional ratio `8.9`; rendered darkening справа/снизу от корпуса `3.29/4.04 luma`); `knob_pedal_shadow.png`/`knob_brass_shadow.png` усилены до α`0.50`/`0.40` (max alpha `179`, ratio `14.18/11.95`); тень `VOICING` масштабируется строго пропорционально `96 × voicingDiameter/56 = 75.43 px` (`voicingShadowDest()`), dirty-rect ручек/джеков `pad=16`.

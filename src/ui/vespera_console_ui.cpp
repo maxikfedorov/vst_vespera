@@ -68,6 +68,9 @@ void drawAtlasFrame(juce::Graphics& g, const juce::Image& atlas, int frame, int 
     drawSpriteAlpha(g, clipped, dest, opacity);
 }
 
+// Final 7C.3 halo level approved by the client: 65% of the 7C.2 intensity.
+static float gHaloIntensityScale = 0.65f;
+
 juce::String boolText(bool v) { return v ? "ON" : "OFF"; }
 
 juce::Colour lerpColour(juce::Colour a, juce::Colour b, float t)
@@ -76,10 +79,21 @@ juce::Colour lerpColour(juce::Colour a, juce::Colour b, float t)
 }
 } // namespace
 
+void setHaloIntensityScale(float scale)
+{
+    gHaloIntensityScale = juce::jlimit(0.0f, 2.0f, scale);
+}
+
+float haloIntensityScale()
+{
+    return gHaloIntensityScale;
+}
+
 void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
                       float intensity, float outerRadius, juce::Colour honey,
                       juce::Colour champagne)
 {
+    intensity *= gHaloIntensityScale;
     if (intensity <= 0.001f || outerRadius <= 4.0f)
         return;
     constexpr int kStops = 16;
@@ -1126,8 +1140,6 @@ void PedalControls::paint(juce::Graphics& g)
         && cache_.harmonyLabelsAtlas().isValid())
     {
         const auto hlRect = layout_.harmonyHighlightRect.toFloat();
-        g.setColour(juce::Colours::black.withAlpha(0.28f));
-        g.fillRoundedRectangle(hlRect.reduced(4.0f), 4.0f);
         const int frame = juce::jlimit(0, 2, harmonyTransitioning_ ? harmonyVisualTo_
                                                                   : harmonyIndex_);
         drawAtlasFrame(g, cache_.harmonyLabelsAtlas(), frame, 3, hlRect, 1.0f);
@@ -2397,26 +2409,27 @@ juce::Rectangle<float> SettingsPopover::scalePillRect(int index) const noexcept
 {
     const auto card = cardRect();
     const int i = juce::jlimit(0, 4, index);
-    return { card.getX() + 110.0f + static_cast<float>(i) * 24.0f,
-             card.getY() + 34.0f, 22.0f, 18.0f };
+    // Full-width row under the "UI Scale" label: 5 rounded rectangles, 46x26, 5 px gaps.
+    return { card.getX() + 16.0f + static_cast<float>(i) * 51.0f,
+             card.getY() + 54.0f, 46.0f, 26.0f };
 }
 
 juce::Rectangle<float> SettingsPopover::toggleRowRect(int index) const noexcept
 {
     const auto card = cardRect();
-    static const int offsets[4] = { 58, 84, 110, 164 };
+    static const int offsets[4] = { 90, 116, 142, 196 };
     const int i = juce::jlimit(0, 3, index);
-    return { card.getX() + 18.0f, card.getY() + static_cast<float>(offsets[i]),
-             card.getWidth() - 36.0f, 22.0f };
+    return { card.getX() + 16.0f, card.getY() + static_cast<float>(offsets[i]),
+             card.getWidth() - 32.0f, 22.0f };
 }
 
 juce::Rectangle<float> SettingsPopover::actionRowRect(int index) const noexcept
 {
     const auto card = cardRect();
-    static const int offsets[4] = { 190, 216, 270, 296 };
+    static const int offsets[4] = { 222, 248, 302, 328 };
     const int i = juce::jlimit(0, 3, index);
-    return { card.getX() + 18.0f, card.getY() + static_cast<float>(offsets[i]),
-             card.getWidth() - 36.0f, 22.0f };
+    return { card.getX() + 16.0f, card.getY() + static_cast<float>(offsets[i]),
+             card.getWidth() - 32.0f, 22.0f };
 }
 
 bool SettingsPopover::clearMidiEnabled() const noexcept
@@ -2533,8 +2546,8 @@ void SettingsPopover::paint(juce::Graphics& g)
     const juce::Graphics::ScopedSaveState save(g);
     beginScaled(g, *this, layout_);
     const auto card = cardRect();
-    const float contentX = card.getX() + 18.0f;
-    const float contentW = card.getWidth() - 36.0f;
+    const float contentX = card.getX() + 16.0f;
+    const float contentW = card.getWidth() - 32.0f;
     drawShadow(g, card);
     drawPopoverFrame(g, card);
 
@@ -2554,13 +2567,13 @@ void SettingsPopover::paint(juce::Graphics& g)
 
     heading(card.getY() + 14.0f, "INTERFACE");
 
-    // UI Scale row: 5 compact brass pills.
+    // UI Scale: label row + dedicated full-width row of 5 rounded buttons.
     {
-        const auto rowY = card.getY() + 32.0f;
         g.setColour(kPopoverIvory.withAlpha(0.88f));
-        g.setFont(VesperaLookAndFeel::uiFont(11.0f));
+        g.setFont(VesperaLookAndFeel::uiFont(11.5f));
         g.drawFittedText("UI Scale",
-                         juce::Rectangle<float>(contentX, rowY, 88.0f, 22.0f).toNearestInt(),
+                         juce::Rectangle<float>(contentX, card.getY() + 32.0f,
+                                                contentW, 20.0f).toNearestInt(),
                          juce::Justification::centredLeft, 1, 0.8f);
         static const int scales[5] = { 85, 100, 115, 130, 150 };
         for (int i = 0; i < 5; ++i)
@@ -2570,12 +2583,12 @@ void SettingsPopover::paint(juce::Graphics& g)
             const bool hover = hoverScale_ == i;
             g.setColour(active ? kPopoverHoney
                                : (hover ? juce::Colour(0xFF2B251E) : juce::Colour(0xFF201C17)));
-            g.fillRoundedRectangle(pr, 9.0f);
+            g.fillRoundedRectangle(pr, 4.8f);
             g.setColour(active ? kPopoverChampagne.withAlpha(0.80f)
                                : kPopoverBrassDark.withAlpha(hover ? 0.95f : 0.70f));
-            g.drawRoundedRectangle(pr.reduced(0.5f), 9.0f, 1.0f);
+            g.drawRoundedRectangle(pr.reduced(0.5f), 4.8f, 1.0f);
             g.setColour(active ? juce::Colour(0xFF1A1612) : kPopoverIvory.withAlpha(0.88f));
-            g.setFont(VesperaLookAndFeel::boldFont(8.4f));
+            g.setFont(VesperaLookAndFeel::boldFont(11.8f));
             g.drawFittedText(juce::String(scales[i]) + "%", pr.toNearestInt(),
                              juce::Justification::centred, 1, 0.85f);
         }
@@ -2604,8 +2617,8 @@ void SettingsPopover::paint(juce::Graphics& g)
         drawToggle(g, i, toggles[i].on);
     }
 
-    separator(card.getY() + 138.0f);
-    heading(card.getY() + 146.0f, "WORKFLOW & MIDI");
+    separator(card.getY() + 170.0f);
+    heading(card.getY() + 178.0f, "WORKFLOW & MIDI");
 
     {
         const auto row = toggleRowRect(3);
@@ -2625,8 +2638,8 @@ void SettingsPopover::paint(juce::Graphics& g)
     drawActionRow(g, 0, "Clear All MIDI CC", mappingCount > 0,
                   " (" + juce::String(mappingCount) + ")");
     drawActionRow(g, 1, "Open User Presets Folder", true);
-    separator(card.getY() + 244.0f);
-    heading(card.getY() + 252.0f, "UTILITY");
+    separator(card.getY() + 276.0f);
+    heading(card.getY() + 284.0f, "UTILITY");
     drawActionRow(g, 2, "Reset to Init Preset", true);
     drawActionRow(g, 3, "About VESPERA", true);
 }
@@ -2979,12 +2992,12 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.drawRoundedRectangle(panel.reduced(8.0f), 8.0f, 0.8f);
 
     g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::displayFont(36.0f));
+    g.setFont(VesperaLookAndFeel::displayFont(39.0f));
     g.drawFittedText(layout_.aboutTitle, layout_.aboutTitleRect.toFloat().toNearestInt(),
                      juce::Justification::centred, 1, 0.86f);
 
     g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::uiFont(12.5f).withExtraKerningFactor(0.10f));
+    g.setFont(VesperaLookAndFeel::uiFont(15.5f).withExtraKerningFactor(0.10f));
     g.drawFittedText(layout_.aboutSubtitle, layout_.aboutSubtitleRect.toFloat().toNearestInt(),
                      juce::Justification::centred, 1, 0.82f);
 
@@ -3009,7 +3022,7 @@ void AboutOverlay::paint(juce::Graphics& g)
         if (r.w <= 0.0f || r.h <= 0.0f || text.isEmpty())
             return;
         g.setColour(layout_.honey);
-        g.setFont(VesperaLookAndFeel::boldFont(10.5f).withExtraKerningFactor(0.16f));
+        g.setFont(VesperaLookAndFeel::boldFont(13.5f).withExtraKerningFactor(0.16f));
         g.drawFittedText(text, r.toFloat().toNearestInt(),
                          juce::Justification::centredLeft, 1, 0.82f);
     };
@@ -3023,30 +3036,30 @@ void AboutOverlay::paint(juce::Graphics& g)
         if (tr.getWidth() > 0.0f && tr.getHeight() > 0.0f && title.isNotEmpty())
         {
             g.setColour(layout_.champagne);
-            g.setFont(VesperaLookAndFeel::boldFont(10.8f));
+            g.setFont(VesperaLookAndFeel::boldFont(13.8f));
             g.drawFittedText(title, tr.toNearestInt(),
                              juce::Justification::centredLeft, 2, 0.78f);
         }
         if (br.getWidth() > 0.0f && br.getHeight() > 0.0f && body.isNotEmpty())
         {
             g.setColour(layout_.ivory.withAlpha(0.94f));
-            g.setFont(VesperaLookAndFeel::uiFont(10.8f));
+            g.setFont(VesperaLookAndFeel::uiFont(13.8f));
             g.drawFittedText(body, br.toNearestInt(),
-                             juce::Justification::centredLeft, 3, 0.76f);
+                             juce::Justification::centredLeft, 4, 0.76f);
         }
     }
     heading(layout_.aboutAestheticHeadingRect, layout_.aboutAestheticHeading);
     if (layout_.aboutAestheticTextRect.w > 0.0f && layout_.aboutAestheticText.isNotEmpty())
     {
         g.setColour(layout_.ivory.withAlpha(0.90f));
-        g.setFont(VesperaLookAndFeel::uiFont(10.8f));
+        g.setFont(VesperaLookAndFeel::uiFont(13.8f));
         g.drawFittedText(layout_.aboutAestheticText,
                          layout_.aboutAestheticTextRect.toFloat().toNearestInt(),
-                         juce::Justification::centredLeft, 4, 0.76f);
+                         juce::Justification::centredLeft, 5, 0.76f);
     }
 
     g.setColour(layout_.brass);
-    g.setFont(VesperaLookAndFeel::boldFont(10.2f).withExtraKerningFactor(0.06f));
+    g.setFont(VesperaLookAndFeel::boldFont(12.8f).withExtraKerningFactor(0.06f));
     g.drawFittedText(layout_.aboutFooter, layout_.aboutFooterRect.toFloat().toNearestInt(),
                      juce::Justification::centredLeft, 1, 0.8f);
 
@@ -3056,7 +3069,7 @@ void AboutOverlay::paint(juce::Graphics& g)
     g.setColour(layout_.brass.withAlpha(0.9f));
     g.drawRoundedRectangle(close.reduced(0.7f), 6.0f, 1.2f);
     g.setColour(layout_.ivory);
-    g.setFont(VesperaLookAndFeel::boldFont(11.0f));
+    g.setFont(VesperaLookAndFeel::boldFont(12.5f));
     g.drawFittedText(layout_.aboutCloseLabel, close.reduced(8.0f, 3.0f).toNearestInt(),
                      juce::Justification::centred, 1, 0.8f);
 }

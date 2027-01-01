@@ -4374,7 +4374,8 @@
     "halo_core_intensity_drag": 0.42,
     "halo_gold_hover": 0.3,
     "halo_gold_drag": 0.38,
-    "voicing_shadow_scale": 0.7857142857142857
+    "voicing_shadow_scale": 0.7857142857142857,
+    "halo_final_scale": 0.65
   },
   "effects_7c2": {
     "fedorov_logo": {
@@ -4439,10 +4440,10 @@
     },
     "settings_popover": {
       "rect": [
-        668.0,
+        632.0,
         92.0,
-        246.0,
-        344.0
+        282.0,
+        376.0
       ],
       "corner_radius": 10.0,
       "background": "#161310",
@@ -4455,7 +4456,24 @@
         115,
         130,
         150
-      ]
+      ],
+      "scale_buttons": {
+        "rect": [
+          648.0,
+          146.0,
+          250.0,
+          26.0
+        ],
+        "button_size": [
+          46.0,
+          26.0
+        ],
+        "gap": 5.0,
+        "corner_radius": 4.8,
+        "font_size": 11.8,
+        "label_font_size": 11.5,
+        "layout": "dedicated_full_width_row_below_label"
+      }
     }
   }
 }
