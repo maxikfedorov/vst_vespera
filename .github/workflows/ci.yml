@@ -506,7 +506,7 @@ jobs:
         run: |
           set -euo pipefail
           test -f build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json
-          python3 -c "import json; d=json.load(open('build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json')); assert d['Name']=='Vespera'; print('moduleinfo.json OK', d['Version'])"
+          python3 -c "import json,re; t=open('build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json').read(); d=json.loads(re.sub(r',(\s*[}\]])', r'\1', t)); assert d['Name']=='Vespera'; print('moduleinfo.json OK', d['Version'])"
           VALIDATOR="$(find build-vst3sdk -type f -name validator | head -1)"
           chmod +x "$VALIDATOR"
           "$VALIDATOR" build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3
