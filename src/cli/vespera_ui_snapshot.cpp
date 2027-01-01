@@ -2014,6 +2014,761 @@ int runAudioWcetBench(vespera::VesperaAudioProcessor& processor)
     return pass ? 0 : 1;
 }
 
+
+// ---------------------------------------------------------------------------
+// Iteration 7C numeric self-tests
+// ---------------------------------------------------------------------------
+double lumaAt(const juce::Image& img, int x, int y)
+{
+    if (x < 0 || y < 0 || x >= img.getWidth() || y >= img.getHeight())
+        return 0.0;
+    const auto c = img.getPixelAt(x, y);
+    return 255.0 * (0.2126 * c.getFloatRed() + 0.7152 * c.getFloatGreen()
+                    + 0.0722 * c.getFloatBlue());
+}
+
+bool valuesClose(const std::array<float, 48>& a, const std::array<float, 48>& b,
+                 double tol = 1.0e-4)
+{
+    for (size_t i = 0; i < a.size(); ++i)
+        if (std::abs(static_cast<double>(a[i]) - static_cast<double>(b[i])) > tol)
+            return false;
+    return true;
+}
+
+juce::var runAbCopySelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                            vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    processor.setActiveAbSlot(0);
+    auto& pm = editor.presetManager();
+    pm.notifyParameterGesture(11, true);
+    pm.setParameterValue(11, 2.5f);
+    pm.notifyParameterGesture(11, false);
+    const auto expected = pm.captureCurrentValues();
+    const bool dirtyBefore = processor.presetDirty();
+    auto& top = editor.topBarForTest();
+    const auto& L = editor.uiLayout();
+    const juce::Point<float> copyPos(L.abCopyClick.x + L.abCopyClick.w * 0.5f,
+                                     L.abCopyClick.y + L.abCopyClick.h * 0.5f);
+    const auto now = juce::Time::getCurrentTime();
+    top.mouseMove(makeMouseEvent(&top, copyPos, copyPos, now, false));
+    const juce::String tipA = top.getTooltip();
+    top.mouseDown(makeMouseEvent(&top, copyPos, copyPos, now, false));
+    const bool flashStarted = top.isCopyFlashTimerRunningForTest();
+    const bool activeUnchanged = processor.activeAbSlot() == 0;
+    const bool slotZero = valuesClose(processor.abSlotValues(0), expected);
+    const bool slotOne = valuesClose(processor.abSlotValues(1), expected);
+    const bool paramsUnchanged = valuesClose(pm.captureCurrentValues(), expected);
+    const bool dirtyUnchanged = processor.presetDirty() == dirtyBefore;
+    top.advanceCopyFlashForTest(45.0);
+    const float flashMid = top.copyFlashForTest();
+    top.advanceCopyFlashForTest(45.0);
+    const float flashPeak = top.copyFlashForTest();
+    top.advanceCopyFlashForTest(95.0);
+    const float flashEnd = top.copyFlashForTest();
+    const bool flashTimerStopped = ! top.isCopyFlashTimerRunningForTest();
+
+    processor.setActiveAbSlot(1);
+    top.mouseMove(makeMouseEvent(&top, copyPos, copyPos, now, false));
+    const juce::String tipB = top.getTooltip();
+    pm.notifyParameterGesture(11, true);
+    pm.setParameterValue(11, -5.0f);
+    pm.notifyParameterGesture(11, false);
+    const auto expectedB = pm.captureCurrentValues();
+    top.mouseDown(makeMouseEvent(&top, copyPos, copyPos, now, false));
+    const bool bToAOk = processor.activeAbSlot() == 1
+                        && valuesClose(processor.abSlotValues(0), expectedB)
+                        && valuesClose(processor.abSlotValues(1), expectedB)
+                        && valuesClose(pm.captureCurrentValues(), expectedB);
+    top.advanceCopyFlashForTest(200.0);
+    const bool flashTimerStopped2 = ! top.isCopyFlashTimerRunningForTest();
+    const bool iconValid = editor.spriteCache().icon("copy").isValid();
+    const bool tipAOk = tipA == juce::String::fromUTF8("Copy A \xE2\x86\x92 B");
+    const bool tipBOk = tipB == juce::String::fromUTF8("Copy B \xE2\x86\x92 A");
+    processor.setActiveAbSlot(0);
+    const bool ok = iconValid && tipAOk && tipBOk && flashStarted && activeUnchanged
+                    && slotZero && slotOne && paramsUnchanged && dirtyUnchanged
+                    && flashMid > 0.5f && flashPeak > 0.95f && flashEnd == 0.0f
+                    && flashTimerStopped && flashTimerStopped2 && bToAOk;
+    res->setProperty("ok", ok);
+    res->setProperty("icon_valid", iconValid);
+    res->setProperty("tooltip_a", tipA);
+    res->setProperty("tooltip_b", tipB);
+    res->setProperty("tip_a_ok", tipAOk);
+    res->setProperty("tip_b_ok", tipBOk);
+    res->setProperty("flash_started", flashStarted);
+    res->setProperty("flash_mid", flashMid);
+    res->setProperty("flash_peak", flashPeak);
+    res->setProperty("flash_end", flashEnd);
+    res->setProperty("flash_timer_stopped", flashTimerStopped && flashTimerStopped2);
+    res->setProperty("active_slot_unchanged", activeUnchanged);
+    res->setProperty("slots_copied", slotZero && slotOne);
+    res->setProperty("params_unchanged", paramsUnchanged);
+    res->setProperty("preset_dirty_unchanged", dirtyUnchanged);
+    res->setProperty("copy_b_to_a_ok", bToAOk);
+    res->setProperty("icon_bbox", juce::Array<juce::var>{
+        L.abCopyBBox.x, L.abCopyBBox.y, L.abCopyBBox.w, L.abCopyBBox.h });
+    res->setProperty("click_zone", juce::Array<juce::var>{
+        L.abCopyClick.x, L.abCopyClick.y, L.abCopyClick.w, L.abCopyClick.h });
+    return juce::var(res);
+}
+
+juce::var runSaveOverlaySelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                 vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    auto& pm = editor.presetManager();
+    auto& ov = editor.savePresetOverlayForTest();
+    const auto dir = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
+                         .getChildFile("Vespera").getChildFile("Presets");
+    const auto file1 = dir.getChildFile("Vespera7CSelfTest.json");
+    const auto file2 = dir.getChildFile("Vespera7CShouldNotSave.json");
+    const auto file3 = dir.getChildFile("Vespera7CClickSave.json");
+    for (const auto& f : { file1, file2, file3 })
+        if (f.existsAsFile())
+            f.deleteFile();
+
+    editor.showSavePresetOverlayForTest();
+    const bool open = editor.isSavePresetOverlayOpenForTest();
+    const juce::String defaultText = ov.textForTest();
+    const bool defaultOk = defaultText == pm.suggestName() && defaultText.endsWith(" User");
+    ov.setTextForTest("Vespera7CSelfTest");
+    const bool enterHandled = ov.keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+    const bool saved = enterHandled && ! editor.isSavePresetOverlayOpenForTest()
+                       && processor.currentPresetName() == "Vespera7CSelfTest"
+                       && file1.existsAsFile();
+    if (file1.existsAsFile())
+        file1.deleteFile();
+    pm.loadPreset(0);
+
+    editor.showSavePresetOverlayForTest();
+    ov.setTextForTest("Vespera7CShouldNotSave");
+    const bool escHandled = ov.keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+    const bool cancelled = escHandled && ! editor.isSavePresetOverlayOpenForTest()
+                           && ! file2.existsAsFile()
+                           && processor.currentPresetName() == "Init";
+
+    editor.showSavePresetOverlayForTest();
+    const auto outsidePos = juce::Point<float>(10.0f, 10.0f);
+    ov.mouseDown(makeMouseEvent(&ov, outsidePos, outsidePos, juce::Time::getCurrentTime(), false));
+    const bool outsideCancelled = ! editor.isSavePresetOverlayOpenForTest()
+                                  && processor.currentPresetName() == "Init";
+
+    editor.showSavePresetOverlayForTest();
+    ov.setTextForTest("Vespera7CClickSave");
+    const auto saveRect = ov.saveButtonRectForTest();
+    const juce::Point<float> savePos(saveRect.getCentreX(), saveRect.getCentreY());
+    ov.mouseDown(makeMouseEvent(&ov, savePos, savePos, juce::Time::getCurrentTime(), false));
+    const bool clickSaved = ! editor.isSavePresetOverlayOpenForTest()
+                            && processor.currentPresetName() == "Vespera7CClickSave"
+                            && file3.existsAsFile();
+    if (file3.existsAsFile())
+        file3.deleteFile();
+    pm.loadPreset(0);
+    editor.perfFlushAsyncForTest();
+
+    const bool ok = open && defaultOk && saved && cancelled && outsideCancelled && clickSaved;
+    res->setProperty("ok", ok);
+    res->setProperty("open", open);
+    res->setProperty("default_text", defaultText);
+    res->setProperty("default_ok", defaultOk);
+    res->setProperty("enter_saved", saved);
+    res->setProperty("escape_cancelled", cancelled);
+    res->setProperty("outside_click_cancelled", outsideCancelled);
+    res->setProperty("click_save", clickSaved);
+    return juce::var(res);
+}
+
+juce::var runShadowsSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                             vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.setShadowsEnabledForTest(true);
+    juce::Image on = renderEditor(editor);
+    editor.setShadowsEnabledForTest(false);
+    juce::Image off = renderEditor(editor);
+    editor.setShadowsEnabledForTest(true);
+
+    auto dark = [&](int x, int y) -> double
+    {
+        return lumaAt(off, x, y) - lumaAt(on, x, y);
+    };
+    const auto& L = editor.uiLayout();
+    const juce::Point<float> pedalCenter(L.pedalRect.x + L.pedalRect.w * 0.5f,
+                                         L.pedalRect.y + L.pedalRect.h * 0.5f);
+    double pedalBr = 0.0, pedalTl = 0.0;
+    int x0 = juce::jlimit(0, 959, static_cast<int>(L.pedalRect.x));
+    int y0 = juce::jlimit(0, 719, static_cast<int>(L.pedalRect.y));
+    int x1 = juce::jlimit(0, 959, static_cast<int>(L.pedalRect.x + L.pedalRect.w));
+    int y1 = juce::jlimit(0, 719, static_cast<int>(L.pedalRect.y + L.pedalRect.h));
+    auto nearKnob = [&](int x, int y) -> bool
+    {
+        for (int i = 0; i < 6; ++i)
+        {
+            const auto c = L.mainKnobs[static_cast<size_t>(i)].center;
+            const float dx = x - c.x, dy = y - c.y;
+            if (dx * dx + dy * dy <= 52.0f * 52.0f)
+                return true;
+        }
+        const float vx = x - L.voicingCenter.x, vy = y - L.voicingCenter.y;
+        return vx * vx + vy * vy <= 52.0f * 52.0f;
+    };
+    for (int y = y0; y < y1; ++y)
+        for (int x = x0; x < x1; ++x)
+        {
+            if (nearKnob(x, y))
+                continue;
+            const double d = dark(x, y);
+            if (d <= 0.0)
+                continue;
+            if (x > pedalCenter.x + 8.0f && y > pedalCenter.y + 8.0f)
+                pedalBr += d;
+            else if (x < pedalCenter.x - 8.0f && y < pedalCenter.y - 8.0f)
+                pedalTl += d;
+        }
+
+    auto* knobsJson = new juce::DynamicObject();
+    juce::Array<juce::var> brArr, tlArr, ratioArr;
+    bool knobsOk = true;
+    auto measureKnob = [&](const juce::String& name, juce::Point<float> c)
+    {
+        double br = 0.0, tl = 0.0;
+        int nbr = 0, ntl = 0;
+        for (int y = 0; y < 720; ++y)
+            for (int x = 0; x < 960; ++x)
+            {
+                const float dx = x - c.x, dy = y - c.y;
+                if (dx * dx + dy * dy > 44.0f * 44.0f)
+                    continue;
+                const double d = dark(x, y);
+                if (dx > 2.0f && dy > 2.0f) { br += d; ++nbr; }
+                else if (dx < -2.0f && dy < -2.0f) { tl += d; ++ntl; }
+            }
+        const double mbr = nbr > 0 ? br / nbr : 0.0;
+        const double mtl = ntl > 0 ? tl / ntl : 0.0;
+        const double ratio = mbr / std::max(mtl, 1.0e-6);
+        brArr.add(mbr);
+        tlArr.add(mtl);
+        ratioArr.add(ratio);
+        auto* ko = new juce::DynamicObject();
+        ko->setProperty("name", name);
+        ko->setProperty("mean_dark_br", mbr);
+        ko->setProperty("mean_dark_tl", mtl);
+        ko->setProperty("ratio_br_tl", ratio);
+        knobsJson->setProperty(name, juce::var(ko));
+        if (! (mbr > 0.35 && mbr > mtl * 2.0))
+            knobsOk = false;
+    };
+    for (int i = 0; i < 6; ++i)
+        measureKnob(L.mainKnobs[static_cast<size_t>(i)].label,
+                    L.mainKnobs[static_cast<size_t>(i)].center);
+    measureKnob("VOICING", L.voicingCenter);
+
+    const bool pedalOk = pedalBr > 150.0 && pedalBr > pedalTl * 2.0;
+    const bool ok = pedalOk && knobsOk && on.getWidth() == 960 && off.getWidth() == 960;
+    res->setProperty("ok", ok);
+    res->setProperty("pedal_dark_br", pedalBr);
+    res->setProperty("pedal_dark_tl", pedalTl);
+    res->setProperty("pedal_ratio_br_tl", pedalBr / std::max(pedalTl, 1e-6));
+    res->setProperty("pedal_ok", pedalOk);
+    res->setProperty("knobs", juce::var(knobsJson));
+    res->setProperty("knobs_ok", knobsOk);
+    res->setProperty("knob_mean_dark_br", brArr);
+    res->setProperty("knob_mean_dark_tl", tlArr);
+    res->setProperty("knob_ratio_br_tl", ratioArr);
+    res->setProperty("knobs_count", 7);
+    return juce::var(res);
+}
+
+juce::Array<juce::var> radialHaloProfile(const juce::Image& base, const juce::Image& hover,
+                                         juce::Point<float> center, int rMin, int rMax,
+                                         float excludeBoxHalfW, float excludeBoxTop)
+{
+    juce::Array<juce::var> profile;
+    for (int r = rMin; r <= rMax; ++r)
+    {
+        double sum = 0.0;
+        int n = 0;
+        for (int deg = 0; deg < 360; deg += 4)
+        {
+            const float a = static_cast<float>(deg) * juce::MathConstants<float>::pi / 180.0f;
+            const float px = center.x + std::cos(a) * static_cast<float>(r);
+            const float py = center.y + std::sin(a) * static_cast<float>(r);
+            const int ix = juce::roundToInt(px);
+            const int iy = juce::roundToInt(py);
+            if (ix < 1 || iy < 1 || ix >= 959 || iy >= 719)
+                continue;
+            // Exclude the value readout box above the knob.
+            if (std::abs(px - center.x) <= excludeBoxHalfW && (py - center.y) < excludeBoxTop)
+                continue;
+            sum += lumaAt(hover, ix, iy) - lumaAt(base, ix, iy);
+            ++n;
+        }
+        profile.add(n > 0 ? sum / n : 0.0);
+    }
+    return profile;
+}
+
+juce::var runHaloSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                          vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    const auto& L = editor.uiLayout();
+    const auto now = juce::Time::getCurrentTime();
+    auto& pedal = editor.pedalControlsForTest();
+    auto& bottom = editor.bottomBarForTest();
+    pedal.mouseExit(makeMouseEvent(&pedal, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    juce::Image base = renderEditor(editor);
+
+    const auto knobCenter = L.mainKnobs[0].center;
+    pedal.mouseMove(makeMouseEvent(&pedal, knobCenter, knobCenter, now, false));
+    juce::Image hoverKnob = renderEditor(editor);
+    pedal.mouseExit(makeMouseEvent(&pedal, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    const auto knobProfile = radialHaloProfile(base, hoverKnob, knobCenter, 28, 44, 38.0f, -4.0f);
+
+    const auto jackCenter = L.mixCenter;
+    bottom.mouseMove(makeMouseEvent(&bottom, jackCenter, jackCenter, now, false));
+    juce::Image hoverJack = renderEditor(editor);
+    bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    const auto jackProfile = radialHaloProfile(base, hoverJack, jackCenter, 22, 39, 34.0f, -4.0f);
+
+    // Advanced cell halo (tab I).
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    auto& cell = editor.advancedDrawerForTest().cellForTest(0);
+    const auto cellCenter = cell.control().center;
+    juce::Image baseCell = renderEditor(editor);
+    cell.mouseEnter(makeMouseEvent(&cell, cellCenter, cellCenter, now, false));
+    juce::Image hoverCell = renderEditor(editor);
+    cell.mouseExit(makeMouseEvent(&cell, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    const auto cellProfile = radialHaloProfile(baseCell, hoverCell, cellCenter, 27, 41, 0.0f, 0.0f);
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+
+    auto evaluate = [](const juce::Array<juce::var>& p, int rMin, int rOuter, double& maxStep,
+                       double& edgeValue, double& peak) -> bool
+    {
+        std::vector<double> vals;
+        for (const auto& v : p)
+            vals.push_back(static_cast<double>(v));
+        maxStep = 0.0;
+        peak = 0.0;
+        for (double v : vals)
+            peak = std::max(peak, v);
+        if (vals.size() < 3)
+            return false;
+        bool monotonic = true;
+        for (size_t i = 2; i < vals.size(); ++i)
+        {
+            const double step = vals[i] - vals[i - 1];
+            maxStep = std::max(maxStep, std::abs(step));
+            if (vals[i] > vals[i - 1] + 0.35)
+                monotonic = false;
+        }
+        const int outerIdx = rOuter - rMin;
+        edgeValue = outerIdx >= 0 && outerIdx < static_cast<int>(vals.size())
+                        ? vals[static_cast<size_t>(outerIdx)] : 99.0;
+        double tail = 0.0;
+        for (size_t i = static_cast<size_t>(std::max(0, outerIdx + 1)); i < vals.size(); ++i)
+            tail = std::max(tail, std::abs(vals[i]));
+        return monotonic && peak > 0.25 && std::abs(edgeValue) <= 0.75 && tail <= 0.75
+               && maxStep < 4.0;
+    };
+    double kStep = 0, kEdge = 0, kPeak = 0;
+    double jStep = 0, jEdge = 0, jPeak = 0;
+    double cStep = 0, cEdge = 0, cPeak = 0;
+    const bool knobOk = evaluate(knobProfile, 28, 39, kStep, kEdge, kPeak);
+    const bool jackOk = evaluate(jackProfile, 22, 34, jStep, jEdge, jPeak);
+    const bool cellOk = evaluate(cellProfile, 27, 36, cStep, cEdge, cPeak);
+    const bool ok = knobOk && jackOk && cellOk;
+    res->setProperty("ok", ok);
+    res->setProperty("knob_ok", knobOk);
+    res->setProperty("knob_profile", knobProfile);
+    res->setProperty("knob_peak", kPeak);
+    res->setProperty("knob_edge_value", kEdge);
+    res->setProperty("knob_max_step", kStep);
+    res->setProperty("jack_ok", jackOk);
+    res->setProperty("jack_profile", jackProfile);
+    res->setProperty("jack_peak", jPeak);
+    res->setProperty("jack_edge_value", jEdge);
+    res->setProperty("jack_max_step", jStep);
+    res->setProperty("cell_ok", cellOk);
+    res->setProperty("cell_profile", cellProfile);
+    res->setProperty("cell_peak", cPeak);
+    res->setProperty("cell_edge_value", cEdge);
+    res->setProperty("cell_max_step", cStep);
+    return juce::var(res);
+}
+
+juce::var runAdvancedWordSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                  vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    auto& bottom = editor.bottomBarForTest();
+    const auto now = juce::Time::getCurrentTime();
+    bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+    juce::Image base = renderEditor(editor);
+    const auto& L = editor.uiLayout();
+    const auto tr = L.advancedTextRect;
+    const juce::Point<float> wordCenter(tr.x + tr.w * 0.5f, tr.y + tr.h * 0.5f);
+    bottom.mouseMove(makeMouseEvent(&bottom, wordCenter, wordCenter, now, false));
+    juce::Image hover = renderEditor(editor);
+    bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f }, { -1000.0f, -1000.0f }, now, false));
+
+    const auto gr = L.advancedGlowRect;
+    const int gx0 = static_cast<int>(std::round(gr.x));
+    const int gy0 = static_cast<int>(std::round(gr.y));
+    const int gx1 = static_cast<int>(std::round(gr.x + gr.w)) - 1;
+    const int gy1 = static_cast<int>(std::round(gr.y + gr.h)) - 1;
+    double maxPos = 0.0, sumPos = 0.0, maxBorder = 0.0;
+    int posCount = 0;
+    double outsideDiff = 0.0;
+    for (int y = 0; y < 720; ++y)
+        for (int x = 0; x < 960; ++x)
+        {
+            const double d = lumaAt(hover, x, y) - lumaAt(base, x, y);
+            const bool inside = x >= gx0 && x <= gx1 && y >= gy0 && y <= gy1;
+            const bool border = inside && (x == gx0 || x == gx1 || y == gy0 || y == gy1);
+            if (! inside)
+            {
+                const auto ca = base.getPixelAt(x, y);
+                const auto cb = hover.getPixelAt(x, y);
+                outsideDiff = std::max(outsideDiff, static_cast<double>(std::abs(
+                    int(ca.getRed()) - int(cb.getRed())) + std::abs(int(ca.getGreen()) - int(cb.getGreen()))
+                    + std::abs(int(ca.getBlue()) - int(cb.getBlue()))));
+            }
+            else if (border)
+            {
+                maxBorder = std::max(maxBorder, std::abs(d));
+            }
+            else if (d > 0.05)
+            {
+                maxPos = std::max(maxPos, d);
+                sumPos += d;
+                ++posCount;
+            }
+        }
+    const int cx = juce::roundToInt(wordCenter.x);
+    const double above = lumaAt(hover, cx, gy0 + 10) - lumaAt(base, cx, gy0 + 10);
+    const double below = lumaAt(hover, cx, gy1 - 11) - lumaAt(base, cx, gy1 - 11);
+    // Restore idle and verify exact restoration.
+    juce::Image restored = renderEditor(editor);
+    const double restoreDiff = maxAbsDiff(base, restored);
+    // Edge profile: alpha must be zero on all 4 borders (also checked in Python).
+    const bool edgesOk = maxBorder <= 1.0 && outsideDiff <= 0.1;
+    const bool shapeOk = maxPos > 8.0 && sumPos / std::max(1, posCount) > 1.0
+                         && above > 0.1 && below > 0.1;
+    const bool ok = edgesOk && shapeOk && restoreDiff == 0.0;
+    res->setProperty("ok", ok);
+    res->setProperty("glow_rect", juce::Array<juce::var>{ gr.x, gr.y, gr.w, gr.h });
+    res->setProperty("max_positive_delta", maxPos);
+    res->setProperty("mean_positive_delta", sumPos / std::max(1, posCount));
+    res->setProperty("positive_pixels", posCount);
+    res->setProperty("max_border_delta", maxBorder);
+    res->setProperty("outside_rgb_diff_max", outsideDiff);
+    res->setProperty("above_delta", above);
+    res->setProperty("below_delta", below);
+    res->setProperty("restore_max_abs_diff", restoreDiff);
+    res->setProperty("edges_ok", edgesOk);
+    res->setProperty("shape_ok", shapeOk);
+    return juce::var(res);
+}
+
+juce::var runAdvancedTicksSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                   vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(0);
+    editor.perfFlushAsyncForTest();
+    auto& drawer = editor.advancedDrawerForTest();
+    int floatIdx = -1;
+    for (int i = 0; i < 36; ++i)
+        if (drawer.cellForTest(i).control().type == "Float")
+        {
+            floatIdx = i;
+            break;
+        }
+    if (floatIdx < 0)
+    {
+        res->setProperty("ok", false);
+        res->setProperty("error", "no float control");
+        return juce::var(res);
+    }
+    auto& cell = drawer.cellForTest(floatIdx);
+    const auto ctrl = cell.control();
+    auto* param = processor.parameters().getParameter(
+        vespera::kParamSpecs[static_cast<size_t>(ctrl.paramIndex)].id);
+    auto setNorm = [&](float n)
+    {
+        if (param != nullptr)
+            param->setValueNotifyingHost(n);
+        editor.perfFlushAsyncForTest();
+    };
+    setNorm(0.5f);
+    juce::Image img = renderEditor(editor, 2.0f);
+    const auto c = ctrl.center;
+    const float kPiF = juce::MathConstants<float>::pi;
+    auto tickAngle = [&](int i)
+    {
+        const float frac = static_cast<float>(i) / 26.0f;
+        const float valueDeg = -135.0f + 270.0f * frac;
+        return (valueDeg - 90.0f) * kPiF / 180.0f;
+    };
+    auto maxLumaAround = [&](juce::Point<float> canvasPt, float radiusCanvas) -> double
+    {
+        const int cx = juce::roundToInt(canvasPt.x * 2.0f);
+        const int cy = juce::roundToInt(canvasPt.y * 2.0f);
+        const int rr = juce::jmax(1, juce::roundToInt(radiusCanvas * 2.0f));
+        double best = 0.0;
+        for (int dy = -rr; dy <= rr; ++dy)
+            for (int dx = -rr; dx <= rr; ++dx)
+                if (dx * dx + dy * dy <= rr * rr)
+                    best = std::max(best, lumaAt(img, cx + dx, cy + dy));
+        return best;
+    };
+    auto tickMid = [&](int i)
+    {
+        const bool cardinal = (i == 0 || i == 13 || i == 26);
+        const bool major = (i % 3 == 0);
+        const float inner = cardinal ? 27.5f : (major ? 28.5f : 29.5f);
+        const float outer = cardinal ? 34.5f : (major ? 33.8f : 33.0f);
+        const float a = tickAngle(i);
+        const float r = 0.5f * (inner + outer);
+        return juce::Point<float>(c.x + std::cos(a) * r, c.y + std::sin(a) * r);
+    };
+    // Major ticks: i=9 lit at norm=0.5, i=21 unlit.
+    const double litCore = maxLumaAround(tickMid(9), 1.6f);
+    const double unlitMax = maxLumaAround(tickMid(21), 1.6f);
+    const double contrast = litCore - unlitMax;
+
+    // Bloom check on a lit major tick (i=9): tangential offsets 1.35 vs 2.6 canvas.
+    const float a9 = tickAngle(9);
+    const auto mid9 = tickMid(9);
+    auto tangentLuma = [&](float offsetCanvas) -> double
+    {
+        const float tx = -std::sin(a9), ty = std::cos(a9);
+        const int px = juce::roundToInt((mid9.x + tx * offsetCanvas) * 2.0f);
+        const int py = juce::roundToInt((mid9.y + ty * offsetCanvas) * 2.0f);
+        double best = 0.0;
+        for (int dy = -1; dy <= 1; ++dy)
+            for (int dx = -1; dx <= 1; ++dx)
+                best = std::max(best, lumaAt(img, px + dx, py + dy));
+        return best;
+    };
+    const double bloomAt = 0.5 * (tangentLuma(1.35f) + tangentLuma(-1.35f));
+    const double refAt = 0.5 * (tangentLuma(2.6f) + tangentLuma(-2.6f));
+    const double bloomExcess = bloomAt - refAt;
+
+    // Dirty rect ratio when a cell updates.
+    setNorm(0.62f);
+    const auto& audit = cell.lastDirtyAuditForTest();
+    const double dirtyRatio = static_cast<double>(audit.area()) / (960.0 * 720.0);
+    juce::Image snap = renderEditor(editor);
+
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+    editor.presetManager().loadPreset(0);
+    const bool ok = contrast > 70.0 && bloomExcess > 1.0 && dirtyRatio < 0.045
+                    && snap.getWidth() == 960;
+    res->setProperty("ok", ok);
+    res->setProperty("control_id", ctrl.id);
+    res->setProperty("lit_core_luma", litCore);
+    res->setProperty("unlit_luma", unlitMax);
+    res->setProperty("contrast_luma", contrast);
+    res->setProperty("bloom_luma", bloomAt);
+    res->setProperty("bloom_ref_luma", refAt);
+    res->setProperty("bloom_excess", bloomExcess);
+    res->setProperty("dirty_rect_ratio", dirtyRatio);
+    res->setProperty("dirty_area", audit.area());
+    return juce::var(res);
+}
+
+juce::var runChevronFadeSelfTest(vespera::VesperaAudioProcessorEditor& editor,
+                                 vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    editor.applyUiScale(100);
+    editor.presetManager().loadPreset(0);
+    processor.setMixLocked(false);
+    editor.setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+    editor.openDrawerForTest(3);
+    editor.perfFlushAsyncForTest();
+    auto& drawer = editor.advancedDrawerForTest();
+    drawer.setChevronHoverForTest(false);
+    const float startAlpha = drawer.chevronHoverAlphaForTest();
+    juce::Image idleA = renderEditor(editor);
+    drawer.setChevronHoverForTest(true);
+    const bool timerStarted = drawer.chevronTimerRunningForTest();
+    juce::Array<juce::var> fadeIn;
+    bool monoIn = true;
+    float prev = startAlpha;
+    double timeToFull = 0.0;
+    const double dt = 1.0 / 60.0;
+    for (int i = 1; i <= 40; ++i)
+    {
+        const float a = drawer.advanceChevronForTest(static_cast<float>(dt));
+        fadeIn.add(a);
+        if (a + 1.0e-5f < prev)
+            monoIn = false;
+        prev = a;
+        if (a >= 0.9999f)
+        {
+            timeToFull = i * dt * 1000.0;
+            break;
+        }
+    }
+    const bool timerStoppedIn = ! drawer.chevronTimerRunningForTest();
+    const auto& dirtyAudit = drawer.lastDirtyAuditForTest();
+    bool dirtyInsideGlow = dirtyAudit.count > 0;
+    const auto glow = drawer.chevronGlowDirtyRectForTest();
+    const juce::Rectangle<int> allowed(
+        static_cast<int>(std::floor(glow.getX())) - 2, static_cast<int>(std::floor(glow.getY())) - 2,
+        static_cast<int>(std::ceil(glow.getWidth())) + 4, static_cast<int>(std::ceil(glow.getHeight())) + 4);
+    for (int i = 0; i < dirtyAudit.count; ++i)
+        if (! allowed.contains(dirtyAudit.rects[static_cast<size_t>(i)]))
+            dirtyInsideGlow = false;
+    juce::Image hover = renderEditor(editor);
+    // Outside the chevron dirty rect the fade must not touch any pixel.
+    double outsideDiff = 0.0;
+    for (int y = 0; y < 720; ++y)
+        for (int x = 0; x < 960; ++x)
+        {
+            const bool insideGlow = x >= allowed.getX() && x <= allowed.getRight() - 1
+                                    && y >= allowed.getY() && y <= allowed.getBottom() - 1;
+            if (insideGlow)
+                continue;
+            const auto ca = idleA.getPixelAt(x, y);
+            const auto cb = hover.getPixelAt(x, y);
+            outsideDiff = std::max(outsideDiff, static_cast<double>(std::max({
+                std::abs(int(ca.getRed()) - int(cb.getRed())),
+                std::abs(int(ca.getGreen()) - int(cb.getGreen())),
+                std::abs(int(ca.getBlue()) - int(cb.getBlue())) })));
+        }
+
+    drawer.setChevronHoverForTest(false);
+    const bool timerStartedOut = drawer.chevronTimerRunningForTest();
+    juce::Array<juce::var> fadeOut;
+    bool monoOut = true;
+    prev = drawer.chevronHoverAlphaForTest();
+    double timeToZero = 0.0;
+    for (int i = 1; i <= 40; ++i)
+    {
+        const float a = drawer.advanceChevronForTest(static_cast<float>(dt));
+        fadeOut.add(a);
+        if (a > prev + 1.0e-5f)
+            monoOut = false;
+        prev = a;
+        if (a <= 1.0e-5f)
+        {
+            timeToZero = i * dt * 1000.0;
+            break;
+        }
+    }
+    const bool timerStoppedOut = ! drawer.chevronTimerRunningForTest();
+    juce::Image idleB = renderEditor(editor);
+    const double idleDiff = maxAbsDiff(idleA, idleB);
+    const bool ok = timerStarted && monoIn && timeToFull >= 140.0 && timeToFull <= 190.0
+                    && timerStoppedIn && dirtyInsideGlow && outsideDiff == 0.0
+                    && timerStartedOut && monoOut && timeToZero >= 140.0 && timeToZero <= 190.0
+                    && timerStoppedOut && idleDiff == 0.0;
+    res->setProperty("ok", ok);
+    res->setProperty("timer_started", timerStarted);
+    res->setProperty("fade_in_monotonic", monoIn);
+    res->setProperty("fade_in_ms", timeToFull);
+    res->setProperty("fade_in_alphas", fadeIn);
+    res->setProperty("timer_stopped_in", timerStoppedIn);
+    res->setProperty("dirty_rect_inside_glow", dirtyInsideGlow);
+    res->setProperty("outside_chevron_diff", outsideDiff);
+    res->setProperty("timer_started_out", timerStartedOut);
+    res->setProperty("fade_out_monotonic", monoOut);
+    res->setProperty("fade_out_ms", timeToZero);
+    res->setProperty("fade_out_alphas", fadeOut);
+    res->setProperty("timer_stopped_out", timerStoppedOut);
+    res->setProperty("idle_restore_max_abs_diff", idleDiff);
+    editor.closeDrawerForTest();
+    editor.perfFlushAsyncForTest();
+    return juce::var(res);
+}
+
+juce::Image renderMenuPreview(const juce::PopupMenu& menu, int width, juce::LookAndFeel& lf,
+                              int highlightOrdinal)
+{
+    struct Entry { bool section = false, sep = false, enabled = true, ticked = false, sub = false; juce::String text; };
+    std::vector<Entry> entries;
+    juce::PopupMenu::MenuItemIterator it(menu, false);
+    while (it.next())
+    {
+        auto& item = it.getItem();
+        Entry e;
+        e.section = item.isSectionHeader;
+        e.sep = item.isSeparator;
+        e.enabled = item.isEnabled;
+        e.ticked = item.isTicked;
+        e.sub = item.subMenu != nullptr && item.subMenu->getNumItems() > 0;
+        e.text = item.text;
+        entries.push_back(e);
+    }
+    std::vector<int> heights;
+    int totalH = 4;
+    for (const auto& e : entries)
+    {
+        int h = 26;
+        if (e.section) h = 28;
+        else if (e.sep) h = 11;
+        heights.push_back(h);
+        totalH += h;
+    }
+    totalH += 4;
+    juce::Image img(juce::Image::ARGB, width, totalH, true);
+    juce::Graphics g(img);
+    lf.drawPopupMenuBackground(g, width, totalH);
+    int y = 4;
+    int normalIdx = 0;
+    for (size_t i = 0; i < entries.size(); ++i)
+    {
+        const auto& e = entries[i];
+        const juce::Rectangle<int> area(0, y, width, heights[i]);
+        if (e.section)
+            lf.drawPopupMenuSectionHeader(g, area, e.text);
+        else if (e.sep)
+            lf.drawPopupMenuItem(g, area, true, false, false, false, false, "", "", nullptr, nullptr);
+        else
+        {
+            lf.drawPopupMenuItem(g, area, false, e.enabled, normalIdx == highlightOrdinal,
+                                 e.ticked, e.sub, e.text, "", nullptr, nullptr);
+            ++normalIdx;
+        }
+        y += heights[i];
+    }
+    return img;
+}
+
 int main(int argc, char** argv)
 {
     std::string outPath = "vespera_ui_snapshot.png";
@@ -2346,6 +3101,7 @@ int main(int argc, char** argv)
             const juce::Point<float> hoverPos(480.0f, 702.0f);
             const auto now = juce::Time::getCurrentTime();
             drawer.mouseMove(makeMouseEvent(&drawer, hoverPos, hoverPos, now, false));
+            drawer.advanceChevronForTest(1.0f);
             juce::Image hoverImg = renderEditor(*editor);
             writeSuite(hoverImg, prefix + "_tab4_chevron_hover_960x720.png");
             suite->setProperty("chevron_hover_png",
@@ -2362,6 +3118,85 @@ int main(int argc, char** argv)
             editor->perfFlushAsyncForTest();
         }
 
+        // Iteration 7C review snapshots: custom menus, SavePresetOverlay,
+        // bezeled shadows, smooth knob halo, clean ADVANCED glow, bright ticks.
+        {
+            editor->presetManager().loadPreset(0);
+            processor.setMixLocked(false);
+            editor->setSnapshotPreview(false, 0.0f, -160.0f, -160.0f, -160.0f, -160.0f);
+            editor->setShadowsEnabledForTest(true);
+            auto now = juce::Time::getCurrentTime();
+            auto& bottom = editor->bottomBarForTest();
+            auto& pedal = editor->pedalControlsForTest();
+            bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f },
+                                            { -1000.0f, -1000.0f }, now, false));
+            pedal.mouseExit(makeMouseEvent(&pedal, { -1000.0f, -1000.0f },
+                                           { -1000.0f, -1000.0f }, now, false));
+            juce::Image baseIdle = renderEditor(*editor);
+            writeSuite(baseIdle, "ui_7c_pedal_shadows.png");
+            suite->setProperty("snapshot_7c_pedal_shadows_png",
+                               juce::String("ui_7c_pedal_shadows.png"));
+
+            auto& lf = editor->getLookAndFeel();
+            {
+                auto presetMenu = editor->buildPresetMenuForTest();
+                juce::Image pmImg = renderMenuPreview(presetMenu, 300, lf, 0);
+                writeSuite(pmImg, "ui_7c_preset_menu.png");
+                suite->setProperty("snapshot_7c_preset_menu_png",
+                                   juce::String("ui_7c_preset_menu.png"));
+                auto settingsMenu = editor->buildSettingsMenuForTest();
+                juce::Image smImg = renderMenuPreview(settingsMenu, 250, lf, 0);
+                writeSuite(smImg, "ui_7c_settings_menu.png");
+                suite->setProperty("snapshot_7c_settings_menu_png",
+                                   juce::String("ui_7c_settings_menu.png"));
+            }
+            const auto tr = editor->uiLayout().advancedTextRect;
+            const juce::Point<float> wordCenter(tr.x + tr.w * 0.5f, tr.y + tr.h * 0.5f);
+            bottom.mouseMove(makeMouseEvent(&bottom, wordCenter, wordCenter, now, false));
+            juce::Image advHover = renderEditor(*editor);
+            writeSuite(advHover, "ui_7c_advanced_hover.png");
+            suite->setProperty("snapshot_7c_advanced_hover_png",
+                               juce::String("ui_7c_advanced_hover.png"));
+            bottom.mouseExit(makeMouseEvent(&bottom, { -1000.0f, -1000.0f },
+                                            { -1000.0f, -1000.0f }, now, false));
+
+            const auto knob0 = editor->uiLayout().mainKnobs[0].center;
+            pedal.mouseMove(makeMouseEvent(&pedal, knob0, knob0, now, false));
+            juce::Image haloImg = renderEditor(*editor);
+            writeSuite(haloImg, "ui_7c_knob_halo.png");
+            suite->setProperty("snapshot_7c_knob_halo_png", juce::String("ui_7c_knob_halo.png"));
+            pedal.mouseExit(makeMouseEvent(&pedal, { -1000.0f, -1000.0f },
+                                           { -1000.0f, -1000.0f }, now, false));
+
+            editor->openDrawerForTest(0);
+            editor->perfFlushAsyncForTest();
+            auto& cell0 = editor->advancedDrawerForTest().cellForTest(0);
+            if (cell0.control().paramIndex >= 0)
+            {
+                if (auto* prm = processor.parameters().getParameter(
+                        vespera::kParamSpecs[static_cast<size_t>(cell0.control().paramIndex)].id))
+                    prm->setValueNotifyingHost(0.62f);
+                editor->perfFlushAsyncForTest();
+            }
+            juce::Image ticksImg = renderEditor(*editor);
+            writeSuite(ticksImg, "ui_7c_advanced_ticks.png");
+            suite->setProperty("snapshot_7c_advanced_ticks_png",
+                               juce::String("ui_7c_advanced_ticks.png"));
+            editor->closeDrawerForTest();
+            editor->presetManager().loadPreset(0);
+            editor->perfFlushAsyncForTest();
+
+            editor->showSavePresetOverlayForTest();
+            juce::Image overlayImg = renderEditor(*editor);
+            writeSuite(overlayImg, "ui_7c_save_overlay.png");
+            suite->setProperty("snapshot_7c_save_overlay_png",
+                               juce::String("ui_7c_save_overlay.png"));
+            suite->setProperty("snapshot_7c_save_overlay_default_text",
+                               editor->savePresetOverlayForTest().textForTest());
+            editor->hideSavePresetOverlayForTest();
+            editor->perfFlushAsyncForTest();
+        }
+
         // Self-tests: 36/36 controls bound/no-overlap; 5B2.6 geometry, arrows, tooltips, click-outside.
         suite->setProperty("advanced_controls_selftest", runAdvancedControlsSelfTest(*editor, processor));
         suite->setProperty("choice_geometry_selftest", runChoiceGeometrySelfTest(*editor));
@@ -2373,6 +3208,13 @@ int main(int argc, char** argv)
         suite->setProperty("slide_close_ghosting_selftest", runSlideCloseGhostingTest(*editor, processor));
         suite->setProperty("midi_cc_router_selftest", runMidiRouterSelfTest(*editor, processor));
         suite->setProperty("daw_contract_selftest", runDawContractSelfTest(processor));
+        suite->setProperty("ab_copy_selftest", runAbCopySelfTest(*editor, processor));
+        suite->setProperty("save_overlay_selftest", runSaveOverlaySelfTest(*editor, processor));
+        suite->setProperty("shadows_selftest", runShadowsSelfTest(*editor, processor));
+        suite->setProperty("halo_selftest", runHaloSelfTest(*editor, processor));
+        suite->setProperty("advanced_word_selftest", runAdvancedWordSelfTest(*editor, processor));
+        suite->setProperty("advanced_ticks_selftest", runAdvancedTicksSelfTest(*editor, processor));
+        suite->setProperty("chevron_fade_selftest", runChevronFadeSelfTest(*editor, processor));
 
         // Idle timer stop audit with drawer open on tab IV (Chroma Astrolabe).
         {

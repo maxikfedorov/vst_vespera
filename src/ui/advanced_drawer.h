@@ -4,6 +4,7 @@
 #include "vespera_console_ui.h"
 
 #include <array>
+#include <cmath>
 #include <functional>
 
 namespace vespera
@@ -45,6 +46,8 @@ public:
     void mouseDrag(const juce::MouseEvent& e) override;
     void mouseUp(const juce::MouseEvent& e) override;
     void mouseDoubleClick(const juce::MouseEvent& e) override;
+    void mouseEnter(const juce::MouseEvent& e) override;
+    void mouseExit(const juce::MouseEvent& e) override;
     bool hitTest(int x, int y) override;
     juce::String getTooltip() override;
 
@@ -88,6 +91,7 @@ private:
     VesperaAudioProcessor& processor_;
     UiDirtyAudit lastDirty_;
     bool dragging_ = false;
+    bool hover_ = false;
     bool choiceDragging_ = false;
     float dragStartNorm_ = 0.0f;
     float dragStartY_ = 0.0f;
@@ -238,7 +242,11 @@ public:
     juce::Rectangle<float> collapseHitRectForTest() const noexcept;
     juce::Rectangle<float> chevronBoundsForTest() const noexcept;
     juce::Rectangle<float> chevronGlowDirtyRectForTest() const noexcept;
-    bool isCollapseHoverForTest() const noexcept { return collapseHover_; }
+    bool isCollapseHoverForTest() const noexcept { return chevronHoverTarget_; }
+    float chevronHoverAlphaForTest() const noexcept { return chevronHoverAlpha_; }
+    bool chevronTimerRunningForTest() const noexcept { return isTimerRunning(); }
+    void setChevronHoverForTest(bool hover) { setChevronHover(hover); }
+    float advanceChevronForTest(float dtSeconds);
 
     std::function<void(float, const juce::StringArray&, bool)> onSlideState;
     std::function<void(int, juce::Component*)> onParamContextMenu;
@@ -253,6 +261,14 @@ private:
     void drawCollapseButton(juce::Graphics& g);
     void buildSlideSnapshot(float dpiScale);
     void advanceAnimation(float dtSeconds);
+    void advanceChevron(float dtSeconds);
+    void setChevronHover(bool hover);
+    void repaintChevronDirty();
+    bool chevronAnimating() const noexcept
+    {
+        const float target = chevronHoverTarget_ ? 1.0f : 0.0f;
+        return std::abs(chevronHoverAlpha_ - target) > 1e-4f;
+    }
     float currentTopLogicalView() const noexcept;
     void notifySlideState();
     bool isTabActive(int tab) const noexcept;
@@ -272,7 +288,8 @@ private:
     int activeTab_ = 0;
     bool openTarget_ = false;
     bool animating_ = false;
-    bool collapseHover_ = false;
+    float chevronHoverAlpha_ = 0.0f;
+    bool chevronHoverTarget_ = false;
     bool slidingOpen_ = true;
     float progress_ = 0.0f;
     float prevSlideTopPx_ = 720.0f;

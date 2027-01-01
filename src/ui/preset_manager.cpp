@@ -281,7 +281,12 @@ int PresetManager::saveUserPreset(const juce::String& requestedName)
 
 int PresetManager::saveCurrentAsUser()
 {
+    return saveUserPreset(suggestName());
+}
+
+juce::String PresetManager::suggestName() const
+{
     const auto base = current().name.isNotEmpty() ? current().name : juce::String("User");
-    return saveUserPreset(base + " User");
+    return base + " User";
 }
 } // namespace vespera

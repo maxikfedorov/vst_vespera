@@ -174,6 +174,9 @@ struct UiLayout
     UiPoint abCenter;
     UiRect abRect;
     float abDrawSize = 42.0f;
+    UiRect abCopyBBox;
+    UiRect abCopyClick;
+    UiPoint abCopyCenter;
 
     UiRect meterInFrame;
     UiRect meterOutFrame;
@@ -190,6 +193,7 @@ struct UiLayout
 
     UiRect advancedBBox;
     UiRect advancedTextRect;
+    UiRect advancedGlowRect { 423.0f, 680.0f, 116.0f, 40.0f };
     std::array<UiPoint, 4> advancedPoly;
 
     UiRect aboutPanel;

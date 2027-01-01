@@ -46,6 +46,7 @@ public:
 
     int saveUserPreset(const juce::String& requestedName);
     int saveCurrentAsUser();
+    juce::String suggestName() const;
 
     void setParameterValue(int paramIndex, float actualValue);
     float getParameterValue(int paramIndex) const;

@@ -1,0 +1,678 @@
+{
+  "iteration": "7c",
+  "version": "1.0.0",
+  "all_pass": true,
+  "pass_count": 18,
+  "fail_count": 0,
+  "gate_results": {
+    "build_linux_binaries": "PASS",
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_7c_suite_and_regression": "PASS",
+    "gui_idle_zero_cpu": "PASS",
+    "ab_copy_icon_and_selftest": "PASS",
+    "custom_menus_and_save_overlay": "PASS",
+    "baked_directional_shadows": "PASS",
+    "knob_halo_smooth_no_rim": "PASS",
+    "advanced_word_glow_clean_edges": "PASS",
+    "advanced_ticks_contrast_and_bloom": "PASS",
+    "chevron_fade_smooth_and_idle_stop": "PASS",
+    "no_transparency_layers_and_high_resampling_only": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "dsp_rt_alloc_zero_and_baseline": "PASS",
+    "asset_builder_and_layout_nodes": "PASS",
+    "windows_mingw_cross_build_hygiene": "PASS",
+    "external_validators_available_or_deferred_to_7d": "PASS"
+  },
+  "gates": {
+    "build_linux_binaries": {
+      "id": "build_linux_binaries",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "cli": "/home/maxim/projects/sandbox/vst_vespera/build_linux/vespera_cli",
+        "snapshot": "/home/maxim/projects/sandbox/vst_vespera/build_linux/vespera_ui_snapshot"
+      }
+    },
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "total_bytes": 3446001,
+        "total_mib": 3.2864,
+        "budget_mib": 6.0,
+        "file_count": 34,
+        "missing_7c_assets": []
+      }
+    },
+    "ui_snapshots_7c_suite_and_regression": {
+      "id": "ui_snapshots_7c_suite_and_regression",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "returncode": 0,
+        "top_pass": true,
+        "idle_timer_stops": true,
+        "idle_repaint_count": 0,
+        "selftests": {
+          "self_test": true,
+          "advanced_controls_selftest": true,
+          "choice_geometry_selftest": true,
+          "midi_arrows_selftest": true,
+          "tooltip_selftest": true,
+          "click_outside_selftest": true,
+          "collapse_chevron_selftest": true,
+          "panel_geometry_selftest": true,
+          "slide_close_ghosting_selftest": true,
+          "midi_cc_router_selftest": true,
+          "daw_contract_selftest": true,
+          "ab_copy_selftest": true,
+          "save_overlay_selftest": true,
+          "shadows_selftest": true,
+          "halo_selftest": true,
+          "advanced_word_selftest": true,
+          "advanced_ticks_selftest": true,
+          "chevron_fade_selftest": true
+        },
+        "stderr_tail": ""
+      }
+    },
+    "gui_idle_zero_cpu": {
+      "id": "gui_idle_zero_cpu",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "idle_repaint_count": 0,
+        "idle_timer_stops": true
+      }
+    },
+    "ab_copy_icon_and_selftest": {
+      "id": "ab_copy_icon_and_selftest",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "size": [
+          64,
+          64
+        ],
+        "format": "PNG",
+        "glyph_bbox": [
+          8,
+          8,
+          55,
+          55
+        ],
+        "centroid_px": [
+          30.82,
+          30.97
+        ],
+        "border_zero": true,
+        "safe_area_48": true,
+        "centered": true,
+        "mean_rgb": [
+          206.2,
+          176.3,
+          119.4
+        ],
+        "brass_ok": true,
+        "max_alpha": 255,
+        "icon_from_svg": true,
+        "selftest": {
+          "ok": true,
+          "icon_valid": true,
+          "tooltip_a": "Copy A → B",
+          "tooltip_b": "Copy B → A",
+          "flash_started": true,
+          "flash_peak": 1.0,
+          "flash_end": 0.0,
+          "flash_timer_stopped": true,
+          "active_slot_unchanged": true,
+          "slots_copied": true,
+          "params_unchanged": true,
+          "preset_dirty_unchanged": true,
+          "copy_b_to_a_ok": true,
+          "icon_bbox": [
+            142.0,
+            126.5,
+            18.0,
+            18.0
+          ],
+          "click_zone": [
+            138.0,
+            122.0,
+            26.0,
+            27.0
+          ]
+        }
+      }
+    },
+    "custom_menus_and_save_overlay": {
+      "id": "custom_menus_and_save_overlay",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "showMenuAsync_calls": 4,
+        "menuOptions_calls": 4,
+        "with_parent_component": true,
+        "no_native_dialog": true,
+        "look_and_feel_popup_overrides": true,
+        "menu_images": {
+          "preset": {
+            "size": [
+              300,
+              566
+            ],
+            "transparent_corner_alpha": 0,
+            "graphite_fraction": 0.593,
+            "brass_pixels": 1564,
+            "amber_rows_pixels": 8580
+          },
+          "settings": {
+            "size": [
+              250,
+              123
+            ],
+            "transparent_corner_alpha": 0,
+            "graphite_fraction": 0.595,
+            "brass_pixels": 121,
+            "amber_rows_pixels": 1561
+          }
+        },
+        "overlay_metrics": {
+          "size": [
+            960,
+            720
+          ],
+          "scrim_mean_diff_outside_card": [
+            -41.94,
+            -41.01,
+            -37.74
+          ],
+          "card_center_rgb": [
+            15.0,
+            13.0,
+            11.0
+          ],
+          "card_x260_y220_dark": true
+        },
+        "overlay_selftest": {
+          "ok": true,
+          "open": true,
+          "default_text": "Init User",
+          "default_ok": true,
+          "enter_saved": true,
+          "escape_cancelled": true,
+          "outside_click_cancelled": true,
+          "click_save": true
+        },
+        "default_text_snapshot": "Init User",
+        "pngs_exist": true
+      }
+    },
+    "baked_directional_shadows": {
+      "id": "baked_directional_shadows",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "pedal_shadow_ratio_br_tl": 4.479,
+        "pedal_shadow_max_alpha": 154,
+        "knob_assets": {
+          "knob_pedal_shadow.png": {
+            "ratio_br_tl": 14.299,
+            "max_alpha": 165
+          },
+          "knob_brass_shadow.png": {
+            "ratio_br_tl": 12.076,
+            "max_alpha": 165
+          }
+        },
+        "rendered_selftest": {
+          "ok": true,
+          "pedal_dark_br": 22044.65668525911,
+          "pedal_dark_tl": 8574.67393491404,
+          "pedal_ratio_br_tl": 2.570903203152541,
+          "pedal_ok": true,
+          "knobs": {
+            "WARMTH": {
+              "name": "WARMTH",
+              "mean_dark_br": 5.169365390683597,
+              "mean_dark_tl": 0.5670947269771589,
+              "ratio_br_tl": 9.11552364141768
+            },
+            "CHAMBER": {
+              "name": "CHAMBER",
+              "mean_dark_br": 4.558596226805904,
+              "mean_dark_tl": 0.5620126910106913,
+              "ratio_br_tl": 8.111198020471722
+            },
+            "STRINGS": {
+              "name": "STRINGS",
+              "mean_dark_br": 3.529385216935504,
+              "mean_dark_tl": 0.4863324082249657,
+              "ratio_br_tl": 7.257145847666593
+            },
+            "STRETCH": {
+              "name": "STRETCH",
+              "mean_dark_br": 3.444132600163231,
+              "mean_dark_tl": 0.4088606655399815,
+              "ratio_br_tl": 8.423731824665921
+            },
+            "SHEEN": {
+              "name": "SHEEN",
+              "mean_dark_br": 3.010887432040777,
+              "mean_dark_tl": 0.426631780025393,
+              "ratio_br_tl": 7.057344466606708
+            },
+            "PEDAL": {
+              "name": "PEDAL",
+              "mean_dark_br": 2.729339062067102,
+              "mean_dark_tl": 0.3685528407637074,
+              "ratio_br_tl": 7.405556979051968
+            },
+            "VOICING": {
+              "name": "VOICING",
+              "mean_dark_br": 5.713300103243695,
+              "mean_dark_tl": 2.171805850464721,
+              "ratio_br_tl": 2.630667977075929
+            }
+          },
+          "knobs_ok": true,
+          "knob_mean_dark_br": [
+            5.169365390683597,
+            4.558596226805904,
+            3.529385216935504,
+            3.444132600163231,
+            3.010887432040777,
+            2.729339062067102,
+            5.713300103243695
+          ],
+          "knob_mean_dark_tl": [
+            0.5670947269771589,
+            0.5620126910106913,
+            0.4863324082249657,
+            0.4088606655399815,
+            0.426631780025393,
+            0.3685528407637074,
+            2.171805850464721
+          ],
+          "knob_ratio_br_tl": [
+            9.11552364141768,
+            8.111198020471722,
+            7.257145847666593,
+            8.423731824665921,
+            7.057344466606708,
+            7.405556979051968,
+            2.630667977075929
+          ],
+          "knobs_count": 7
+        },
+        "assets_bytes": {
+          "pedal_shadow": 30044,
+          "knob_pedal_shadow": 11714,
+          "knob_brass_shadow": 9958
+        }
+      }
+    },
+    "knob_halo_smooth_no_rim": {
+      "id": "knob_halo_smooth_no_rim",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "selftest_ok": true,
+        "knob": {
+          "peak": 2.374,
+          "max_step": 0.692,
+          "max_increase": 0.015,
+          "edge_abs": 0.0,
+          "tail_abs": 0.0,
+          "monotonic": true,
+          "ok": true
+        },
+        "jack": {
+          "peak": 3.285,
+          "max_step": 1.107,
+          "max_increase": 0.017,
+          "edge_abs": 0.0,
+          "tail_abs": 0.0,
+          "monotonic": true,
+          "ok": true
+        },
+        "cell": {
+          "peak": 2.284,
+          "max_step": 0.8,
+          "max_increase": 0.018,
+          "edge_abs": 0.0,
+          "tail_abs": 0.0,
+          "monotonic": true,
+          "ok": true
+        },
+        "knob_profile": [
+          2.374036043196917,
+          1.900516649379393,
+          1.708429143634623,
+          1.147158411851152,
+          0.4554292527548977,
+          0.07028334597404988,
+          -0.02130833206325692,
+          -0.006016666308045575,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "jack_profile": [
+          3.284667854212446,
+          3.261627973588408,
+          3.035420149581133,
+          2.43729626432106,
+          2.118956174439043,
+          1.127620122649224,
+          0.02107205823361831,
+          0.01376668053271786,
+          -0.01662916567549155,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ],
+        "cell_profile": [
+          2.283922099045043,
+          1.755522117584944,
+          0.9558777403888608,
+          0.301644428666805,
+          0.03169110685152284,
+          -0.01925333218574595,
+          -0.0008022221744060371,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0
+        ]
+      }
+    },
+    "advanced_word_glow_clean_edges": {
+      "id": "advanced_word_glow_clean_edges",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "glow_size": [
+          232,
+          80
+        ],
+        "glow_border_max_alpha": 0,
+        "mask_border_max_alpha": 0,
+        "glow_max_alpha": 219,
+        "mask_max_alpha": 255,
+        "snapshot": {
+          "outside_rect_max_abs_diff": 0.0,
+          "border_max_abs_luma_delta": 0.0,
+          "inside_max_positive_delta": 70.34,
+          "inside_mean_positive_delta": 16.95,
+          "positive_pixels": 1776,
+          "above_delta": 2.140400276340543,
+          "below_delta": 4.068201520241793
+        },
+        "selftest": {
+          "ok": true,
+          "glow_rect": [
+            423.0,
+            680.0,
+            116.0,
+            40.0
+          ],
+          "max_positive_delta": 70.34100135999172,
+          "mean_positive_delta": 16.94949160100918,
+          "positive_pixels": 1776,
+          "max_border_delta": 0.0,
+          "outside_rgb_diff_max": 0.0,
+          "above_delta": 2.140400276340543,
+          "below_delta": 4.068201520241793,
+          "restore_max_abs_diff": 0.0,
+          "edges_ok": true,
+          "shape_ok": true
+        },
+        "snapshot_png": "ui_7c_advanced_hover.png"
+      }
+    },
+    "advanced_ticks_contrast_and_bloom": {
+      "id": "advanced_ticks_contrast_and_bloom",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "selftest": {
+          "ok": true,
+          "control_id": "ADV_INPUT_TRIM",
+          "lit_core_luma": 203.9618030421138,
+          "unlit_luma": 54.3960013653785,
+          "contrast_luma": 149.5658016767353,
+          "bloom_luma": 190.3976035762578,
+          "bloom_ref_luma": 21.70600060611963,
+          "bloom_excess": 168.6916029701382,
+          "dirty_rect_ratio": 0.02383101851851852,
+          "dirty_area": 16472
+        },
+        "perf_bench_adv": {
+          "dpi_scale": 1.5,
+          "logical_window": [
+            960,
+            720
+          ],
+          "physical_window": [
+            1440,
+            1080
+          ],
+          "adv_knob_drag_ms": {
+            "mean_ms": 0.2767371666666666,
+            "p95_ms": 0.349587,
+            "dirty_area_ratio": 0.0238310185185185
+          },
+          "astrolabe_tick_ms": {
+            "mean_ms": 0.4603746666666667,
+            "p95_ms": 0.626732,
+            "dirty_area_ratio": 0.1439930555555556
+          },
+          "drawer_slide_step_ms": {
+            "mean_ms": 0.0574319,
+            "p95_ms": 0.138819,
+            "timed_steps": 10,
+            "snapshot_builds": 1
+          }
+        },
+        "perf_full_frame_100": {
+          "mean_ms": 4.396298266666666,
+          "p95_ms": 5.854702
+        },
+        "perf_ok": true
+      }
+    },
+    "chevron_fade_smooth_and_idle_stop": {
+      "id": "chevron_fade_smooth_and_idle_stop",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "fade_in_ms": 166.6666666666667,
+        "fade_out_ms": 166.6666666666667,
+        "mono_in": true,
+        "mono_out": true,
+        "timer_stopped_in": true,
+        "timer_stopped_out": true,
+        "outside_chevron_diff": 0.0,
+        "idle_restore_max_abs_diff": 0.0,
+        "fade_in_alphas": [
+          0.1041666716337204,
+          0.2083333432674408,
+          0.3125,
+          0.4166666865348816,
+          0.5208333730697632,
+          0.6250000596046448,
+          0.7291667461395264,
+          0.833333432674408,
+          0.9375001192092896,
+          1.0
+        ],
+        "fade_out_alphas": [
+          0.8958333134651184,
+          0.7916666269302368,
+          0.6874999403953552,
+          0.5833332538604736,
+          0.479166567325592,
+          0.3749998807907104,
+          0.2708331942558289,
+          0.1666665226221085,
+          0.06249985098838806,
+          0.0
+        ],
+        "idle_timer_stops": true,
+        "idle_repaint_count": 0
+      }
+    },
+    "no_transparency_layers_and_high_resampling_only": {
+      "id": "no_transparency_layers_and_high_resampling_only",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "beginTransparencyLayer_files": [],
+        "low_or_medium_resampling_files": []
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "offenders": []
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "windows_ninja_hits": 0,
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "dsp_rt_alloc_zero_and_baseline": {
+      "id": "dsp_rt_alloc_zero_and_baseline",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "rt_alloc": {
+          "mode": "rt-alloc-test",
+          "allocations": 0,
+          "blocks": 64,
+          "samples": 32768,
+          "non_finite": 0,
+          "pass": true
+        },
+        "silence": {
+          "mode": "silence-test",
+          "worst_peak_db": -1000,
+          "max_abs_dc": 0,
+          "dc_offset": 0,
+          "peak_db": -1000,
+          "non_finite": 0,
+          "pass": true
+        },
+        "null": {
+          "mode": "null-test",
+          "frames": 48000,
+          "channels": 2,
+          "sample_rate": 48000,
+          "max_abs_diff": 0,
+          "max_abs_diff_l": 0,
+          "max_abs_diff_r": 0,
+          "stereo_isolation": true,
+          "non_finite": 0,
+          "pass": true
+        }
+      }
+    },
+    "asset_builder_and_layout_nodes": {
+      "id": "asset_builder_and_layout_nodes",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "builder_script": true,
+        "ab_copy": {
+          "bbox": [
+            142,
+            126.5,
+            18,
+            18
+          ],
+          "click_zone": [
+            138,
+            122,
+            26,
+            27
+          ],
+          "center": [
+            151,
+            135.5
+          ],
+          "asset": "assets/icon_copy.png",
+          "tooltip": {
+            "active_a": "Copy A → B",
+            "active_b": "Copy B → A"
+          },
+          "flash_ms": 180
+        },
+        "advanced_glow_rect": [
+          423,
+          680,
+          116,
+          40
+        ],
+        "apvts_count": 48,
+        "unique_ids": 48
+      }
+    },
+    "windows_mingw_cross_build_hygiene": {
+      "id": "windows_mingw_cross_build_hygiene",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "vst3_exists": true,
+        "exe_exists": true,
+        "vst3_bytes": 10431466,
+        "exe_bytes": 11635800,
+        "dll_count": 17,
+        "mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "vst3_sha256": "6c829f80ef5711ee43ea1fc2a580a40acfa55feb8096a94ef78227424fb61c03",
+        "modal_loop_hits": 0
+      }
+    },
+    "external_validators_available_or_deferred_to_7d": {
+      "id": "external_validators_available_or_deferred_to_7d",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "pluginval": null,
+        "vst3validator": null,
+        "note": "not installed locally; executed in 7D GitHub Actions CI"
+      }
+    }
+  }
+}

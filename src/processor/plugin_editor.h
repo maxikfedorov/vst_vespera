@@ -40,9 +40,17 @@ public:
                             float outL, float outR);
     void clearSnapshotPreview();
     void toggleAbSlotForTest() { toggleAbSlot(); }
+    void copyActiveAbSlotForTest() { copyActiveAbSlotToInactive(); }
     void openAboutForTest() { showAboutOverlay(); }
     void closeAboutForTest() { hideAboutOverlay(); }
     bool isAboutOpenForTest() const noexcept { return aboutOverlay_.isVisible(); }
+    void showSavePresetOverlayForTest() { showSavePresetOverlay(); }
+    void hideSavePresetOverlayForTest() { hideSavePresetOverlay(); }
+    bool isSavePresetOverlayOpenForTest() const noexcept { return savePresetOverlay_.isVisible(); }
+    SavePresetOverlay& savePresetOverlayForTest() noexcept { return savePresetOverlay_; }
+    juce::PopupMenu buildPresetMenuForTest() const { return buildPresetMenu(); }
+    juce::PopupMenu buildSettingsMenuForTest() const { return buildSettingsMenu(); }
+    void setShadowsEnabledForTest(bool enabled);
     bool isUiTimerRunningForTest() const noexcept { return timerRunning_; }
     int paintCountForTest() const noexcept { return paintCount_; }
     bool auditIdleStopsTimerForTest();
@@ -81,7 +89,12 @@ private:
     void hideAboutOverlay();
     void showPresetMenu();
     void showSettingsMenu();
+    void showSavePresetOverlay();
+    void hideSavePresetOverlay();
+    juce::PopupMenu buildPresetMenu() const;
+    juce::PopupMenu buildSettingsMenu() const;
     void toggleAbSlot();
+    void copyActiveAbSlotToInactive();
     void saveCurrentPresetAsUser();
     void showParameterContextMenu(int paramIndex, juce::Component* target);
     void resetParameterToDefault(int paramIndex);
@@ -103,6 +116,7 @@ private:
     SpotlightOverlay spotlightOverlay_;
     AdvancedDrawer advancedDrawer_;
     AboutOverlay aboutOverlay_;
+    SavePresetOverlay savePresetOverlay_;
     std::unique_ptr<juce::TooltipWindow> tooltipWindow_;
 
     bool timerRunning_ = false;

@@ -76,6 +76,37 @@ juce::Colour lerpColour(juce::Colour a, juce::Colour b, float t)
 }
 } // namespace
 
+void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
+                      float intensity, float outerRadius, juce::Colour honey,
+                      juce::Colour champagne)
+{
+    juce::ignoreUnused(spriteRadius);
+    if (intensity <= 0.001f || outerRadius <= 4.0f)
+        return;
+    constexpr int kStops = 16;
+    const float R = outerRadius;
+    juce::ColourGradient grad(champagne.withAlpha(intensity), center.x, center.y,
+                              honey.withAlpha(0.0f), center.x + R, center.y, true);
+    for (int i = 1; i <= kStops; ++i)
+    {
+        const float t = static_cast<float>(i) / static_cast<float>(kStops);
+        float window = 1.0f;
+        if (t > 0.80f)
+        {
+            const float u = juce::jlimit(0.0f, 1.0f, (t - 0.80f) / 0.20f);
+            window = 1.0f - u * u * (3.0f - 2.0f * u);
+        }
+        const float alpha = (i == kStops)
+                                ? 0.0f
+                                : intensity * std::exp(-3.6f * t * t) * window;
+        const auto col = champagne.interpolatedWith(honey, juce::jlimit(0.0f, 1.0f, t / 0.45f));
+        grad.addColour(t, col.withAlpha(juce::jlimit(0.0f, 1.0f, alpha)));
+    }
+    g.setGradientFill(grad);
+    const float d = R * 2.0f;
+    g.fillRect(center.x - R, center.y - R, d, d);
+}
+
 // ---------------------------------------------------------------------------
 // formatting helpers
 // ---------------------------------------------------------------------------
@@ -463,9 +494,73 @@ void TopConsoleBar::setAbSlot(int slot)
                    size, size }).expanded(2));
 }
 
+juce::Rectangle<int> TopConsoleBar::copyDirtyPx() const noexcept
+{
+    const auto zone = layout_.abCopyClick.toFloat().getUnion(layout_.abCopyBBox.toFloat())
+                          .expanded(14.0f);
+    return toPx(zone);
+}
+
+bool TopConsoleBar::copyPointContains(juce::Point<float> p) const noexcept
+{
+    return layout_.abCopyClick.contains(p.x, p.y);
+}
+
+void TopConsoleBar::startCopyFlash()
+{
+    copyFlashElapsedMs_ = 0.0;
+    copyFlash_ = 0.0f;
+    copyFlashLastMs_ = juce::Time::getMillisecondCounterHiRes();
+    startTimerHz(60);
+    const auto dirty = copyDirtyPx();
+    if (! dirty.isEmpty())
+        repaint(dirty);
+}
+
+void TopConsoleBar::updateCopyFlash(double deltaMs)
+{
+    if (deltaMs <= 0.0)
+        return;
+    copyFlashElapsedMs_ += deltaMs;
+    if (copyFlashElapsedMs_ >= 180.0)
+    {
+        copyFlashElapsedMs_ = 180.0;
+        copyFlash_ = 0.0f;
+        stopTimer();
+    }
+    else
+    {
+        const float phase = static_cast<float>(copyFlashElapsedMs_ / 180.0 * juce::MathConstants<double>::pi);
+        copyFlash_ = std::sin(phase);
+    }
+}
+
+void TopConsoleBar::advanceCopyFlashForTest(double deltaMs)
+{
+    updateCopyFlash(deltaMs);
+    const auto dirty = copyDirtyPx();
+    if (! dirty.isEmpty())
+        repaint(dirty);
+}
+
+void TopConsoleBar::timerCallback()
+{
+    const double now = juce::Time::getMillisecondCounterHiRes();
+    const double delta = juce::jlimit(0.0, 50.0, now - copyFlashLastMs_);
+    copyFlashLastMs_ = now;
+    updateCopyFlash(delta);
+    const auto dirty = copyDirtyPx();
+    if (! dirty.isEmpty())
+        repaint(dirty);
+}
+
 juce::String TopConsoleBar::getTooltip()
 {
     const auto p = mouseBase_;
+    if (copyPointContains(p))
+        return juce::String::fromUTF8(processor_.activeAbSlot() == 0
+                                          ? "Copy A \xE2\x86\x92 B"
+                                          : "Copy B \xE2\x86\x92 A");
     if (layout_.aboutBBox.contains(p.x, p.y))
         return "About VESPERA by FEDOROV";
     const auto cap = layout_.capsuleOuter;
@@ -552,17 +647,57 @@ void TopConsoleBar::paint(juce::Graphics& g)
                                         abSize, abSize);
     if (abDest.expanded(4.0f).intersects(clipCanvas))
         drawAtlasFrame(g, cache_.abAtlas(), juce::jlimit(0, 1, abSlot_), 2, abDest);
+
+    // A<->B copy glyph (right of B) with soft hover halo and 180 ms flash.
+    if (layout_.abCopyBBox.toFloat().expanded(14.0f).intersects(clipCanvas))
+    {
+        const float hoverAmt = copyHover_ ? 1.0f : 0.0f;
+        const float flash = copyFlash_;
+        if (hoverAmt > 0.001f || flash > 0.001f)
+        {
+            drawSoftKnobHalo(g, layout_.abCopyCenter, 6.0f,
+                             0.16f * hoverAmt + 0.36f * flash, 22.0f,
+                             layout_.honey, layout_.champagne);
+            if (flash > 0.001f)
+            {
+                g.setColour(layout_.champagne.withAlpha(0.80f * flash));
+                g.drawRoundedRectangle(layout_.abCopyBBox.toFloat().expanded(3.0f), 4.5f, 1.2f);
+            }
+        }
+        const auto& copyIcon = cache_.icon("copy");
+        if (copyIcon.isValid())
+        {
+            const float opacity = juce::jlimit(0.0f, 1.0f,
+                0.85f + 0.15f * juce::jmax(hoverAmt, flash));
+            drawSpriteCentred(g, copyIcon, layout_.abCopyBBox.toFloat(), opacity);
+        }
+    }
 }
 
 void TopConsoleBar::mouseMove(const juce::MouseEvent& e)
 {
     mouseBase_ = toBase(e.position);
+    const bool nowHover = copyPointContains(mouseBase_);
+    if (nowHover != copyHover_)
+    {
+        copyHover_ = nowHover;
+        const auto dirty = copyDirtyPx();
+        if (! dirty.isEmpty())
+            repaint(dirty);
+    }
     repaint();
 }
 
 void TopConsoleBar::mouseExit(const juce::MouseEvent&)
 {
     mouseBase_ = { -1000.0f, -1000.0f };
+    if (copyHover_)
+    {
+        copyHover_ = false;
+        const auto dirty = copyDirtyPx();
+        if (! dirty.isEmpty())
+            repaint(dirty);
+    }
     repaint();
 }
 
@@ -602,6 +737,13 @@ void TopConsoleBar::mouseDown(const juce::MouseEvent& e)
         else if (ic.id == "undo" && onUndo) onUndo();
         else if (ic.id == "redo" && onRedo) onRedo();
         else if (ic.id == "gear" && onGear) onGear();
+        return;
+    }
+    if (copyPointContains(p))
+    {
+        startCopyFlash();
+        if (onAbCopy)
+            onAbCopy();
         return;
     }
     const float dx = p.x - layout_.abCenter.x;
@@ -650,8 +792,9 @@ juce::Rectangle<int> PedalControls::knobDirtyPx(int knobIndex, bool withReadout)
         return {};
     const auto& k = layout_.mainKnobs[static_cast<size_t>(knobIndex)];
     const float d = k.diameter;
-    juce::Rectangle<float> area(k.center.x - d * 0.5f - 5.0f,
-                                k.center.y - d * 0.5f - 5.0f, d + 10.0f, d + 10.0f);
+    const float pad = 13.0f;
+    juce::Rectangle<float> area(k.center.x - d * 0.5f - pad,
+                                k.center.y - d * 0.5f - pad, d + pad * 2.0f, d + pad * 2.0f);
     if (withReadout)
         area = area.getUnion({ k.center.x - 35.0f, k.center.y - 58.0f, 70.0f, 26.0f });
     return canvasToPx(area);
@@ -884,15 +1027,17 @@ void PedalControls::paint(juce::Graphics& g)
         const auto& k = layout_.mainKnobs[static_cast<size_t>(i)];
         const float d = k.diameter;
         const juce::Rectangle<float> dest(k.center.x - d * 0.5f, k.center.y - d * 0.5f, d, d);
-        if (! dest.expanded(5.0f).intersects(clipCanvas))
+        if (! dest.expanded(18.0f).intersects(clipCanvas))
             continue;
         const float norm = normalised(k.id);
         const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
+        if (cache_.shadowsEnabled() && cache_.knobPedalShadow().isValid())
+            drawSpriteAlpha(g, cache_.knobPedalShadow(),
+                            { k.center.x - 48.0f, k.center.y - 48.0f, 96.0f, 96.0f }, 1.0f);
         if (hoverKnob_ == i || dragKnob_ == i)
-        {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillEllipse(dest.expanded(4.0f));
-        }
+            drawSoftKnobHalo(g, k.center, d * 0.5f,
+                             dragKnob_ == i ? 0.20f : 0.16f, 38.0f,
+                             layout_.honey, layout_.champagne);
         if (cache_.knobPedalMip().isValid())
             drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
         else
@@ -935,18 +1080,20 @@ void PedalControls::paint(juce::Graphics& g)
         const juce::Rectangle<float> dest(layout_.voicingCenter.x - d * 0.5f,
                                           layout_.voicingCenter.y - d * 0.5f, d, d);
         const auto lr = vp.labelRect.toFloat();
-        juce::Rectangle<float> vclip = dest.expanded(5.0f);
+        juce::Rectangle<float> vclip = dest.expanded(16.0f);
         for (const auto& v : layout_.voicing)
             if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
                 vclip = vclip.getUnion(v.labelRect.toFloat().expanded(4.0f));
         if (vclip.intersects(clipCanvas))
         {
             const float angle = vp.angleDegFromTop * kPi / 180.0f;
+            if (cache_.shadowsEnabled() && cache_.knobPedalShadow().isValid())
+                drawSpriteAlpha(g, cache_.knobPedalShadow(),
+                                { layout_.voicingCenter.x - 48.0f,
+                                  layout_.voicingCenter.y - 48.0f, 96.0f, 96.0f }, 1.0f);
             if (draggingVoicing_)
-            {
-                g.setColour(layout_.honey.withAlpha(0.10f));
-                g.fillEllipse(dest.expanded(4.0f));
-            }
+                drawSoftKnobHalo(g, layout_.voicingCenter, d * 0.5f, 0.20f, 32.0f,
+                                 layout_.honey, layout_.champagne);
             if (cache_.knobPedalMip().isValid())
                 drawSpriteRotatedFast(g, cache_.knobPedalMip(), dest, angle);
             else
@@ -1092,10 +1239,10 @@ void PedalControls::mouseDown(const juce::MouseEvent& e)
             cycleChoice("CORE_VOICING", 1);
         draggingVoicing_ = true;
         choiceDragAccum_ = 0.0f;
-        juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 5.0f,
-                                     layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 5.0f,
-                                     layout_.voicingDiameter + 10.0f,
-                                     layout_.voicingDiameter + 10.0f);
+        juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 13.0f,
+                                     layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 13.0f,
+                                     layout_.voicingDiameter + 26.0f,
+                                     layout_.voicingDiameter + 26.0f);
         for (const auto& v : layout_.voicing)
             if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
                 varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
@@ -1144,10 +1291,10 @@ void PedalControls::mouseDrag(const juce::MouseEvent& e)
         }
         if (changed)
         {
-            juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 5.0f,
-                                         layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 5.0f,
-                                         layout_.voicingDiameter + 10.0f,
-                                         layout_.voicingDiameter + 10.0f);
+            juce::Rectangle<float> varea(layout_.voicingCenter.x - layout_.voicingDiameter * 0.5f - 13.0f,
+                                         layout_.voicingCenter.y - layout_.voicingDiameter * 0.5f - 13.0f,
+                                         layout_.voicingDiameter + 26.0f,
+                                         layout_.voicingDiameter + 26.0f);
             for (const auto& v : layout_.voicing)
                 if (v.labelRect.w > 0.0f && v.labelRect.h > 0.0f)
                     varea = varea.getUnion(v.labelRect.toFloat().expanded(4.0f));
@@ -1277,8 +1424,9 @@ juce::Rectangle<int> BottomConsoleBar::jackDirtyPx(int jackIndex, bool withReado
         return {};
     const auto center = jackIndex == 0 ? layout_.mixCenter : layout_.outCenter;
     const float d = layout_.jackKnobDiameter;
-    juce::Rectangle<float> area(center.x - d * 0.5f - 4.0f, center.y - d * 0.5f - 4.0f,
-                                d + 8.0f, d + 8.0f);
+    const float pad = 13.0f;
+    juce::Rectangle<float> area(center.x - d * 0.5f - pad, center.y - d * 0.5f - pad,
+                                d + pad * 2.0f, d + pad * 2.0f);
     if (withReadout)
         area = area.getUnion({ center.x - 32.0f, center.y - 58.0f, 64.0f, 26.0f });
     return canvasToPx(area);
@@ -1361,7 +1509,7 @@ void BottomConsoleBar::setAdvancedPanelOpen(bool open) noexcept
     advancedPanelOpen_ = open;
     if (getWidth() > 0 && getHeight() > 0)
     {
-        const auto px = canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f));
+        const auto px = canvasToPx(layout_.advancedGlowRect.toFloat().getUnion(layout_.advancedBBox.toFloat()).expanded(2.0f));
         if (! px.isEmpty())
             repaint(px);
     }
@@ -1408,15 +1556,17 @@ void BottomConsoleBar::paint(juce::Graphics& g)
     for (int i = 0; i < 2; ++i)
     {
         const juce::Rectangle<float> dest(centres[i].x - d * 0.5f, centres[i].y - d * 0.5f, d, d);
-        if (! dest.expanded(5.0f).intersects(clipCanvas))
+        if (! dest.expanded(18.0f).intersects(clipCanvas))
             continue;
         const float norm = normalised(ids[i]);
         const float angle = (-135.0f + 270.0f * norm) * kPi / 180.0f;
+        if (cache_.shadowsEnabled() && cache_.knobBrassShadow().isValid())
+            drawSpriteAlpha(g, cache_.knobBrassShadow(),
+                            { centres[i].x - 48.0f, centres[i].y - 48.0f, 96.0f, 96.0f }, 1.0f);
         if (hoverJack_ == i || dragJack_ == i)
-        {
-            g.setColour(layout_.honey.withAlpha(0.10f));
-            g.fillEllipse(dest.expanded(3.0f));
-        }
+            drawSoftKnobHalo(g, centres[i], d * 0.5f,
+                             dragJack_ == i ? 0.20f : 0.16f, 33.0f,
+                             layout_.honey, layout_.champagne);
         if (cache_.knobBrassMip().isValid())
             drawSpriteRotatedFast(g, cache_.knobBrassMip(), dest, angle);
         else
@@ -1446,20 +1596,17 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         }
     }
 
-    // ADVANCED tongue: only a soft warm radial glow around the baked word (no polygon/stroke).
+    // ADVANCED word: baked multi-radius glyph glow + mask (zero alpha at all 4 borders).
     if ((advancedHover_ || advancedPressed_)
-        && layout_.advancedBBox.toFloat().expanded(8.0f).intersects(clipCanvas))
+        && layout_.advancedGlowRect.toFloat().expanded(2.0f).intersects(clipCanvas))
     {
-        const auto tb = layout_.advancedTextRect.toFloat();
-        const auto c = tb.getCentre();
-        const float rx = juce::jlimit(50.0f, 76.0f, tb.getWidth() * 0.95f + 8.0f);
-        const float ry = 18.5f;
-        const float a = advancedPressed_ ? 0.34f : 0.22f;
-        juce::ColourGradient glow(layout_.honey.withAlpha(a), c.x, c.y,
-                                  layout_.honey.withAlpha(0.0f), c.x + rx, c.y, true);
-        glow.addColour(0.55, layout_.honey.withAlpha(a * 0.32f));
-        g.setGradientFill(glow);
-        g.fillEllipse(c.x - rx, c.y - ry, rx * 2.0f, ry * 2.0f);
+        const auto glowRect = layout_.advancedGlowRect.toFloat();
+        const float glowA = advancedPressed_ ? 0.55f : 0.42f;
+        const float maskA = advancedPressed_ ? 0.55f : 0.38f;
+        if (cache_.advancedWordGlow().isValid())
+            drawSpriteAlpha(g, cache_.advancedWordGlow(), glowRect, glowA);
+        if (cache_.advancedWordMask().isValid())
+            drawSpriteAlpha(g, cache_.advancedWordMask(), glowRect, maskA);
     }
 
     if (dragJack_ >= 0)
@@ -1485,7 +1632,7 @@ void BottomConsoleBar::mouseMove(const juce::MouseEvent& e)
         if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
         if (j >= 0) dirty = dirty.getUnion(jackDirtyPx(j, true));
         if (oldMl || ml) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
-        if (oldAh || ah) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
+        if (oldAh || ah) dirty = dirty.getUnion(canvasToPx(layout_.advancedGlowRect.toFloat().getUnion(layout_.advancedBBox.toFloat()).expanded(2.0f)));
         if (! dirty.isEmpty()) markDirty(dirty);
     }
 }
@@ -1501,7 +1648,7 @@ void BottomConsoleBar::mouseExit(const juce::MouseEvent&)
     juce::Rectangle<int> dirty;
     if (oldJ >= 0) dirty = dirty.getUnion(jackDirtyPx(oldJ, true));
     if (oldMl) dirty = dirty.getUnion(canvasToPx(layout_.mixLockClick.toFloat().expanded(4.0f)));
-    if (oldAh) dirty = dirty.getUnion(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
+    if (oldAh) dirty = dirty.getUnion(canvasToPx(layout_.advancedGlowRect.toFloat().getUnion(layout_.advancedBBox.toFloat()).expanded(2.0f)));
     if (! dirty.isEmpty()) markDirty(dirty);
 }
 
@@ -1536,7 +1683,7 @@ void BottomConsoleBar::mouseDown(const juce::MouseEvent& e)
     if (inAdvanced(mouseBase_))
     {
         advancedPressed_ = true;
-        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
+        markDirty(canvasToPx(layout_.advancedGlowRect.toFloat().getUnion(layout_.advancedBBox.toFloat()).expanded(2.0f)));
         if (onAdvancedClicked)
             onAdvancedClicked();
     }
@@ -1567,7 +1714,7 @@ void BottomConsoleBar::mouseUp(const juce::MouseEvent& e)
     if (advancedPressed_)
     {
         advancedPressed_ = false;
-        markDirty(canvasToPx(layout_.advancedBBox.toFloat().expanded(8.0f)));
+        markDirty(canvasToPx(layout_.advancedGlowRect.toFloat().getUnion(layout_.advancedBBox.toFloat()).expanded(2.0f)));
     }
 }
 
@@ -1589,6 +1736,211 @@ void BottomConsoleBar::mouseDoubleClick(const juce::MouseEvent& e)
         p->endChangeGesture();
     }
     markDirty(jackDirtyPx(j, true));
+}
+
+// ---------------------------------------------------------------------------
+// SavePresetOverlay
+// ---------------------------------------------------------------------------
+SavePresetOverlay::SavePresetOverlay(const UiLayout& layout) : layout_(layout)
+{
+    setWantsKeyboardFocus(true);
+    setInterceptsMouseClicks(true, false);
+
+    editor_.setMultiLine(false);
+    editor_.setReturnKeyStartsNewLine(false);
+    editor_.setInputRestrictions(64);
+    editor_.setFont(VesperaLookAndFeel::uiFont(13.0f));
+    editor_.setJustification(juce::Justification::centredLeft);
+    editor_.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xFF0F0D0B));
+    editor_.setColour(juce::TextEditor::textColourId, layout_.ivory);
+    editor_.setColour(juce::TextEditor::outlineColourId, layout_.brassDark.withAlpha(0.85f));
+    editor_.setColour(juce::TextEditor::focusedOutlineColourId, layout_.honey.withAlpha(0.90f));
+    editor_.setColour(juce::TextEditor::highlightColourId, layout_.honey.withAlpha(0.25f));
+    editor_.setColour(juce::TextEditor::highlightedTextColourId, layout_.champagne);
+    editor_.setColour(juce::CaretComponent::caretColourId, layout_.honey);
+    editor_.setBorder(juce::BorderSize<int>(4, 7, 4, 7));
+    editor_.onReturnKey = [this] { commitSave(); };
+    editor_.onEscapeKey = [this] { cancel(); };
+    addAndMakeVisible(editor_);
+}
+
+juce::Rectangle<float> SavePresetOverlay::cardRect() const noexcept
+{
+    return { 260.0f, 220.0f, 440.0f, 180.0f };
+}
+
+juce::Rectangle<float> SavePresetOverlay::editorRect() const noexcept
+{
+    return { 284.0f, 298.0f, 392.0f, 30.0f };
+}
+
+juce::Rectangle<float> SavePresetOverlay::cancelButtonRect() const noexcept
+{
+    return { 430.0f, 352.0f, 104.0f, 28.0f };
+}
+
+juce::Rectangle<float> SavePresetOverlay::saveButtonRect() const noexcept
+{
+    return { 546.0f, 352.0f, 104.0f, 28.0f };
+}
+
+juce::Rectangle<int> SavePresetOverlay::canvasToPx(juce::Rectangle<float> r) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return juce::Rectangle<float>(r.getX() * sx, r.getY() * sy, r.getWidth() * sx,
+                                  r.getHeight() * sy).getSmallestIntegerContainer();
+}
+
+juce::Point<float> SavePresetOverlay::toBase(juce::Point<float> p) const noexcept
+{
+    const float sx = scaleX(*this, layout_), sy = scaleY(*this, layout_);
+    return { sx > 0.0f ? p.x / sx : p.x, sy > 0.0f ? p.y / sy : p.y };
+}
+
+void SavePresetOverlay::resized()
+{
+    editor_.setBounds(canvasToPx(editorRect()));
+}
+
+void SavePresetOverlay::prepareForShow(const juce::String& defaultName)
+{
+    juce::String name = defaultName.trim().substring(0, 64);
+    editor_.setText(name, false);
+    editor_.selectAll();
+    cancelHover_ = false;
+    saveHover_ = false;
+    resized();
+    repaint();
+}
+
+juce::String SavePresetOverlay::textForTest() const
+{
+    return editor_.getText();
+}
+
+void SavePresetOverlay::setTextForTest(const juce::String& text)
+{
+    editor_.setText(text.substring(0, 64), false);
+}
+
+void SavePresetOverlay::commitSave()
+{
+    const auto name = editor_.getText().trim();
+    if (name.isEmpty())
+        return;
+    if (onSave)
+        onSave(name);
+}
+
+void SavePresetOverlay::cancel()
+{
+    if (onCancel)
+        onCancel();
+}
+
+void SavePresetOverlay::paint(juce::Graphics& g)
+{
+    const juce::Graphics::ScopedSaveState save(g);
+    beginScaled(g, *this, layout_);
+
+    g.setColour(juce::Colours::black.withAlpha(0.58f));
+    g.fillRect(juce::Rectangle<float>(0.0f, 0.0f, layout_.canvasW, layout_.canvasH));
+
+    const auto card = cardRect();
+    g.setColour(juce::Colour(0xF8181512));
+    g.fillRoundedRectangle(card, 10.0f);
+    g.setColour(layout_.brass.withAlpha(0.92f));
+    g.drawRoundedRectangle(card.reduced(0.8f), 10.0f, 1.5f);
+    g.setColour(layout_.brassDark.withAlpha(0.50f));
+    g.drawRoundedRectangle(card.reduced(6.0f), 6.5f, 0.8f);
+
+    g.setColour(layout_.ivory);
+    g.setFont(VesperaLookAndFeel::displayFont(25.0f));
+    g.drawFittedText("SAVE PRESET", juce::Rectangle<float>(card.getX() + 24.0f,
+                                                           card.getY() + 16.0f,
+                                                           card.getWidth() - 48.0f, 30.0f)
+                         .toNearestInt(), juce::Justification::centred, 1, 0.85f);
+
+    g.setColour(layout_.brass.withAlpha(0.85f));
+    g.setFont(VesperaLookAndFeel::boldFont(10.0f).withExtraKerningFactor(0.06f));
+    g.drawFittedText("PRESET NAME", juce::Rectangle<float>(284.0f, 276.0f, 392.0f, 16.0f)
+                         .toNearestInt(), juce::Justification::centredLeft, 1, 0.85f);
+
+    auto drawButton = [&](juce::Rectangle<float> r, const juce::String& label, bool hover,
+                          bool primary)
+    {
+        const auto base = primary ? layout_.brassDark.withAlpha(0.40f)
+                                  : juce::Colour(0xFF26211B);
+        g.setColour(hover ? base.brighter(0.18f) : base);
+        g.fillRoundedRectangle(r, 6.0f);
+        g.setColour((primary ? layout_.honey : layout_.brass).withAlpha(hover ? 0.95f : 0.72f));
+        g.drawRoundedRectangle(r.reduced(0.7f), 6.0f, 1.2f);
+        g.setColour(primary ? layout_.champagne : layout_.ivory);
+        g.setFont(VesperaLookAndFeel::boldFont(11.0f));
+        g.drawFittedText(label, r.reduced(8.0f, 3.0f).toNearestInt(),
+                         juce::Justification::centred, 1, 0.82f);
+    };
+    drawButton(cancelButtonRect(), "Cancel", cancelHover_, false);
+    drawButton(saveButtonRect(), "Save", saveHover_, true);
+}
+
+void SavePresetOverlay::mouseMove(const juce::MouseEvent& e)
+{
+    const auto p = toBase(e.position);
+    const bool ch = cancelButtonRect().contains(p);
+    const bool sh = saveButtonRect().contains(p);
+    if (ch != cancelHover_ || sh != saveHover_)
+    {
+        cancelHover_ = ch;
+        saveHover_ = sh;
+        repaint();
+    }
+}
+
+void SavePresetOverlay::mouseExit(const juce::MouseEvent&)
+{
+    if (cancelHover_ || saveHover_)
+    {
+        cancelHover_ = false;
+        saveHover_ = false;
+        repaint();
+    }
+}
+
+void SavePresetOverlay::mouseDown(const juce::MouseEvent& e)
+{
+    const auto p = toBase(e.position);
+    if (cancelButtonRect().contains(p))
+    {
+        cancel();
+        return;
+    }
+    if (saveButtonRect().contains(p))
+    {
+        commitSave();
+        return;
+    }
+    if (! cardRect().contains(p))
+    {
+        cancel();
+        return;
+    }
+    editor_.grabKeyboardFocus();
+}
+
+bool SavePresetOverlay::keyPressed(const juce::KeyPress& key)
+{
+    if (key == juce::KeyPress::escapeKey)
+    {
+        cancel();
+        return true;
+    }
+    if (key == juce::KeyPress::returnKey)
+    {
+        commitSave();
+        return true;
+    }
+    return false;
 }
 
 // ---------------------------------------------------------------------------

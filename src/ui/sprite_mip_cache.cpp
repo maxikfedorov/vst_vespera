@@ -115,17 +115,32 @@ SpriteMipCache::SpriteMipCache()
                                    BinaryData::icon_lock_closed_pngSize);
     iconLockOpen_ = loadEmbedded(BinaryData::icon_lock_open_png,
                                  BinaryData::icon_lock_open_pngSize);
+    iconCopy_ = loadEmbedded(BinaryData::icon_copy_png, BinaryData::icon_copy_pngSize);
+    pedalShadow_ = loadEmbedded(BinaryData::pedal_shadow_png, BinaryData::pedal_shadow_pngSize);
+    knobPedalShadow_ = loadEmbedded(BinaryData::knob_pedal_shadow_png,
+                                    BinaryData::knob_pedal_shadow_pngSize);
+    knobBrassShadow_ = loadEmbedded(BinaryData::knob_brass_shadow_png,
+                                    BinaryData::knob_brass_shadow_pngSize);
+    advancedWordGlow_ = loadEmbedded(BinaryData::advanced_word_glow_png,
+                                     BinaryData::advanced_word_glow_pngSize);
+    advancedWordMask_ = loadEmbedded(BinaryData::advanced_word_mask_png,
+                                     BinaryData::advanced_word_mask_pngSize);
 
     for (const auto* img : { &knobPedal_, &knobBrass_, &harmonyAtlas_, &voicingHighlightAtlas_,
                              &abAtlas_, &fsButton_,
                              &iconUndo_, &iconRedo_, &iconSave_, &iconGear_, &iconMixLock_,
-                             &iconLockClosed_, &iconLockOpen_ })
+                             &iconLockClosed_, &iconLockOpen_, &iconCopy_,
+                             &pedalShadow_, &knobPedalShadow_, &knobBrassShadow_,
+                             &advancedWordGlow_, &advancedWordMask_ })
         if (img->isValid())
             ++decodedCount_;
 
     ready_ = consolePlate_.isValid() && pedalPlates_[0].isValid() && pedalPlates_[4].isValid()
              && knobPedal_.isValid() && knobBrass_.isValid() && harmonyAtlas_.isValid()
-             && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid();
+             && voicingHighlightAtlas_.isValid() && abAtlas_.isValid() && fsButton_.isValid()
+             && iconCopy_.isValid() && pedalShadow_.isValid() && knobPedalShadow_.isValid()
+             && knobBrassShadow_.isValid() && advancedWordGlow_.isValid()
+             && advancedWordMask_.isValid();
 }
 
 void SpriteMipCache::setViewportCacheDisabledForTest(bool disabled)
@@ -207,6 +222,17 @@ void SpriteMipCache::prepareViewport(const UiLayout& layout, int viewW, int view
             g.setOpacity(1.0f);
             // Console background crop under the pedal (opaque base).
             g.drawImageAt(consolePlateScaled_, -cx0, -cy0);
+            if (shadowRenderEnabled_ && pedalShadow_.isValid())
+            {
+                g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
+                g.setColour(juce::Colours::white);
+                g.setOpacity(1.0f);
+                const juce::Rectangle<float> localDest(px - static_cast<float>(cx0),
+                                                       py - static_cast<float>(cy0),
+                                                       pwF, phF);
+                g.drawImage(pedalShadow_, localDest,
+                            juce::RectanglePlacement::stretchToFit, false);
+            }
             const float energy = static_cast<float>(i) / 4.0f;
             if (energy > 0.01f)
             {
@@ -259,6 +285,7 @@ const juce::Image& SpriteMipCache::icon(const juce::String& id) const noexcept
     if (id == "mix_lock") return iconMixLock_;
     if (id == "lock_closed") return iconLockClosed_;
     if (id == "lock_open") return iconLockOpen_;
+    if (id == "copy") return iconCopy_;
     return iconUndo_;
 }
 

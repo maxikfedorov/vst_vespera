@@ -34,6 +34,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     , spotlightOverlay_(layout_)
     , advancedDrawer_(cache_, layout_, processor.parameters(), processor)
     , aboutOverlay_(layout_)
+    , savePresetOverlay_(layout_)
 {
     setName("VESPERA");
     setOpaque(true);
@@ -56,6 +57,8 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     advancedDrawer_.setVisible(false);
     addAndMakeVisible(aboutOverlay_);
     aboutOverlay_.setVisible(false);
+    addAndMakeVisible(savePresetOverlay_);
+    savePresetOverlay_.setVisible(false);
 
     tooltipWindow_ = std::make_unique<juce::TooltipWindow>(this, 650);
     tooltipWindow_->setOpaque(false);
@@ -78,7 +81,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
         wakeTimer();
     };
     topBar_.onPresetMenu = [this] { showPresetMenu(); };
-    topBar_.onSave = [this] { saveCurrentPresetAsUser(); };
+    topBar_.onSave = [this] { showSavePresetOverlay(); };
     topBar_.onUndo = [this]
     {
         if (processor_.undoManager().canUndo())
@@ -99,6 +102,7 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     };
     topBar_.onGear = [this] { showSettingsMenu(); };
     topBar_.onToggleAb = [this] { toggleAbSlot(); };
+    topBar_.onAbCopy = [this] { copyActiveAbSlotToInactive(); };
     topBar_.onWake = [this] { wakeTimer(); };
     topBar_.onEmptyClick = [this]
     {
@@ -155,6 +159,18 @@ VesperaAudioProcessorEditor::VesperaAudioProcessorEditor(VesperaAudioProcessor& 
     };
 
     aboutOverlay_.onClose = [this] { hideAboutOverlay(); };
+    savePresetOverlay_.onCancel = [this] { hideSavePresetOverlay(); };
+    savePresetOverlay_.onSave = [this](const juce::String& name)
+    {
+        if (name.trim().isEmpty())
+            return;
+        presetManager_.saveUserPreset(name);
+        hideSavePresetOverlay();
+        refreshUiState();
+        pedalControls_.repaint();
+        bottomBar_.repaint();
+        wakeTimer();
+    };
 
     processor_.setUiWakeCallback([this] { wakeTimer(); });
 
@@ -201,6 +217,7 @@ void VesperaAudioProcessorEditor::resized()
     spotlightOverlay_.setBounds(b);
     advancedDrawer_.setBounds(b);
     aboutOverlay_.setBounds(b);
+    savePresetOverlay_.setBounds(b);
 }
 
 void VesperaAudioProcessorEditor::paint(juce::Graphics& g)
@@ -517,7 +534,7 @@ void VesperaAudioProcessorEditor::showParameterContextMenu(int paramIndex,
     menu.addSeparator();
     menu.addItem(3, "Reset to Default");
     juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(target),
+    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, target, 220),
                        [safe, paramIndex](int result)
                        {
                            if (safe == nullptr || result <= 0)
@@ -547,9 +564,10 @@ void VesperaAudioProcessorEditor::hideAboutOverlay()
     repaint();
 }
 
-void VesperaAudioProcessorEditor::showPresetMenu()
+juce::PopupMenu VesperaAudioProcessorEditor::buildPresetMenu() const
 {
     juce::PopupMenu menu;
+    VesperaLookAndFeel::configureMenu(menu);
     juce::String lastCategory;
     const int n = presetManager_.count();
     const int cur = presetManager_.currentIndex();
@@ -563,8 +581,30 @@ void VesperaAudioProcessorEditor::showPresetMenu()
         }
         menu.addItem(i + 1, p.name, true, i == cur);
     }
+    return menu;
+}
+
+juce::PopupMenu VesperaAudioProcessorEditor::buildSettingsMenu() const
+{
+    juce::PopupMenu scaleMenu;
+    for (int i = 0; i < 5; ++i)
+        scaleMenu.addItem(100 + i, juce::String(kAllowedScales[i]) + "%", true,
+                          processor_.uiScalePercent() == kAllowedScales[i]);
+    juce::PopupMenu menu;
+    VesperaLookAndFeel::configureMenu(menu);
+    menu.addSubMenu("UI Scale", scaleMenu);
+    menu.addItem(200, "Tooltips", true, processor_.tooltipsEnabled());
+    menu.addItem(201, "Reactive Artwork", true, processor_.reactiveArtwork());
+    menu.addSeparator();
+    menu.addItem(202, "Reset to Init");
+    return menu;
+}
+
+void VesperaAudioProcessorEditor::showPresetMenu()
+{
+    auto menu = buildPresetMenu();
     juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&topBar_),
+    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, &topBar_, 280),
                        [safe](int result)
                        {
                            if (safe == nullptr || result <= 0)
@@ -579,19 +619,9 @@ void VesperaAudioProcessorEditor::showPresetMenu()
 
 void VesperaAudioProcessorEditor::showSettingsMenu()
 {
-    juce::PopupMenu scaleMenu;
-    for (int i = 0; i < 5; ++i)
-        scaleMenu.addItem(100 + i, juce::String(kAllowedScales[i]) + "%", true,
-                          processor_.uiScalePercent() == kAllowedScales[i]);
-    juce::PopupMenu menu;
-    menu.addSubMenu("UI Scale", scaleMenu);
-    menu.addItem(200, "Tooltips", true, processor_.tooltipsEnabled());
-    menu.addItem(201, "Reactive Artwork", true, processor_.reactiveArtwork());
-    menu.addSeparator();
-    menu.addItem(202, "Reset to Init");
-
+    auto menu = buildSettingsMenu();
     juce::Component::SafePointer<VesperaAudioProcessorEditor> safe(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(&topBar_),
+    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(this, &topBar_, 240),
                        [safe](int result)
                        {
                            if (safe == nullptr || result <= 0)
@@ -640,6 +670,22 @@ void VesperaAudioProcessorEditor::showSettingsMenu()
                        });
 }
 
+void VesperaAudioProcessorEditor::showSavePresetOverlay()
+{
+    savePresetOverlay_.prepareForShow(presetManager_.suggestName());
+    savePresetOverlay_.setVisible(true);
+    savePresetOverlay_.toFront(true);
+    savePresetOverlay_.grabKeyboardFocus();
+    savePresetOverlay_.repaint();
+}
+
+void VesperaAudioProcessorEditor::hideSavePresetOverlay()
+{
+    savePresetOverlay_.setVisible(false);
+    repaint();
+    wakeTimer();
+}
+
 void VesperaAudioProcessorEditor::toggleAbSlot()
 {
     const int cur = processor_.activeAbSlot();
@@ -655,6 +701,26 @@ void VesperaAudioProcessorEditor::toggleAbSlot()
     pedalControls_.repaint();
     bottomBar_.repaint();
     wakeTimer();
+}
+
+void VesperaAudioProcessorEditor::copyActiveAbSlotToInactive()
+{
+    const int cur = processor_.activeAbSlot() == 1 ? 1 : 0;
+    const int target = 1 - cur;
+    const auto values = presetManager_.captureCurrentValues();
+    processor_.setAbSlotValues(cur, values);
+    processor_.setAbSlotValues(target, values);
+    refreshUiState();
+}
+
+void VesperaAudioProcessorEditor::setShadowsEnabledForTest(bool enabled)
+{
+    cache_.setShadowRenderEnabledForTest(enabled);
+    cache_.prepareViewport(layout_, getWidth(), getHeight(), 1.0f);
+    pedalFaceplate_.repaint();
+    pedalControls_.repaint();
+    bottomBar_.repaint();
+    repaint();
 }
 
 void VesperaAudioProcessorEditor::saveCurrentPresetAsUser()

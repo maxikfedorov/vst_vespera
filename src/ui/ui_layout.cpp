@@ -178,6 +178,18 @@ UiLayout loadUiLayoutFromBinary()
     L.abRect = rectFromArray(prop(ab, "socket_rect"));
     L.abDrawSize = toFloat(prop(ab, "draw_size_canvas"), 42.0f);
 
+    const auto abc = prop(top, "ab_copy");
+    L.abCopyBBox = rectFromArray(prop(abc, "bbox"));
+    if (L.abCopyBBox.w <= 0.0f || L.abCopyBBox.h <= 0.0f)
+        L.abCopyBBox = { 142.0f, 126.5f, 18.0f, 18.0f };
+    L.abCopyClick = rectFromArray(prop(abc, "click_zone"));
+    if (L.abCopyClick.w <= 0.0f || L.abCopyClick.h <= 0.0f)
+        L.abCopyClick = { 138.0f, 122.0f, 26.0f, 27.0f };
+    L.abCopyCenter = pointFromArray(prop(abc, "center"));
+    if (L.abCopyCenter.x <= 0.0f && L.abCopyCenter.y <= 0.0f)
+        L.abCopyCenter = { L.abCopyBBox.x + L.abCopyBBox.w * 0.5f,
+                           L.abCopyBBox.y + L.abCopyBBox.h * 0.5f };
+
     const auto meters = prop(root, "meters");
     const auto inM = prop(meters, "in");
     const auto outM = prop(meters, "out");
@@ -208,6 +220,9 @@ UiLayout loadUiLayoutFromBinary()
     const auto ah = prop(bottom, "advanced_handle");
     L.advancedBBox = rectFromArray(prop(ah, "bbox"));
     L.advancedTextRect = rectFromArray(prop(ah, "text_rect"));
+    const auto agr = rectFromArray(prop(ah, "glow_rect"));
+    if (agr.w > 0.0f && agr.h > 0.0f)
+        L.advancedGlowRect = agr;
     if (L.advancedTextRect.w <= 0.0f || L.advancedTextRect.h <= 0.0f)
         L.advancedTextRect = { L.advancedBBox.x + L.advancedBBox.w * 0.5f - 34.0f,
                                L.advancedBBox.y + L.advancedBBox.h * 0.5f - 7.0f, 68.0f, 14.0f };

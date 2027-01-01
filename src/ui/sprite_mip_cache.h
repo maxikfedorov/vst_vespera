@@ -50,6 +50,13 @@ public:
     {
         return knobBrassMip_.isValid() ? knobBrassMip_ : knobBrass_;
     }
+    const juce::Image& pedalShadow() const noexcept { return pedalShadow_; }
+    const juce::Image& knobPedalShadow() const noexcept { return knobPedalShadow_; }
+    const juce::Image& knobBrassShadow() const noexcept { return knobBrassShadow_; }
+    const juce::Image& advancedWordGlow() const noexcept { return advancedWordGlow_; }
+    const juce::Image& advancedWordMask() const noexcept { return advancedWordMask_; }
+    bool shadowsEnabled() const noexcept { return shadowRenderEnabled_; }
+    void setShadowRenderEnabledForTest(bool enabled) noexcept { shadowRenderEnabled_ = enabled; }
     bool hasViewportCache() const noexcept { return consolePlateScaled_.isValid(); }
     const juce::Image& harmonyAtlas() const noexcept { return harmonyAtlas_; }
     const juce::Image& voicingHighlightAtlas() const noexcept { return voicingHighlightAtlas_; }
@@ -73,6 +80,12 @@ private:
     juce::Image knobBrass_;
     juce::Image knobPedalMip_;
     juce::Image knobBrassMip_;
+    juce::Image pedalShadow_;
+    juce::Image knobPedalShadow_;
+    juce::Image knobBrassShadow_;
+    juce::Image iconCopy_;
+    juce::Image advancedWordGlow_;
+    juce::Image advancedWordMask_;
     juce::Image harmonyAtlas_;
     juce::Image voicingHighlightAtlas_;
     juce::Image abAtlas_;
@@ -90,6 +103,7 @@ private:
     int cachedViewW_ = 0;
     int cachedViewH_ = 0;
     bool disableViewportCache_ = false;
+    bool shadowRenderEnabled_ = true;
 };
 
 /** Draws an image with the VESPERA sprite hygiene contract:

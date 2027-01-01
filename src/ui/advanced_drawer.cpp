@@ -106,6 +106,11 @@ const juce::Colour kTelemetryMuted (0xFF9B8E7B);
 const juce::Colour kTabIdle (0xFF9E9280);
 const juce::Colour kTabActive (0xFFF4E9D2);
 const juce::Colour kTongueText (0xFFD8C9AE);
+const juce::Colour kTickLitCore (0xFFFCE7B8);
+const juce::Colour kTickLitWarm (0xFFF4D28A);
+const juce::Colour kTickBloom (0xFFE9B872);
+const juce::Colour kTickUnlit (0xFF6B5638);
+constexpr float kChevronFadeSeconds = 0.16f;
 const juce::Colour kDrawerTop (0xFF1C1815);
 const juce::Colour kDrawerBottom (0xFF13100E);
 constexpr float kChoiceRowHeight = 23.0f;
@@ -478,8 +483,11 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
         g.setGradientFill(shadow);
         g.fillEllipse(c.x - sr, c.y - sr + 4.5f, sr * 2.0f, sr * 2.0f);
     }
+    if (hover_ || dragging_)
+        drawSoftKnobHalo(g, c, rKnob, dragging_ ? 0.20f : 0.16f, rKnob + 10.0f,
+                         layout_.honey, layout_.champagne);
 
-    // 27-tick brass scale around the knob; the active sector lights up in honey.
+    // 27-tick scale: two-pass core + soft bloom for lit ticks; muted unlit ticks.
     for (int i = 0; i < 27; ++i)
     {
         const float frac = static_cast<float>(i) / 26.0f;
@@ -489,20 +497,37 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
         const bool major = (i % 3 == 0);
         const float inner = cardinal ? (kArcInner - 1.5f) : (major ? (kArcInner - 0.5f) : (kArcInner + 0.5f));
         const float outer = cardinal ? (kArcOuter + 1.5f) : (major ? (kArcOuter + 0.8f) : kArcOuter);
+        const float x0 = c.x + std::cos(a) * inner;
+        const float y0 = c.y + std::sin(a) * inner;
+        const float x1 = c.x + std::cos(a) * outer;
+        const float y1 = c.y + std::sin(a) * outer;
         const bool lit = frac <= norm + 0.02f;
         if (lit)
-            g.setColour(layout_.honey.withAlpha(cardinal ? 0.96f : (major ? 0.88f : 0.68f)));
+        {
+            g.setColour(kTickBloom.withAlpha(cardinal ? 0.34f : (major ? 0.28f : 0.22f)));
+            g.drawLine(x0, y0, x1, y1, cardinal ? 4.0f : (major ? 3.1f : 2.4f));
+            g.setColour((cardinal ? kTickLitCore : kTickLitWarm)
+                            .withAlpha(cardinal ? 1.0f : (major ? 0.95f : 0.88f)));
+            g.drawLine(x0, y0, x1, y1, cardinal ? 2.0f : (major ? 1.5f : 1.1f));
+        }
         else
-            g.setColour(layout_.brassDark.withAlpha(cardinal ? 0.82f : (major ? 0.66f : 0.48f)));
-        g.drawLine(c.x + std::cos(a) * inner, c.y + std::sin(a) * inner,
-                   c.x + std::cos(a) * outer, c.y + std::sin(a) * outer,
-                   cardinal ? 1.6f : (major ? 1.15f : 0.8f));
+        {
+            g.setColour(kTickUnlit.withAlpha(cardinal ? 0.60f : (major ? 0.50f : 0.38f)));
+            g.drawLine(x0, y0, x1, y1, cardinal ? 1.35f : (major ? 1.0f : 0.75f));
+        }
     }
-    g.setColour(layout_.honey.withAlpha(0.92f));
-    g.drawLine(c.x + std::cos(centreRad) * (kArcInner - 0.5f),
-               c.y + std::sin(centreRad) * (kArcInner - 0.5f),
-               c.x + std::cos(centreRad) * (kArcOuter + 1.5f),
-               c.y + std::sin(centreRad) * (kArcOuter + 1.5f), 1.8f);
+    {
+        const float pin = kArcInner - 1.0f;
+        const float pout = kArcOuter + 2.0f;
+        const float px0 = c.x + std::cos(centreRad) * pin;
+        const float py0 = c.y + std::sin(centreRad) * pin;
+        const float px1 = c.x + std::cos(centreRad) * pout;
+        const float py1 = c.y + std::sin(centreRad) * pout;
+        g.setColour(kTickBloom.withAlpha(0.30f));
+        g.drawLine(px0, py0, px1, py1, 4.6f);
+        g.setColour(kTickLitCore);
+        g.drawLine(px0, py0, px1, py1, 2.1f);
+    }
 
     const juce::Rectangle<float> dest(c.x - rKnob, c.y - rKnob, rKnob * 2.0f, rKnob * 2.0f);
     const auto& img = cache_.knobBrassMip();
@@ -675,6 +700,24 @@ void AdvancedControlCell::mouseDoubleClick(const juce::MouseEvent& e)
     resetToDefault();
 }
 
+void AdvancedControlCell::mouseEnter(const juce::MouseEvent&)
+{
+    if (! hover_ && (control_.type == "Float" || control_.type == "Bool"))
+    {
+        hover_ = true;
+        markDirtyCell();
+    }
+}
+
+void AdvancedControlCell::mouseExit(const juce::MouseEvent&)
+{
+    if (hover_)
+    {
+        hover_ = false;
+        markDirtyCell();
+    }
+}
+
 void AdvancedControlCell::showChannelMenu()
 {
     juce::PopupMenu menu;
@@ -683,7 +726,7 @@ void AdvancedControlCell::showChannelMenu()
         menu.addItem(i + 1, control_.choices.isEmpty() ? juce::String(i) : control_.choices[i],
                      true, i == cur);
     juce::Component::SafePointer<AdvancedControlCell> safe(this);
-    menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this),
+    menu.showMenuAsync(VesperaLookAndFeel::menuOptions(getTopLevelComponent(), this, 200),
                        [safe](int result)
                        {
                            if (safe == nullptr || result <= 0)
@@ -1528,6 +1571,8 @@ void AdvancedDrawer::close(bool instant)
     if (! openTarget_ && progress_ <= 0.001f && !animating_)
         return;
     openTarget_ = false;
+    chevronHoverAlpha_ = 0.0f;
+    chevronHoverTarget_ = false;
     if (instant)
     {
         stopTimer();
@@ -1564,6 +1609,8 @@ void AdvancedDrawer::openInstantForTest(int tab)
     activeTab_ = juce::jlimit(0, 4, tab);
     stopTimer();
     animating_ = false;
+    chevronHoverAlpha_ = 0.0f;
+    chevronHoverTarget_ = false;
     openTarget_ = true;
     progress_ = 1.0f;
     slideSnapshot_ = {};
@@ -1630,7 +1677,8 @@ void AdvancedDrawer::advanceAnimation(float dtSeconds)
     const bool done = slidingOpen_ ? progress_ >= 0.9999f : progress_ <= 0.0001f;
     if (done)
     {
-        stopTimer();
+        if (! chevronAnimating())
+            stopTimer();
         animating_ = false;
         if (slidingOpen_)
         {
@@ -1656,12 +1704,68 @@ void AdvancedDrawer::advanceAnimation(float dtSeconds)
     }
 }
 
+void AdvancedDrawer::setChevronHover(bool hover)
+{
+    if (hover == chevronHoverTarget_)
+        return;
+    chevronHoverTarget_ = hover;
+    if (! isTimerRunning() && (chevronHoverTarget_ || chevronHoverAlpha_ > 0.0f))
+    {
+        lastTickMs_ = juce::Time::getMillisecondCounterHiRes();
+        startTimerHz(60);
+    }
+    else if (! isTimerRunning() && ! chevronHoverTarget_ && chevronHoverAlpha_ <= 0.0f)
+    {
+        return;
+    }
+    if (chevronHoverAlpha_ >= 0.9999f && chevronHoverTarget_)
+        chevronHoverAlpha_ = 1.0f;
+}
+
+void AdvancedDrawer::repaintChevronDirty()
+{
+    const auto px = canvasToPx(chevronGlowDirtyRectForTest());
+    if (px.isEmpty())
+        return;
+    lastDirty_.clear();
+    lastDirty_.add(px);
+    repaint(px);
+}
+
+void AdvancedDrawer::advanceChevron(float dtSeconds)
+{
+    const float targetVal = chevronHoverTarget_ ? 1.0f : 0.0f;
+    if (std::abs(chevronHoverAlpha_ - targetVal) <= 1e-5f)
+        return;
+    const float step = dtSeconds / kChevronFadeSeconds;
+    float next = chevronHoverTarget_ ? juce::jmin(1.0f, chevronHoverAlpha_ + step)
+                                     : juce::jmax(0.0f, chevronHoverAlpha_ - step);
+    if (std::abs(next - targetVal) < 1e-4f)
+        next = targetVal;
+    if (std::abs(next - chevronHoverAlpha_) <= 1e-6f)
+        return;
+    chevronHoverAlpha_ = next;
+    repaintChevronDirty();
+}
+
+float AdvancedDrawer::advanceChevronForTest(float dtSeconds)
+{
+    advanceChevron(dtSeconds);
+    if (! animating_ && ! chevronAnimating())
+        stopTimer();
+    return chevronHoverAlpha_;
+}
+
 void AdvancedDrawer::timerCallback()
 {
     const double now = juce::Time::getMillisecondCounterHiRes();
     const float dt = static_cast<float>(juce::jlimit(0.001, 0.05, (now - lastTickMs_) / 1000.0));
     lastTickMs_ = now;
-    advanceAnimation(dt);
+    if (animating_)
+        advanceAnimation(dt);
+    advanceChevron(dt);
+    if (! animating_ && ! chevronAnimating())
+        stopTimer();
 }
 
 float AdvancedDrawer::currentTopLogicalView() const noexcept
@@ -1840,17 +1944,21 @@ void AdvancedDrawer::drawCollapseButton(juce::Graphics& g)
 {
     const float cx = kChevronCenterX;
     const float cy = kChevronCenterY;
-    if (collapseHover_)
+    const float raw = juce::jlimit(0.0f, 1.0f, chevronHoverAlpha_);
+    const float e = raw * raw * (3.0f - 2.0f * raw);
+    const juce::Colour champagne(0xFFF6D594);
+
+    if (e > 0.001f)
     {
         // 1) Ultra-soft horizontal light trail along the wings (rx=115, ry=8).
         {
             const juce::Graphics::ScopedSaveState save(g);
             g.addTransform(juce::AffineTransform::translation(cx, cy));
             g.addTransform(juce::AffineTransform::scale(115.0f, 8.0f));
-            juce::ColourGradient trail(juce::Colour(0xFFF6D594).withAlpha(0.24f), 0.0f, 0.0f,
-                                       juce::Colour(0xFFF6D594).withAlpha(0.0f), 1.0f, 0.0f, true);
-            trail.addColour(0.42, juce::Colour(0xFFF6D594).withAlpha(0.11f));
-            trail.addColour(0.75, juce::Colour(0xFFF6D594).withAlpha(0.03f));
+            juce::ColourGradient trail(champagne.withAlpha(0.24f * e), 0.0f, 0.0f,
+                                       champagne.withAlpha(0.0f), 1.0f, 0.0f, true);
+            trail.addColour(0.42, champagne.withAlpha(0.11f * e));
+            trail.addColour(0.75, champagne.withAlpha(0.03f * e));
             g.setGradientFill(trail);
             g.fillEllipse(-1.0f, -1.0f, 2.0f, 2.0f);
         }
@@ -1859,67 +1967,52 @@ void AdvancedDrawer::drawCollapseButton(juce::Graphics& g)
             const juce::Graphics::ScopedSaveState save(g);
             g.addTransform(juce::AffineTransform::translation(cx, cy));
             g.addTransform(juce::AffineTransform::scale(26.0f, 13.0f));
-            juce::ColourGradient halo(juce::Colour(0xFFF6D594).withAlpha(0.20f), 0.0f, 0.0f,
-                                      juce::Colour(0xFFF6D594).withAlpha(0.0f), 1.0f, 0.0f, true);
-            halo.addColour(0.35, juce::Colour(0xFFF6D594).withAlpha(0.07f));
-            halo.addColour(0.72, juce::Colour(0xFFF6D594).withAlpha(0.015f));
+            juce::ColourGradient halo(champagne.withAlpha(0.20f * e), 0.0f, 0.0f,
+                                      champagne.withAlpha(0.0f), 1.0f, 0.0f, true);
+            halo.addColour(0.35, champagne.withAlpha(0.07f * e));
+            halo.addColour(0.72, champagne.withAlpha(0.015f * e));
             g.setGradientFill(halo);
             g.fillEllipse(-1.0f, -1.0f, 2.0f, 2.0f);
         }
     }
 
-    // Horizontal brass hairlines: idle stays restrained antique brass; hover glows
-    // champagne-gold from the centre and fades smoothly to alpha 0 at +/-125 px.
+    // Horizontal brass hairlines: smooth morph idle (420..462 / 498..540) to
+    // hover champagne lines fading to alpha 0 at +/-125 px.
     const float lineY = cy - 0.5f;
-    const float lineH = collapseHover_ ? 1.25f : 1.1f;
-    if (collapseHover_)
+    const float lineH = 1.1f + 0.15f * e;
+    const auto lineCol = layout_.brass.interpolatedWith(champagne, e);
+    const float lineAlpha = 0.62f + 0.16f * e;
     {
-        const juce::Colour champagne(0xFFF6D594);
-        const float xL0 = cx - kChevronWingHalfLen;
-        const float xL1 = cx - 18.0f;
-        const float xR0 = cx + 18.0f;
-        const float xR1 = cx + kChevronWingHalfLen;
-        juce::ColourGradient left(champagne.withAlpha(0.0f), xL0, 0.0f,
-                                  champagne.withAlpha(0.78f), xL1, 0.0f, false);
+        const float xL0 = 420.0f + ((cx - kChevronWingHalfLen) - 420.0f) * e;
+        const float xL1 = 462.0f;
+        juce::ColourGradient left(lineCol.withAlpha(0.0f), xL0, 0.0f,
+                                  lineCol.withAlpha(lineAlpha), xL1, 0.0f, false);
         g.setGradientFill(left);
         g.fillRect(xL0, lineY, xL1 - xL0, lineH);
-        juce::ColourGradient right(champagne.withAlpha(0.78f), xR0, 0.0f,
-                                   champagne.withAlpha(0.0f), xR1, 0.0f, false);
+        const float xR0 = 498.0f;
+        const float xR1 = 540.0f + ((cx + kChevronWingHalfLen) - 540.0f) * e;
+        juce::ColourGradient right(lineCol.withAlpha(lineAlpha), xR0, 0.0f,
+                                   lineCol.withAlpha(0.0f), xR1, 0.0f, false);
         g.setGradientFill(right);
         g.fillRect(xR0, lineY, xR1 - xR0, lineH);
-    }
-    else
-    {
-        juce::ColourGradient left(layout_.brass.withAlpha(0.0f), 420.0f, 0.0f,
-                                  layout_.brass.withAlpha(0.62f), 462.0f, 0.0f, false);
-        g.setGradientFill(left);
-        g.fillRect(420.0f, lineY, 42.0f, lineH);
-        juce::ColourGradient right(layout_.brass.withAlpha(0.62f), 498.0f, 0.0f,
-                                   layout_.brass.withAlpha(0.0f), 540.0f, 0.0f, false);
-        g.setGradientFill(right);
-        g.fillRect(498.0f, lineY, 42.0f, lineH);
     }
 
     juce::Path chevron;
     chevron.startNewSubPath(cx - kChevronHalfW, cy - kChevronHalfH);
     chevron.lineTo(cx, cy + kChevronHalfH);
     chevron.lineTo(cx + kChevronHalfW, cy - kChevronHalfH);
-    if (collapseHover_)
+    if (e > 0.001f)
     {
         // 3) Optical bloom under a crisp champagne chevron.
-        g.setColour(juce::Colour(0xFFF6CE7E).withAlpha(0.20f));
+        g.setColour(juce::Colour(0xFFF6CE7E).withAlpha(0.20f * e));
         g.strokePath(chevron, juce::PathStrokeType(3.4f, juce::PathStrokeType::curved,
                                                    juce::PathStrokeType::rounded));
-        g.setColour(juce::Colour(0xFFFAE6BA));
-        g.strokePath(chevron, juce::PathStrokeType(1.65f, juce::PathStrokeType::curved,
-                                                   juce::PathStrokeType::rounded));
     }
-    else
-    {
-        g.setColour(layout_.brass);
-        g.strokePath(chevron, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved,
-                                                   juce::PathStrokeType::rounded));
-    }
+    const auto chevCol = layout_.brass.interpolatedWith(juce::Colour(0xFFFAE6BA), e);
+    const float chevW = 1.6f + 0.05f * e;
+    g.setColour(chevCol);
+    g.strokePath(chevron, juce::PathStrokeType(chevW, juce::PathStrokeType::curved,
+                                               juce::PathStrokeType::rounded));
 }
 
 juce::Rectangle<float> AdvancedDrawer::collapseHitRectForTest() const noexcept
@@ -1963,7 +2056,7 @@ void AdvancedDrawer::paint(juce::Graphics& g)
 
 juce::String AdvancedDrawer::getTooltip()
 {
-    return collapseHover_ ? "Close Advanced Panel" : juce::String();
+    return chevronHoverTarget_ ? "Close Advanced Panel" : juce::String();
 }
 
 bool AdvancedDrawer::hitTest(int x, int y)
@@ -2001,25 +2094,12 @@ void AdvancedDrawer::mouseMove(const juce::MouseEvent& e)
     if (animating_)
         return;
     const auto p = toBase(e.position);
-    const bool hover = collapseHitRectForTest().contains(p);
-    if (hover != collapseHover_)
-    {
-        collapseHover_ = hover;
-        const auto px = canvasToPx(chevronGlowDirtyRectForTest());
-        if (! px.isEmpty())
-            repaint(px);
-    }
+    setChevronHover(collapseHitRectForTest().contains(p));
 }
 
 void AdvancedDrawer::mouseExit(const juce::MouseEvent&)
 {
-    if (collapseHover_)
-    {
-        collapseHover_ = false;
-        const auto px = canvasToPx(chevronGlowDirtyRectForTest());
-        if (! px.isEmpty())
-            repaint(px);
-    }
+    setChevronHover(false);
 }
 
 void AdvancedDrawer::refreshValues()

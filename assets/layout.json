@@ -3677,7 +3677,31 @@
       "sprite": "assets/switch_ab_2pos.png",
       "source": "reference_roi_diff"
     },
-    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, opacity 60% / transparency 40%, original aspect from TENEBRA native 84x91/91x111); RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint."
+    "note": "5B1 ROI fix + polish: Undo/Redo under FEDOROV (TENEBRA glyphs recolored brass, 26x19.09 aspect-locked), A/B between baked A and B (draw 42 px, original color), Save right of capsule (21 px), Settings Gear top-right (26 px); Mix-Lock at bottom-left MIX jack (20 px, opacity 60% / transparency 40%, original aspect from TENEBRA native 84x91/91x111); RAW/ADAPT/LOCK draw 51.5x86.5 (+3%), brass-honey tint.",
+    "ab_copy": {
+      "bbox": [
+        142,
+        126.5,
+        18,
+        18
+      ],
+      "click_zone": [
+        138,
+        122,
+        26,
+        27
+      ],
+      "center": [
+        151,
+        135.5
+      ],
+      "asset": "assets/icon_copy.png",
+      "tooltip": {
+        "active_a": "Copy A → B",
+        "active_b": "Copy B → A"
+      },
+      "flash_ms": 180
+    }
   },
   "meters": {
     "in": {
@@ -3961,7 +3985,19 @@
         67,
         13
       ],
-      "label": "ADVANCED"
+      "label": "ADVANCED",
+      "glow_rect": [
+        423,
+        680,
+        116,
+        40
+      ],
+      "glow_asset": "assets/advanced_word_glow.png",
+      "mask_asset": "assets/advanced_word_mask.png",
+      "glow_asset_size": [
+        232,
+        80
+      ]
     }
   },
   "palette": {
@@ -4275,5 +4311,16 @@
     "ADV_OPTO_POSITION": "Opto Position",
     "ADV_AETHER_LATCH": "Aether Switch",
     "ADV_ROUTING_MODE": "Pole Routing"
+  },
+  "effects_7c": {
+    "directional_light_deg": 135,
+    "pedal_shadow": "assets/pedal_shadow.png",
+    "knob_pedal_shadow": "assets/knob_pedal_shadow.png",
+    "knob_brass_shadow": "assets/knob_brass_shadow.png",
+    "knob_shadow_canvas_window": [
+      96,
+      96
+    ],
+    "halo_outer_radius_canvas": 38.0
   }
 }

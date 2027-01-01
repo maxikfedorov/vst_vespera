@@ -123,7 +123,8 @@ private:
 };
 
 class TopConsoleBar final : public juce::Component,
-                            public juce::SettableTooltipClient
+                            public juce::SettableTooltipClient,
+                            private juce::Timer
 {
 public:
     TopConsoleBar(const SpriteMipCache& cache, const UiLayout& layout,
@@ -139,12 +140,21 @@ public:
     void setAbSlot(int slot);
     void setReactive(bool reactive) noexcept { reactive_ = reactive; }
 
+    void startCopyFlash();
+    bool isCopyFlashTimerRunningForTest() const noexcept { return isTimerRunning(); }
+    float copyFlashForTest() const noexcept { return copyFlash_; }
+    void advanceCopyFlashForTest(double deltaMs);
+
     std::function<void()> onAbout, onPrevious, onNext, onPresetMenu, onSave;
-    std::function<void()> onUndo, onRedo, onGear, onToggleAb, onWake, onEmptyClick;
+    std::function<void()> onUndo, onRedo, onGear, onToggleAb, onAbCopy, onWake, onEmptyClick;
 
 private:
     juce::Point<float> toBase(juce::Point<float> p) const noexcept;
     juce::Rectangle<int> toPx(juce::Rectangle<float> r) const noexcept;
+    juce::Rectangle<int> copyDirtyPx() const noexcept;
+    void timerCallback() override;
+    void updateCopyFlash(double deltaMs);
+    bool copyPointContains(juce::Point<float> p) const noexcept;
     const SpriteMipCache& cache_;
     const UiLayout& layout_;
     VesperaAudioProcessor& processor_;
@@ -154,6 +164,10 @@ private:
     bool canRedo_ = false;
     int abSlot_ = 0;
     bool reactive_ = true;
+    bool copyHover_ = false;
+    float copyFlash_ = 0.0f;
+    double copyFlashElapsedMs_ = 0.0;
+    double copyFlashLastMs_ = 0.0;
     juce::Point<float> mouseBase_ { -1000.0f, -1000.0f };
 };
 
@@ -293,6 +307,45 @@ private:
     juce::Point<float> mouseBase_ { -1000.0f, -1000.0f };
 };
 
+class SavePresetOverlay final : public juce::Component
+{
+public:
+    explicit SavePresetOverlay(const UiLayout& layout);
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseMove(const juce::MouseEvent& e) override;
+    void mouseExit(const juce::MouseEvent& e) override;
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    void prepareForShow(const juce::String& defaultName);
+    juce::String textForTest() const;
+    void setTextForTest(const juce::String& text);
+    void triggerSaveForTest() { commitSave(); }
+    void triggerCancelForTest() { cancel(); }
+    juce::Rectangle<float> cardRectForTest() const noexcept { return cardRect(); }
+    juce::Rectangle<float> saveButtonRectForTest() const noexcept { return saveButtonRect(); }
+    juce::Rectangle<float> cancelButtonRectForTest() const noexcept { return cancelButtonRect(); }
+
+    std::function<void()> onCancel;
+    std::function<void(const juce::String&)> onSave;
+
+private:
+    juce::Rectangle<float> cardRect() const noexcept;
+    juce::Rectangle<float> editorRect() const noexcept;
+    juce::Rectangle<float> cancelButtonRect() const noexcept;
+    juce::Rectangle<float> saveButtonRect() const noexcept;
+    juce::Rectangle<int> canvasToPx(juce::Rectangle<float> r) const noexcept;
+    juce::Point<float> toBase(juce::Point<float> p) const noexcept;
+    void commitSave();
+    void cancel();
+
+    const UiLayout& layout_;
+    juce::TextEditor editor_;
+    bool cancelHover_ = false;
+    bool saveHover_ = false;
+};
+
 class AboutOverlay final : public juce::Component
 {
 public:
@@ -306,6 +359,9 @@ private:
     const UiLayout& layout_;
 };
 
+void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
+                      float intensity, float outerRadius, juce::Colour honey,
+                      juce::Colour champagne);
 void drawFormattedValue(juce::Graphics& g, const ParamSpec& spec, float value,
                         juce::Rectangle<float> area, juce::Colour colour, float fontHeight);
 juce::String formatParamValue(const ParamSpec& spec, float value);
