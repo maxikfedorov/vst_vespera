@@ -3241,7 +3241,7 @@ juce::var runAboutTextSelfTest(vespera::VesperaAudioProcessorEditor& editor,
         "warmth & chamber", "strings & harmony", "aether", "piano", "cello", "organ",
         "twenty-four", "adaptive", "sustain pedal", "smart damper",
         "rachmaninoff", "rembrandt", "luthier", "walnut", "brass", "conservatory",
-        "vespera v1.0.0", "fedorov", "gnu gplv3", "close" };
+        "vespera v1.1.0", "fedorov", "gnu gplv3", "close" };
     int missingRequired = 0;
     juce::StringArray missing;
     for (const auto* r : required)
@@ -3557,7 +3557,7 @@ int main(int argc, char** argv)
     addImageStats(*root, idleStats);
     root->setProperty("resizable", resizable);
     root->setProperty("title", baseEditor->getName());
-    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v1.0.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
+    root->setProperty("status_utf8", juce::String::fromUTF8("VESPERA v1.1.0 \xC2\xB7 48 APVTS \xC2\xB7 Stereo"));
     root->setProperty("fonts", juce::Array<juce::var>{
         "EBGaramond12-Bold", "UISans-Regular", "UISans-Bold" });
     root->setProperty("splash_screen", false);

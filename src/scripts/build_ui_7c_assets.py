@@ -99,10 +99,10 @@ ABOUT_OVERLAY_7C2 = {
     ],
     "aesthetic_heading": "THE AESTHETIC",
     "aesthetic_text": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
-    "footer": "VESPERA v1.0.0  \u00b7  FEDOROV  \u00b7  GNU GPLv3",
+    "footer": "VESPERA v1.1.0  \u00b7  FEDOROV  \u00b7  GNU GPLv3",
     "close_label": "Close",
-    "current_version": "1.0.0",
-    "target_version": "1.0.0",
+    "current_version": "1.1.0",
+    "target_version": "1.1.0",
 }
 
 
@@ -666,8 +666,8 @@ def update_layout() -> dict:
     about_root = {
         "trigger": "FEDOROV wordmark click zone",
         "trigger_bbox": [47, 48, 125, 33],
-        "current_version": "1.0.0",
-        "target_version": "1.0.0",
+        "current_version": "1.1.0",
+        "target_version": "1.1.0",
         "title": ABOUT_OVERLAY_7C2["title"],
         "subtitle": ABOUT_OVERLAY_7C2["subtitle"],
         "description": ABOUT_OVERLAY_7C2["aesthetic_text"],

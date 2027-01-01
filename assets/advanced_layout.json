@@ -1793,10 +1793,10 @@
     ],
     "aesthetic_heading": "THE AESTHETIC",
     "aesthetic_text": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
-    "footer": "VESPERA v1.0.0  ·  FEDOROV  ·  GNU GPLv3",
+    "footer": "VESPERA v1.1.0  ·  FEDOROV  ·  GNU GPLv3",
     "close_label": "Close",
-    "current_version": "1.0.0",
-    "target_version": "1.0.0",
+    "current_version": "1.1.0",
+    "target_version": "1.1.0",
     "typography": {
       "title_px": 39.0,
       "subtitle_px": 15.5,

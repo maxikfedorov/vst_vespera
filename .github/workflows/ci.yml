@@ -1,0 +1,479 @@
+name: VESPERA CI
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  VESPERA_VERSION: "1.1.0"
+  PLUGINVAL_VERSION: "v1.0.3"
+  VST3SDK_TAG: "v3.7.11_build_10"
+  VST3SDK_COMMIT: "7d92338ae922db2d559ac458824a4df40f37e82e"
+
+jobs:
+  linux-gcc:
+    name: Linux GCC / Ninja QA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake ninja-build pkg-config git curl unzip zip \
+            python3 python3-venv \
+            libasound2-dev libfreetype6-dev libfontconfig1-dev \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev \
+            libgl1-mesa-dev libxi-dev libxext-dev xvfb
+
+      - name: Cache pinned external dependencies
+        id: cache-external
+        uses: actions/cache@v4
+        with:
+          path: |
+            external/JUCE
+            external/hiir
+          key: vespera-external-${{ runner.os }}-juce7012-hiir150-v1
+
+      - name: Bootstrap JUCE 7.0.12 and HIIR v1.50
+        if: steps.cache-external.outputs.cache-hit != 'true'
+        run: bash src/scripts/bootstrap_deps.sh
+
+      - name: Configure Linux Release (strict SSE2)
+        run: cmake -S . -B build_linux -G Ninja -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build Linux Release
+        run: cmake --build build_linux -j2
+
+      - name: CLI invariants and 7B probes
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import math, struct, wave
+          sr = 48000; n = sr
+          with wave.open("probe_48k.wav", "wb") as w:
+              w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+              frames = bytearray()
+              for i in range(n):
+                  v = 0.2 * math.sin(2 * math.pi * 110.0 * i / sr)
+                  frames += struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767))
+              w.writeframes(frames)
+          PY
+          for flag in --rt-alloc-test --limiter-test --multi-sr-test --hibernation-test \
+                      --offline-hibernation-test --hibernation-memory-test --ragged-block-test \
+                      --aether-zip-test --wcet-bench; do
+            echo "=== vespera_cli $flag ==="
+            build_linux/vespera_cli "$flag"
+          done
+          echo "=== vespera_cli --null-test ==="
+          build_linux/vespera_cli --null-test --in probe_48k.wav
+          echo "=== vespera_cli --silence-test ==="
+          build_linux/vespera_cli --silence-test
+
+      - name: UI snapshot suite (23 self-tests, 0 idle repaint)
+        run: |
+          set -euo pipefail
+          mkdir -p .temp/ci_linux/ui
+          xvfb-run -a build_linux/vespera_ui_snapshot \
+            --suite-dir .temp/ci_linux/ui --prefix ui_ci \
+            --json .temp/ci_linux/ui/ui.json --out .temp/ci_linux/ui/main.png
+          python3 - <<'PY'
+          import json
+          u = json.load(open(".temp/ci_linux/ui/ui.json"))
+          s = u["suite"]
+          keys = ["self_test", "advanced_controls_selftest", "choice_geometry_selftest",
+                  "midi_arrows_selftest", "tooltip_selftest", "click_outside_selftest",
+                  "collapse_chevron_selftest", "panel_geometry_selftest",
+                  "slide_close_ghosting_selftest", "midi_cc_router_selftest", "daw_contract_selftest",
+                  "ab_copy_selftest", "save_overlay_selftest", "shadows_selftest", "halo_selftest",
+                  "advanced_word_selftest", "advanced_ticks_selftest", "chevron_fade_selftest",
+                  "fedorov_hover_selftest", "harmony_highlight_selftest", "preset_browser_selftest",
+                  "settings_popover_selftest", "about_text_selftest"]
+          ok = u.get("pass") and all(s.get(k, {}).get("ok") for k in keys)
+          assert ok, {k: s.get(k, {}).get("ok") for k in keys}
+          assert s.get("idle_repaint_count") == 0, s.get("idle_repaint_count")
+          assert s.get("idle_timer_stops") is True
+          print("snapshot suite: 23/23 ok, idle_repaint_count=0")
+          PY
+
+      - name: Download pinned Tracktion pluginval ${{ env.PLUGINVAL_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_Linux.zip" \
+            -o pluginval.zip
+          unzip -q pluginval.zip -d pluginval
+
+      - name: pluginval level 10 (VST3)
+        run: |
+          set -euo pipefail
+          PLUGINVAL="$(find pluginval -type f -name pluginval -perm -u+x | head -1)"
+          chmod +x "$PLUGINVAL"
+          echo "Using $PLUGINVAL"
+          xvfb-run -a "$PLUGINVAL" --strictness-level 10 --validate-in-process \
+            --timeout-ms 60000 \
+            build_linux/Vespera_artefacts/Release/VST3/Vespera.vst3
+
+      - name: Cache Steinberg VST3 SDK validator source
+        id: cache-vst3sdk
+        uses: actions/cache@v4
+        with:
+          path: vst3sdk
+          key: vespera-vst3sdk-${{ runner.os }}-${{ env.VST3SDK_COMMIT }}
+
+      - name: Clone pinned Steinberg VST3 SDK
+        if: steps.cache-vst3sdk.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git clone --branch "${VST3SDK_TAG}" --depth 1 \
+            --recurse-submodules --shallow-submodules \
+            https://github.com/steinbergmedia/vst3sdk.git vst3sdk
+          git -C vst3sdk checkout "${VST3SDK_COMMIT}"
+          git -C vst3sdk submodule update --init --recursive --depth 1
+
+      - name: Build vst3validator
+        run: |
+          set -euo pipefail
+          cmake -S vst3sdk -B build-vst3sdk -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DSMTG_CREATE_PLUGIN_LINK=0 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF \
+            -DSMTG_RUN_VST_VALIDATOR=OFF
+          cmake --build build-vst3sdk --target validator -j2
+
+      - name: vst3validator (VST3)
+        run: |
+          set -euo pipefail
+          VALIDATOR="$(find build-vst3sdk -type f -name validator -perm -u+x | head -1)"
+          echo "Using $VALIDATOR"
+          xvfb-run -a "$VALIDATOR" build_linux/Vespera_artefacts/Release/VST3/Vespera.vst3
+
+  windows-msvc:
+    name: Windows MSVC x64
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pinned external dependencies
+        id: cache-external
+        uses: actions/cache@v4
+        with:
+          path: |
+            external/JUCE
+            external/hiir
+          key: vespera-external-${{ runner.os }}-juce7012-hiir150-v1
+
+      - name: Bootstrap JUCE 7.0.12 and HIIR v1.50
+        if: steps.cache-external.outputs.cache-hit != 'true'
+        shell: bash
+        run: bash src/scripts/bootstrap_deps.sh
+
+      - name: Configure Windows MSVC x64 Release
+        run: cmake -S . -B build_msvc -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build VST3, Standalone and CLI
+        run: cmake --build build_msvc --config Release --target Vespera_VST3 Vespera_Standalone vespera_cli -j 2
+
+      - name: Verify moduleinfo.json, exports and static CRT
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $vst3 = "build_msvc/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
+          $moduleinfo = "build_msvc/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json"
+          if (!(Test-Path $vst3)) { throw "Missing VST3 binary: $vst3" }
+          if (!(Test-Path $moduleinfo)) { throw "Missing moduleinfo.json: $moduleinfo" }
+          $mi = Get-Content $moduleinfo -Raw | ConvertFrom-Json
+          if ($mi.Name -ne "Vespera") { throw "Unexpected moduleinfo Name: $($mi.Name)" }
+          Write-Host "moduleinfo.json OK: $($mi.Name) $($mi.Version)"
+
+          $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
+          $vs = & $vswhere -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
+          $cmd = "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && dumpbin /exports `"$vst3`""
+          $exportsOut = cmd /c $cmd
+          $names = @()
+          foreach ($line in $exportsOut) {
+            if ($line -match '^\s+\d+\s+[0-9A-Fa-f]+\s+[0-9A-Fa-f]+\s+(\S+)$') { $names += $Matches[1] }
+          }
+          $unique = $names | Sort-Object -Unique
+          Write-Host "VST3 exports: $($unique -join ', ')"
+          $expected = @("ExitDll", "GetPluginFactory", "InitDll") | Sort-Object
+          if (Compare-Object $unique $expected) { throw "Unexpected VST3 exports: $($unique -join ', ')" }
+
+          $depOut = cmd /c "`"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && dumpbin /dependents `"$vst3`""
+          $dlls = @()
+          foreach ($line in $depOut) {
+            if ($line -match '^\s+(\S+\.dll)\s*$') { $dlls += $Matches[1] }
+          }
+          $dlls = $dlls | Sort-Object -Unique
+          Write-Host "VST3 dependents: $($dlls -join ', ')"
+          $forbidden = $dlls | Where-Object { $_ -match '(?i)^(libstdc\+\+|libgcc|libwinpthread|vcruntime|msvcp|api-ms-win-crt)' }
+          if ($forbidden) { throw "Non-static runtime dependency detected: $($forbidden -join ', ')" }
+
+      - name: Native CLI invariants and probes
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $cli = "build_msvc/Release/vespera_cli.exe"
+          if (!(Test-Path $cli)) {
+            $found = Get-ChildItem build_msvc -Recurse -Filter vespera_cli.exe | Select-Object -First 1
+            if (!$found) { throw "vespera_cli.exe not found" }
+            $cli = $found.FullName
+          }
+          python -c "import math, struct, wave; sr=48000; n=sr; w=wave.open('probe_48k.wav','wb'); w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes(b''.join(struct.pack('<h', int(max(-1.0,min(1.0,0.2*math.sin(2*math.pi*110.0*i/sr)))*32767)) for i in range(n))); w.close()"
+          foreach ($flag in @("--rt-alloc-test", "--limiter-test", "--ragged-block-test",
+                              "--offline-hibernation-test", "--aether-zip-test")) {
+            Write-Host "=== vespera_cli $flag ==="
+            & $cli $flag
+            if ($LASTEXITCODE -ne 0) { throw "CLI failed: $flag" }
+          }
+          Write-Host "=== vespera_cli --null-test ==="
+          & $cli --null-test --in probe_48k.wav
+          if ($LASTEXITCODE -ne 0) { throw "CLI failed: --null-test" }
+          Write-Host "=== vespera_cli --silence-test ==="
+          & $cli --silence-test
+          if ($LASTEXITCODE -ne 0) { throw "CLI failed: --silence-test" }
+
+      - name: Download pinned pluginval ${{ env.PLUGINVAL_VERSION }}
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/$env:PLUGINVAL_VERSION/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive -Path pluginval.zip -DestinationPath pluginval -Force
+
+      - name: pluginval level 10 (Windows VST3)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $pv = Get-ChildItem pluginval -Recurse -Filter pluginval.exe | Select-Object -First 1
+          if (!$pv) { throw "pluginval.exe not found" }
+          $vst3 = "build_msvc/Vespera_artefacts/Release/VST3/Vespera.vst3"
+          & $pv.FullName --strictness-level 10 --validate-in-process --timeout-ms 60000 $vst3
+          if ($LASTEXITCODE -ne 0) { throw "pluginval failed with $LASTEXITCODE" }
+
+      - name: Cache Steinberg VST3 SDK validator source
+        id: cache-vst3sdk
+        uses: actions/cache@v4
+        with:
+          path: vst3sdk
+          key: vespera-vst3sdk-${{ runner.os }}-${{ env.VST3SDK_COMMIT }}
+
+      - name: Clone pinned Steinberg VST3 SDK
+        if: steps.cache-vst3sdk.outputs.cache-hit != 'true'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          git clone --branch "$env:VST3SDK_TAG" --depth 1 --recurse-submodules --shallow-submodules https://github.com/steinbergmedia/vst3sdk.git vst3sdk
+          if ($LASTEXITCODE -ne 0) { throw "vst3sdk clone failed" }
+          git -C vst3sdk checkout "$env:VST3SDK_COMMIT"
+          git -C vst3sdk submodule update --init --recursive --depth 1
+
+      - name: Build vst3validator
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          cmake -S vst3sdk -B build-vst3sdk -G "Visual Studio 17 2022" -A x64 -DCMAKE_BUILD_TYPE=Release -DSMTG_CREATE_PLUGIN_LINK=0 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF -DSMTG_RUN_VST_VALIDATOR=OFF
+          if ($LASTEXITCODE -ne 0) { throw "vst3sdk configure failed" }
+          cmake --build build-vst3sdk --config Release --target validator -j 2
+          if ($LASTEXITCODE -ne 0) { throw "vst3sdk validator build failed" }
+
+      - name: vst3validator (Windows VST3)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $validator = Get-ChildItem build-vst3sdk -Recurse -Filter validator.exe | Select-Object -First 1
+          if (!$validator) { throw "validator.exe not found" }
+          & $validator.FullName "build_msvc/Vespera_artefacts/Release/VST3/Vespera.vst3"
+          if ($LASTEXITCODE -ne 0) { throw "vst3validator failed with $LASTEXITCODE" }
+
+      - name: Package Windows Setup.exe and Portable.zip
+        shell: bash
+        run: |
+          set -euo pipefail
+          export PATH="/c/Program Files (x86)/NSIS:$PATH"
+          if ! command -v makensis >/dev/null 2>&1; then
+            powershell -NoProfile -Command "choco install nsis -y --no-progress"
+          fi
+          export VESPERA_BUILD_DIR="$PWD/build_msvc"
+          bash src/scripts/package_release.sh --skip-demo
+          ls -la dist
+          cat dist/SHA256SUMS.txt
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VESPERA_v${{ env.VESPERA_VERSION }}_Windows_x64
+          path: |
+            dist/VESPERA_v${{ env.VESPERA_VERSION }}_Win64_Setup.exe
+            dist/VESPERA_v${{ env.VESPERA_VERSION }}_Win64_Portable.zip
+            dist/SHA256SUMS.txt
+
+  macos-universal:
+    name: macOS Universal (AU / VST3 / Standalone)
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Cache pinned external dependencies
+        id: cache-external
+        uses: actions/cache@v4
+        with:
+          path: |
+            external/JUCE
+            external/hiir
+          key: vespera-external-${{ runner.os }}-juce7012-hiir150-v1
+
+      - name: Bootstrap JUCE 7.0.12 and HIIR v1.50
+        if: steps.cache-external.outputs.cache-hit != 'true'
+        run: bash src/scripts/bootstrap_deps.sh
+
+      - name: Configure Xcode Universal build (arm64 + x86_64)
+        run: |
+          cmake -S . -B build_macos -G Xcode \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
+            -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0
+
+      - name: Build AU, VST3, Standalone and CLI
+        run: cmake --build build_macos --config Release --target Vespera_AU Vespera_VST3 Vespera_Standalone vespera_cli -j 2
+
+      - name: Universal binary audit (lipo)
+        run: |
+          set -euo pipefail
+          ART="build_macos/Vespera_artefacts/Release"
+          CLI_BIN="$(find build_macos -type f -name vespera_cli | head -1)"
+          for pair in \
+            "AU:$ART/AU/Vespera.component/Contents/MacOS/Vespera" \
+            "VST3:$ART/VST3/Vespera.vst3/Contents/MacOS/Vespera" \
+            "Standalone:$ART/Standalone/Vespera.app/Contents/MacOS/Vespera" \
+            "CLI:$CLI_BIN"; do
+            label="${pair%%:*}"; bin="${pair#*:}"
+            [[ -f "$bin" ]] || { echo "Missing $label binary: $bin" >&2; exit 1; }
+            archs="$(lipo -archs "$bin")"
+            echo "$label: $archs"
+            [[ "$archs" == *"x86_64"* && "$archs" == *"arm64"* ]] || { echo "Not universal: $label $archs" >&2; exit 1; }
+          done
+
+      - name: Native CLI invariants and probes (arm64 NEON + FPCR.FZ)
+        run: |
+          set -euo pipefail
+          CLI_BIN="$(find build_macos -type f -name vespera_cli | head -1)"
+          python3 - <<'PY'
+          import math, struct, wave
+          sr = 48000; n = sr
+          with wave.open("probe_48k.wav", "wb") as w:
+              w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr)
+              frames = bytearray()
+              for i in range(n):
+                  v = 0.2 * math.sin(2 * math.pi * 110.0 * i / sr)
+                  frames += struct.pack("<h", int(max(-1.0, min(1.0, v)) * 32767))
+              w.writeframes(frames)
+          PY
+          for flag in --rt-alloc-test --limiter-test --ragged-block-test \
+                      --offline-hibernation-test --aether-zip-test --wcet-bench; do
+            echo "=== vespera_cli $flag ==="
+            "$CLI_BIN" "$flag"
+          done
+          echo "=== vespera_cli --null-test ==="
+          "$CLI_BIN" --null-test --in probe_48k.wav
+          echo "=== vespera_cli --silence-test ==="
+          "$CLI_BIN" --silence-test
+
+      - name: Install AU/VST3 user bundles and ad-hoc codesign
+        run: |
+          set -euo pipefail
+          ART="build_macos/Vespera_artefacts/Release"
+          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components" "$HOME/Library/Audio/Plug-Ins/VST3"
+          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/Vespera.component" \
+                 "$HOME/Library/Audio/Plug-Ins/VST3/Vespera.vst3"
+          cp -R "$ART/AU/Vespera.component" "$HOME/Library/Audio/Plug-Ins/Components/"
+          cp -R "$ART/VST3/Vespera.vst3" "$HOME/Library/Audio/Plug-Ins/VST3/"
+          codesign --force --deep --sign - "$HOME/Library/Audio/Plug-Ins/Components/Vespera.component"
+          codesign --force --deep --sign - "$HOME/Library/Audio/Plug-Ins/VST3/Vespera.vst3"
+
+      - name: auval (aumx Vspa Fedr)
+        run: |
+          set -euo pipefail
+          auval -v aumx Vspa Fedr | tee auval.log
+          grep -q "AU VALIDATION SUCCEEDED" auval.log
+
+      - name: Download pinned pluginval ${{ env.PLUGINVAL_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -L --fail --retry 3 \
+            "https://github.com/Tracktion/pluginval/releases/download/${PLUGINVAL_VERSION}/pluginval_macOS.zip" \
+            -o pluginval.zip
+          unzip -q pluginval.zip -d pluginval
+
+      - name: pluginval level 10 (VST3 and AU)
+        run: |
+          set -euo pipefail
+          PV="$(find pluginval -type f -name pluginval | head -1)"
+          chmod +x "$PV"
+          GUI_FLAG=""
+          if ! pgrep -x WindowServer >/dev/null 2>&1; then
+            GUI_FLAG="--skip-gui-tests"
+            echo "WindowServer absent: falling back to --skip-gui-tests"
+          fi
+          "$PV" --strictness-level 10 --validate-in-process --timeout-ms 60000 \
+            $GUI_FLAG build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3
+          "$PV" --strictness-level 10 --validate-in-process --timeout-ms 60000 \
+            $GUI_FLAG build_macos/Vespera_artefacts/Release/AU/Vespera.component
+
+      - name: Cache Steinberg VST3 SDK validator source
+        id: cache-vst3sdk
+        uses: actions/cache@v4
+        with:
+          path: vst3sdk
+          key: vespera-vst3sdk-${{ runner.os }}-${{ env.VST3SDK_COMMIT }}
+
+      - name: Clone pinned Steinberg VST3 SDK
+        if: steps.cache-vst3sdk.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          git clone --branch "${VST3SDK_TAG}" --depth 1 \
+            --recurse-submodules --shallow-submodules \
+            https://github.com/steinbergmedia/vst3sdk.git vst3sdk
+          git -C vst3sdk checkout "${VST3SDK_COMMIT}"
+          git -C vst3sdk submodule update --init --recursive --depth 1
+
+      - name: Build vst3validator
+        run: |
+          set -euo pipefail
+          cmake -S vst3sdk -B build-vst3sdk -G Xcode -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" -DCMAKE_OSX_DEPLOYMENT_TARGET=11.0 \
+            -DSMTG_CREATE_PLUGIN_LINK=0 -DSMTG_ENABLE_VSTGUI_SUPPORT=OFF \
+            -DSMTG_RUN_VST_VALIDATOR=OFF
+          cmake --build build-vst3sdk --config Release --target validator -j 2
+
+      - name: vst3validator and moduleinfo.json (macOS VST3)
+        run: |
+          set -euo pipefail
+          test -f build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json
+          python3 -c "import json; d=json.load(open('build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3/Contents/Resources/moduleinfo.json')); assert d['Name']=='Vespera'; print('moduleinfo.json OK', d['Version'])"
+          VALIDATOR="$(find build-vst3sdk -type f -name validator | head -1)"
+          chmod +x "$VALIDATOR"
+          "$VALIDATOR" build_macos/Vespera_artefacts/Release/VST3/Vespera.vst3
+
+      - name: Package macOS Universal zip
+        run: |
+          set -euo pipefail
+          VESPERA_BUILD_DIR="$PWD/build_macos" bash src/scripts/package_macos.sh
+          cat dist/VESPERA_v${VESPERA_VERSION}_macOS_Universal.sha256
+
+      - name: Upload macOS artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VESPERA_v${{ env.VESPERA_VERSION }}_macOS_Universal
+          path: |
+            dist/VESPERA_v${{ env.VESPERA_VERSION }}_macOS_Universal.zip
+            dist/VESPERA_v${{ env.VESPERA_VERSION }}_macOS_Universal.sha256

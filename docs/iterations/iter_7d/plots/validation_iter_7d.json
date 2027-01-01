@@ -1,0 +1,581 @@
+{
+  "iteration": "7d",
+  "version": "1.1.0",
+  "all_pass": true,
+  "pass_count": 21,
+  "fail_count": 0,
+  "gate_results": {
+    "build_linux_binaries": "PASS",
+    "version_1_1_0_everywhere": "PASS",
+    "assets_le_6mib": "PASS",
+    "ui_snapshots_v110_suite_23_selftests": "PASS",
+    "gui_idle_zero_cpu": "PASS",
+    "ui_7c3_halo_40_25_and_harmony_no_scrim": "PASS",
+    "ui_7c3_settings_about_and_paint_hygiene": "PASS",
+    "docs_media_ui_screenshots_v110_fresh": "PASS",
+    "dsp_cli_7b_v110_full_regression": "PASS",
+    "dsp_isolation_and_strict_sse2_cfwr": "PASS",
+    "portability_msvc_and_arm64_audit": "PASS",
+    "utf8_source_audit_zero": "PASS",
+    "no_modal_loops_in_vst3": "PASS",
+    "english_public_facade_zero_cyrillic": "PASS",
+    "github_actions_ci_yaml_valid": "PASS",
+    "packaging_scripts_syntax_and_macos_zip_contract": "PASS",
+    "local_v110_windows_packages_and_sha256sums": "PASS",
+    "windows_mingw_v110_cross_build_hygiene": "PASS",
+    "windows_system_deploy_v110_md5_no_duplicate": "PASS",
+    "sdd_sync_spec_changelog_todo": "PASS",
+    "external_validators_in_ci_or_local": "PASS"
+  },
+  "gates": {
+    "build_linux_binaries": {
+      "id": "build_linux_binaries",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "cli": "/home/maxim/projects/sandbox/vst_vespera/build_linux/vespera_cli",
+        "snapshot": "/home/maxim/projects/sandbox/vst_vespera/build_linux/vespera_ui_snapshot"
+      }
+    },
+    "version_1_1_0_everywhere": {
+      "id": "version_1_1_0_everywhere",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "cmake": true,
+        "rc": true,
+        "nsi": true,
+        "layout": true,
+        "advanced_layout": true,
+        "calibrate": true,
+        "assets_builder": true,
+        "snapshot_src": true,
+        "package_release": true,
+        "package_macos": true
+      }
+    },
+    "assets_le_6mib": {
+      "id": "assets_le_6mib",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "total_bytes": 3503717,
+        "total_mib": 3.3414,
+        "budget_mib": 6.0,
+        "file_count": 37
+      }
+    },
+    "ui_snapshots_v110_suite_23_selftests": {
+      "id": "ui_snapshots_v110_suite_23_selftests",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "returncode": 0,
+        "top_pass": true,
+        "status_utf8": "VESPERA v1.1.0 · 48 APVTS · Stereo",
+        "selftests_ok": 23,
+        "selftests_total": 23,
+        "failed_selftests": [],
+        "stderr_tail": ""
+      }
+    },
+    "gui_idle_zero_cpu": {
+      "id": "gui_idle_zero_cpu",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "idle_repaint_count": 0,
+        "idle_timer_stops": true,
+        "drawer_tab4_stops": true,
+        "drawer_tab4_repaints": 0
+      }
+    },
+    "ui_7c3_halo_40_25_and_harmony_no_scrim": {
+      "id": "ui_7c3_halo_40_25_and_harmony_no_scrim",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "halo_ok": true,
+        "harmony_ok": true,
+        "halo": {
+          "halo_intensity_scale": 0.4000000059604645,
+          "halo_brass_scale": 0.25,
+          "halo_scale_ok": true,
+          "knob_peak_outside_rim": 19.87064685762162,
+          "jack_peak_outside_rim": 13.11140872069537,
+          "cell_peak_outside_rim": 13.12305368618816
+        },
+        "harmony_core_delta_luma": [
+          52.16613794665582,
+          30.57719087201129,
+          21.73006207479628
+        ]
+      }
+    },
+    "ui_7c3_settings_about_and_paint_hygiene": {
+      "id": "ui_7c3_settings_about_and_paint_hygiene",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "settings_ok": true,
+        "about_ok": true,
+        "about_panel": [
+          120.0,
+          56.0,
+          720.0,
+          608.0
+        ],
+        "typography": {
+          "title_px": 39.0,
+          "subtitle_px": 15.5,
+          "section_heading_px": 13.5,
+          "sound_title_px": 13.8,
+          "body_px": 13.8,
+          "footer_px": 12.8,
+          "close_px": 12.5
+        },
+        "transparency_files": [],
+        "low_or_medium_resampling": [],
+        "high_resampling_used": true
+      }
+    },
+    "docs_media_ui_screenshots_v110_fresh": {
+      "id": "docs_media_ui_screenshots_v110_fresh",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "ui_main_console.png": {
+          "exists": true,
+          "matches_fresh_snapshot": true,
+          "size": [
+            960,
+            720
+          ],
+          "bytes": 832856,
+          "sha256": "048ce75e89e4acc9b60fb70d5d8edb873250858c0f60069d4487395622cef757",
+          "source": "ui_1_1_0_active_960x720.png"
+        },
+        "ui_advanced_astrolabe.png": {
+          "exists": true,
+          "matches_fresh_snapshot": true,
+          "size": [
+            960,
+            720
+          ],
+          "bytes": 515389,
+          "sha256": "0c122e0086022ad34e4185c3d5406818b7df3a867259f314c00a710a929bf7ef",
+          "source": "ui_1_1_0_tab4_960x720.png"
+        },
+        "ui_advanced_midi.png": {
+          "exists": true,
+          "matches_fresh_snapshot": true,
+          "size": [
+            960,
+            720
+          ],
+          "bytes": 468632,
+          "sha256": "6e07755bd4c780cdffeaeb11deb959d5c3972d914d7c0ff84b06042e3b8e5f9d",
+          "source": "ui_1_1_0_tab5_960x720.png"
+        }
+      }
+    },
+    "dsp_cli_7b_v110_full_regression": {
+      "id": "dsp_cli_7b_v110_full_regression",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "checks": {
+          "apvts_48_frozen": true,
+          "rt_alloc_zero": true,
+          "silence_lt_minus120_dc0": true,
+          "null_bitexact": true,
+          "limiter_ceiling": true,
+          "multi_sr": true,
+          "hibernation": true,
+          "offline_hibernation": true,
+          "hibernation_memory": true,
+          "ragged_blocks": true,
+          "aether_zip": true,
+          "wcet_bench": true
+        },
+        "apvts_count": 48,
+        "rt_alloc": {
+          "mode": "rt-alloc-test",
+          "allocations": 0,
+          "blocks": 64,
+          "samples": 32768,
+          "non_finite": 0,
+          "pass": true
+        },
+        "silence": {
+          "mode": "silence-test",
+          "worst_peak_db": -1000,
+          "max_abs_dc": 0,
+          "dc_offset": 0,
+          "peak_db": -1000,
+          "non_finite": 0,
+          "pass": true
+        },
+        "null": {
+          "mode": "null-test",
+          "frames": 48000,
+          "channels": 2,
+          "sample_rate": 48000,
+          "max_abs_diff": 0,
+          "max_abs_diff_l": 0,
+          "max_abs_diff_r": 0,
+          "stereo_isolation": true,
+          "non_finite": 0,
+          "pass": true
+        },
+        "limiter": {
+          "mode": "limiter-test",
+          "input_peak_dbfs": 12,
+          "output_peak_dbfs": -0.0999998934,
+          "output_peak_db": -0.0999998934,
+          "peak_db": -0.0999998934,
+          "ceiling_dbfs": -0.1,
+          "non_finite": 0,
+          "pass": true
+        },
+        "multi_sr": {
+          "pass": true,
+          "rtf_48k": 0.0148225759,
+          "rtf_96k": 0.0274117235
+        },
+        "hibernation": {
+          "pass": true,
+          "speedup": 198.24458
+        },
+        "offline": {
+          "mode": "offline-hibernation-test",
+          "adapt_offline_sleep_transitions": 0,
+          "adapt_offline_sleeping": false,
+          "adapt_offline_no_sleep": true,
+          "sleeper_went_sleeping": true,
+          "offline_woke_sleeper": true,
+          "offline_wake_transitions": 1,
+          "lock_online_max_abs_diff": 0,
+          "lock_online_sleep_transitions": 0,
+          "lock_offline_sleep_transitions": 0,
+          "bitexact": true,
+          "pass": true
+        },
+        "memory": {
+          "mode": "hibernation-memory-test",
+          "slept": true,
+          "waited_blocks_to_sleep": 188,
+          "wake_transitions": 1,
+          "max_telemetry_diff": 0,
+          "frames_match": true,
+          "frame_counter": 85,
+          "key_index_a": 21,
+          "key_index_b": 21,
+          "clean_after_sleep": true,
+          "non_finite": 0,
+          "pass": true
+        },
+        "ragged": {
+          "pass": true,
+          "allocations": 0,
+          "non_finite": 0
+        },
+        "aether_zip": {
+          "mode": "aether-zip-test",
+          "sample_rate": 48000,
+          "block_size": 64,
+          "blocks": 3000,
+          "ramp_seconds": 4,
+          "stretch_start": 0.5,
+          "stretch_end": 12,
+          "design_updates": 3000,
+          "ramp_max_step_ratio": 0.0194382071,
+          "ramp_step_ok": true,
+          "no_45ms_plateaus": true,
+          "rtf": 0.004666297,
+          "peak_dbfs": -8.00494572,
+          "max_abs_H_loop": 0.984211445,
+          "non_finite": 0,
+          "allocations": 0,
+          "pass": true
+        },
+        "wcet": {
+          "mode": "wcet-bench",
+          "sample_rate": 48000,
+          "attempts": 1,
+          "runs": [
+            {
+              "block_size": 32,
+              "blocks": 45000,
+              "audio_seconds": 30,
+              "p50_us": 9.1,
+              "p95_us": 21.2,
+              "p99_us": 23.2,
+              "p99_9_us": 25.4,
+              "max_us": 60,
+              "deadline_us": 666.667,
+              "p99_9_deadline_ratio": 0.0381,
+              "max_deadline_ratio": 0.09,
+              "max_block_index": 0,
+              "blocks_over_deadline": 0,
+              "non_finite": 0,
+              "allocations": 0
+            },
+            {
+              "block_size": 64,
+              "blocks": 22500,
+              "audio_seconds": 30,
+              "p50_us": 17.5,
+              "p95_us": 30.3,
+              "p99_us": 31.7,
+              "p99_9_us": 34,
+              "max_us": 64.9,
+              "deadline_us": 1333.33,
+              "p99_9_deadline_ratio": 0.0255,
+              "max_deadline_ratio": 0.048675,
+              "max_block_index": 0,
+              "blocks_over_deadline": 0,
+              "non_finite": 0,
+              "allocations": 0
+            }
+          ],
+          "pass": true
+        }
+      }
+    },
+    "dsp_isolation_and_strict_sse2_cfwr": {
+      "id": "dsp_isolation_and_strict_sse2_cfwr",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "dsp_forbidden_files": [],
+        "strict_sse2_policy": true,
+        "cfwr_post_filter_420_present": true
+      }
+    },
+    "portability_msvc_and_arm64_audit": {
+      "id": "portability_msvc_and_arm64_audit",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "cli_GetThreadTimes_msvc": true,
+        "cli_clock_gettime_linux_macos": true,
+        "cli_steady_clock_fallback": true,
+        "simd_neon_detection": true,
+        "simd_msvc_sse2": true,
+        "simd_fpcr_fz": true,
+        "cmake_msvc_static_crt": true,
+        "cmake_use_math_defines": true,
+        "cmake_macos_formats": true,
+        "cmake_snapshot_linux_only": true,
+        "no_raw_M_PI": true,
+        "no_raw_ssize_t": true
+      }
+    },
+    "utf8_source_audit_zero": {
+      "id": "utf8_source_audit_zero",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "offenders": []
+      }
+    },
+    "no_modal_loops_in_vst3": {
+      "id": "no_modal_loops_in_vst3",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "windows_ninja_hits": 0,
+        "cmake_in_snapshot_only": true,
+        "plugin_source_hits": []
+      }
+    },
+    "english_public_facade_zero_cyrillic": {
+      "id": "english_public_facade_zero_cyrillic",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "cyrillic_counts": {
+          "README.md": 0,
+          "DEPLOY.md": 0,
+          "installer/RELEASE_NOTES_v1.1.0.md": 0
+        },
+        "package_macos_cyrillic": 0,
+        "missing_local_links": {
+          "README.md": [],
+          "DEPLOY.md": [],
+          "installer/RELEASE_NOTES_v1.1.0.md": []
+        },
+        "readme_checks": {
+          "badge_version": true,
+          "platform_badge": true,
+          "format_badge": true,
+          "gatekeeper_note": true,
+          "a_b_copy_feature": true,
+          "preset_browser_feature": true,
+          "settings_popover_feature": true,
+          "directional_shadows_feature": true,
+          "bus_1to2_feature": true,
+          "midi_cc_feature": true,
+          "fdn_automation_feature": true,
+          "ci_validators_feature": true
+        },
+        "deploy_checks": {
+          "msvc_section": true,
+          "macos_section": true,
+          "validators_section": true
+        },
+        "release_notes_checks": {
+          "hero_banner": true,
+          "three_ui_screenshots": true,
+          "sha_table_placeholder": true,
+          "windows_macos_instructions": true
+        }
+      }
+    },
+    "github_actions_ci_yaml_valid": {
+      "id": "github_actions_ci_yaml_valid",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "yaml_returncode": 0,
+        "jobs": [
+          "linux-gcc",
+          "windows-msvc",
+          "macos-universal"
+        ],
+        "triggers_ok": true,
+        "jobs_ok": true,
+        "missing_required_tokens": [],
+        "no_publish_commands": true,
+        "yaml_stderr": ""
+      }
+    },
+    "packaging_scripts_syntax_and_macos_zip_contract": {
+      "id": "packaging_scripts_syntax_and_macos_zip_contract",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "bash_n": {
+          "src/scripts/package_macos.sh": true,
+          "src/scripts/package_release.sh": true,
+          "src/scripts/deploy_vst3.sh": true,
+          "src/scripts/bootstrap_deps.sh": true
+        },
+        "macos_package": {
+          "executable": true,
+          "zip_name": true,
+          "component_vst3_app": true,
+          "moduleinfo_check": true,
+          "lipo_universal": true,
+          "readme_macos": true,
+          "installer_command": true,
+          "install_paths": true,
+          "sha256": true
+        },
+        "release_package": {
+          "version": true,
+          "build_dir_override": true,
+          "skip_demo": true,
+          "moduleinfo": true,
+          "cygpath_nsis": true,
+          "bare_sha_names": true,
+          "nsis_build_dir_define": true
+        }
+      }
+    },
+    "local_v110_windows_packages_and_sha256sums": {
+      "id": "local_v110_windows_packages_and_sha256sums",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "exists": true,
+        "sha256sums_lines": [
+          "e8412b7a58ff2324dec78223b34a60d433232881bf7484cef4ff609688be6a5b  VESPERA_v1.1.0_Win64_Setup.exe",
+          "a1820751b45840f6da8283da916bacd10c3a1bf28e7fc0005372d7b897766a01  VESPERA_v1.1.0_Win64_Portable.zip",
+          "743259eb0c0578123623362e0b3eb7fd04a51c03e3fd1ff7d36762042cf2d72b  VESPERA_v1.1.0_Demo_Audio.zip"
+        ],
+        "bare_names": true,
+        "bare_names_set_ok": true,
+        "hashes_verified": true,
+        "portable_entries": [
+          "LICENSE",
+          "README_PORTABLE.txt",
+          "Vespera.exe",
+          "Vespera.vst3/Contents/x86_64-win/Vespera.vst3"
+        ],
+        "portable_structure_ok": true,
+        "portable_readme_v110": true,
+        "setup_version_1_1_0_0": true,
+        "sizes": {
+          "VESPERA_v1.1.0_Win64_Setup.exe": 11620481,
+          "VESPERA_v1.1.0_Win64_Portable.zip": 12622652,
+          "VESPERA_v1.1.0_Demo_Audio.zip": 11874074
+        },
+        "sha256": {
+          "VESPERA_v1.1.0_Win64_Setup.exe": "e8412b7a58ff2324dec78223b34a60d433232881bf7484cef4ff609688be6a5b",
+          "VESPERA_v1.1.0_Win64_Portable.zip": "a1820751b45840f6da8283da916bacd10c3a1bf28e7fc0005372d7b897766a01"
+        }
+      }
+    },
+    "windows_mingw_v110_cross_build_hygiene": {
+      "id": "windows_mingw_v110_cross_build_hygiene",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "vst3_exists": true,
+        "exe_exists": true,
+        "vst3_bytes": 10542570,
+        "exe_bytes": 11747416,
+        "dll_count": 17,
+        "mingw_dlls": [],
+        "exports": [
+          "ExitDll",
+          "GetPluginFactory",
+          "InitDll"
+        ],
+        "vst3_sha256": "b546a1f3220c8fc6eed5cb16f401daa9717ebc0de61a9464c259934fc7361baa",
+        "vst3_md5": "af84a66b023de68bdd52a587a7a0647e",
+        "versioninfo_1_1_0_0": true,
+        "modal_loop_hits": 0
+      }
+    },
+    "windows_system_deploy_v110_md5_no_duplicate": {
+      "id": "windows_system_deploy_v110_md5_no_duplicate",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "source_exists": true,
+        "deploy_exists": true,
+        "per_user_duplicate_absent": true,
+        "source_md5": "af84a66b023de68bdd52a587a7a0647e",
+        "dest_md5": "af84a66b023de68bdd52a587a7a0647e",
+        "md5_match": true,
+        "deployed_version_1_1_0_0": true
+      }
+    },
+    "sdd_sync_spec_changelog_todo": {
+      "id": "sdd_sync_spec_changelog_todo",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "spec_lines": 237,
+        "spec_sections": 7,
+        "spec_ok": true,
+        "changelog_1_1_0_ok": true,
+        "todo_ok": true
+      }
+    },
+    "external_validators_in_ci_or_local": {
+      "id": "external_validators_in_ci_or_local",
+      "status": "PASS",
+      "pass": true,
+      "details": {
+        "pluginval_local": null,
+        "vst3validator_local": null,
+        "auval_local": null,
+        "note": "pluginval/vst3validator/auval are executed in GitHub Actions jobs linux-gcc/windows-msvc/macos-universal"
+      }
+    }
+  }
+}

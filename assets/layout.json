@@ -4117,8 +4117,8 @@
       125,
       33
     ],
-    "current_version": "1.0.0",
-    "target_version": "1.0.0",
+    "current_version": "1.1.0",
+    "target_version": "1.1.0",
     "title": "VESPERA",
     "subtitle": "LUTHIER RESONATOR & AETHER  ·  by FEDOROV",
     "description": "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk.",
@@ -4126,7 +4126,7 @@
       "WARMTH & CHAMBER - Warm valve density and a living wooden soundboard with three voices: Piano, Cello, Organ.",
       "STRINGS & HARMONY - Twenty-four sympathetic strings with an adaptive ear that sing along with your chords, like the sustain pedal of a grand piano."
     ],
-    "footer": "VESPERA v1.0.0  ·  FEDOROV  ·  GNU GPLv3",
+    "footer": "VESPERA v1.1.0  ·  FEDOROV  ·  GNU GPLv3",
     "lines": [
       "LUTHIER RESONATOR & AETHER  ·  by FEDOROV",
       "A homage to late Russian Romanticism and the poetics of Rachmaninoff, the chiaroscuro of Rembrandt, a luthier's workshop of dark flamed walnut and aged brass, and the acoustic silence of a conservatory hall at dusk."

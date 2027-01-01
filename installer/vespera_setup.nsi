@@ -1,4 +1,4 @@
-; VESPERA by FEDOROV — Windows x64 NSIS installer (v1.0.0)
+; VESPERA by FEDOROV — Windows x64 NSIS installer (v1.1.0)
 ; Build: makensis -DROOT=<repo-root> -DOUTFILE=<setup.exe> installer/vespera_setup.nsi
 
 !include "MUI2.nsh"
@@ -8,11 +8,14 @@
   !define ROOT ".."
 !endif
 !ifndef OUTFILE
-  !define OUTFILE "../dist/VESPERA_v1.0.0_Win64_Setup.exe"
+  !define OUTFILE "../dist/VESPERA_v1.1.0_Win64_Setup.exe"
+!endif
+!ifndef BUILD_DIR
+  !define BUILD_DIR "${ROOT}/build_win"
 !endif
 
 !define APP_NAME "VESPERA"
-!define APP_VERSION "1.0.0"
+!define APP_VERSION "1.1.0"
 !define APP_PUBLISHER "FEDOROV"
 !define APP_EXE "Vespera.exe"
 !define VST3_BUNDLE "Vespera.vst3"
@@ -32,10 +35,10 @@ SetCompressor /SOLID lzma
 ShowInstDetails show
 ShowUninstDetails show
 
-VIProductVersion "1.0.0.0"
+VIProductVersion "1.1.0.0"
 VIAddVersionKey /LANG=1033 "ProductName" "${APP_NAME}"
 VIAddVersionKey /LANG=1033 "ProductVersion" "${APP_VERSION}"
-VIAddVersionKey /LANG=1033 "FileVersion" "1.0.0.0"
+VIAddVersionKey /LANG=1033 "FileVersion" "1.1.0.0"
 VIAddVersionKey /LANG=1033 "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey /LANG=1033 "FileDescription" "VESPERA by FEDOROV Installer"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) FEDOROV - GNU GPLv3"
@@ -104,7 +107,7 @@ SectionEnd
 ; ---------------------------------------------------------------------------
 Section "VST3 Plugin (64-bit)" SEC_VST3
   SetOutPath "${VST3_TARGET}"
-  File /r "${ROOT}/build_win/Vespera_artefacts/Release/VST3/${VST3_BUNDLE}/*.*"
+  File /r "${BUILD_DIR}/Vespera_artefacts/Release/VST3/${VST3_BUNDLE}/*.*"
   WriteRegStr HKLM "${APP_REG_KEY}" "VST3Dir" "${VST3_TARGET}"
   WriteRegStr HKLM "${UNINST_REG_KEY}" "VST3Dir" "${VST3_TARGET}"
 SectionEnd
@@ -114,7 +117,7 @@ SectionEnd
 ; ---------------------------------------------------------------------------
 Section "Standalone Application" SEC_STANDALONE
   SetOutPath "$INSTDIR"
-  File "${ROOT}/build_win/Vespera_artefacts/Release/Standalone/${APP_EXE}"
+  File "${BUILD_DIR}/Vespera_artefacts/Release/Standalone/${APP_EXE}"
   File "${ROOT}/LICENSE"
   SetOutPath "$INSTDIR"
   CreateDirectory "$SMPROGRAMS\FEDOROV"

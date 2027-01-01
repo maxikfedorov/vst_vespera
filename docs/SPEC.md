@@ -1,4 +1,4 @@
-# VESPERA — As-Is спецификация репозитория (v1.0.0 + Итерации 7B/7C/7C.2/7C.3)
+# VESPERA — As-Is спецификация репозитория (v1.1.0, Итерации 7B/7C/7C.2/7C.3/7D)
 
 Документ строго **As-Is**: описывает только то, что реально существует в репозитории сейчас.
 
@@ -6,10 +6,10 @@
 
 - Продукт: **VESPERA by FEDOROV** — Luthier Resonator, ML Sympathetic Harp & Bright Stretch Reverb
   для баритона и гитары (Stereo VST3 & Standalone, Linux headless CLI QA; AU/VST3/Standalone macOS
-  Universal в CMake-политике), GNU GPLv3, версия `1.0.0` (бамп на `1.1.0` — в `7D`).
+  Universal, Windows x64 VST3/Standalone; CI Linux/Windows/macOS), GNU GPLv3, версия `1.1.0`.
 - Боевой C++20/SSE2 DSP-тракт: `WARMTH + CHAMBER + STRINGS + ML Harmony Brain + AETHER`; 48 APVTS ID
   заморожены; `src/dsp/` не включает JUCE/APVTS/IO.
-- Боевой UI `v1.0.0` в полише `7C.3` — главная консоль `960×720` + выдвижная шторка `ADVANCED`
+- Боевой UI `v1.1.0` в полише `7C.3` — главная консоль `960×720` + выдвижная шторка `ADVANCED`
   (`y=360..720`, `170 ms` slide, 5 вкладок, 36 контролов); раскладка/позиции элементов не менялись,
   добавлены кнопка `A↔B copy`, встроенные `PresetBrowserPopover` (2 колонки, центрирован под
   капсулой) и `SettingsPopover` (справа под шестерёнкой), `SavePresetOverlay`, `AboutOverlay` с
@@ -20,15 +20,17 @@
 - Документы: `README.md`, `DEPLOY.md`, `LICENSE` (GNU GPLv3), `docs/MANIFEST.md`,
   `docs/PARAMETER_REGISTRY.md`, `docs/RESEARCH_DSP.md`, `docs/RESEARCH_ACOUSTIC.md`,
   `docs/POSTMORTEM_BEST_PRACTICES.md`, RFC/отчёты `iter_1a/`..`iter_7a/`, `iter_7b/`, `iter_7c/`,
-  `iter_7c2/`, `iter_7c3/`.
+  `iter_7c2/`, `iter_7c3/`, `iter_7d/`; английские `README.md`, `DEPLOY.md`,
+  `installer/RELEASE_NOTES_v1.1.0.md`.
 
 ## 2. Структура репозитория (фактически существующие файлы)
 
-- Корень: `CMakeLists.txt` (`project(Vespera VERSION 1.0.0)`), `README.md`, `DEPLOY.md`, `LICENSE`,
-  `CHANGELOG.md`, `TODO.md`, `.gitignore`, `AGENTS.md`, `requirements.txt`, `docs/`, `src/`,
-  `cmake/`, `assets/`, `installer/`, `data/test_inputs/.gitkeep`, `user/` (read-only).
-- `installer/`: `vespera.rc` (`IDI_ICON1` + `VERSIONINFO 1.0.0.0`, `FEDOROV`, `VESPERA`),
-  `vespera_setup.nsi` (NSIS MUI2 `v1.0.0`), фирменные 24-bit BMP, `RELEASE_NOTES_v1.0.0.md`.
+- Корень: `CMakeLists.txt` (`project(Vespera VERSION 1.1.0)`), `README.md`, `DEPLOY.md`, `LICENSE`,
+  `CHANGELOG.md`, `TODO.md`, `.github/workflows/ci.yml`, `.gitignore`, `AGENTS.md`, `requirements.txt`,
+  `docs/`, `src/`, `cmake/`, `assets/`, `installer/`, `data/test_inputs/.gitkeep`, `user/` (read-only).
+- `installer/`: `vespera.rc` (`IDI_ICON1` + `VERSIONINFO 1.1.0.0`, `FEDOROV`, `VESPERA`),
+  `vespera_setup.nsi` (NSIS MUI2 `v1.1.0`, `BUILD_DIR` define), фирменные 24-bit BMP,
+  `RELEASE_NOTES_v1.0.0.md`, `RELEASE_NOTES_v1.1.0.md`.
 - `src/dsp/`: `parameter_registry.h`, `fast_math.h` (+`exp2Approx`/`exp2ApproxVec`),
   `simd_compat.h` (кроссплатформенный слой SSE2/NEON, HIIR aliases, `mix16_u8`, `ScopedNoDenormals`),
   `warmth_stage.h`, `chamber_stage.h`, `ml_harmony_brain.h`, `vespera_harmnet_weights.h` (50 745 B),
@@ -49,12 +51,14 @@
   about_text`, 7C `ab_copy/save_overlay/shadows/halo/advanced_word/advanced_ticks/chevron_fade`,
   idle-аудит, `--perf-bench`, `--hidpi-parity-test`, `--slide-close-ghosting-test`,
   `--audio-wcet-bench`).
-- `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `package_release.sh`,
-  `build_iter_6_media.py`, `render_demo_audio.py`, `calibrate_ui_5a.py`, `build_ui_7c_assets.py`,
-  `audit_iter_0.py`, `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..
-  `validate_iter_6.py`, `validate_iter_7b.py`, `validate_iter_7c.py`, `validate_iter_7c2.py`,
-  `validate_iter_7c3.py`, `render_7c3_previews.py`, прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`.
-- `assets/` (`37` файлов, `3 503 688 B` = `3.3414 MiB` при бюджете `6.0 MiB`): 4 TTF,
+- `src/scripts/`: `bootstrap_deps.sh`, `bootstrap_env.sh`, `deploy_vst3.sh`, `package_release.sh`
+  (Windows MSVC/MinGW, `moduleinfo.json`, `--skip-demo`, bare `SHA256SUMS`), `package_macos.sh`
+  (Universal zip + `README_MACOS.txt` + `Install_VESPERA_macOS.command`), `build_iter_6_media.py`,
+  `render_demo_audio.py`, `calibrate_ui_5a.py`, `build_ui_7c_assets.py`, `audit_iter_0.py`,
+  `generate_test_inputs.py`, `vespera_eval.py`, `validate_iter_1a.py`..`validate_iter_6.py`,
+  `validate_iter_7b.py`, `validate_iter_7c.py`, `validate_iter_7c2.py`, `validate_iter_7c3.py`,
+  `validate_iter_7d.py`, `render_7c3_previews.py`, прототипы `proto_*`, `eda_*`, `train_harmnet_3a.py`.
+- `assets/` (`37` файлов, `3 503 717 B` = `3.3414 MiB` при бюджете `6.0 MiB`): 4 TTF,
   `console_plate.jpg` (`2304×1728`), 5 плит `pedal_plate_*.jpg` и `pedal_alpha_mask.png` (`1536×1536`),
   `knob_pedal.png`, `knob_console_brass.png`, `toggle_harmony_3pos.png`,
   `voicing_labels_highlight.png`, `switch_ab_2pos.png`, `fs_button.png`, 7 иконок + `icon_copy.png`
@@ -65,18 +69,22 @@
   (7-слойный DIB `16..256 px`), `layout.json` (+`top.ab_copy`, `bottom.advanced_handle.glow_rect`,
   `effects_7c`, `effects_7c2`, `top.about.hover_rect`, `controls.harmony.highlight_rect/word_rects`),
   `advanced_layout.json` (`about_overlay` с `typography` 7C.3), `presets_5a.json`.
-- `docs/media/` (`8` файлов, `2 997 414 B`): hero/editorial/macro/avatar и 3 UI-снимка.
+- `docs/media/` (`8` файлов): hero/editorial/macro/avatar и 3 живых UI-снимка `v1.1.0` (`ui_main_console.png`, `ui_advanced_astrolabe.png`, `ui_advanced_midi.png`).
 - `docs/iterations/iter_7b/plots/validation_iter_7b.json`;
   `docs/iterations/iter_7c/{iter_7c_report.md,plots/*.png,plots/validation_iter_7c.json}`;
   `docs/iterations/iter_7c2/{iter_7c2_report.md,plots/*.png,plots/validation_iter_7c2.json}`;
-  `docs/iterations/iter_7c3/{iter_7c3_report.md,plots/*.png,plots/validation_iter_7c3.json}`.
+  `docs/iterations/iter_7c3/{iter_7c3_report.md,plots/*.png,plots/validation_iter_7c3.json}`;
+  `docs/iterations/iter_7d/{iter_7d_report.md,plots/*.png,plots/validation_iter_7d.json}`.
 
 ## 3. Сборка, toolchain и зависимости
 
 - Политика флагов (`CMakeLists.txt`): Linux GCC/Clang и MinGW-w64 — строго
   `-O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2` (без AVX/AVX2/native);
-  MSVC x64 — `/O2 /fp:precise /EHsc /bigobj` (без `/arch:AVX*`); macOS Apple — `-O3 -fno-math-errno
-  -ffp-contract=fast` без x86-only флагов. `CMAKE_CXX_STANDARD 20`.
+  MSVC x64 — `/O2 /fp:precise /EHsc /bigobj` (без `/arch:AVX*`), static CRT `/MT`
+  (`CMAKE_MSVC_RUNTIME_LIBRARY`) + `_USE_MATH_DEFINES`; macOS Apple — `-O3 -fno-math-errno
+  -ffp-contract=fast` без x86-only флагов, `arm64;x86_64`, `CMAKE_OSX_DEPLOYMENT_TARGET=11.0`.
+  `CMAKE_CXX_STANDARD 20`; `vespera_cli` timing: `GetThreadTimes` (Windows) /
+  `clock_gettime(CLOCK_THREAD_CPUTIME_ID)` (Linux/macOS) / `steady_clock` fallback.
 - Зависимости: `external/JUCE` `7.0.12`, `external/hiir` `v1.50` (внешние ML-рантаймы не подключены).
   Python `.venv` 3.10.12: `numpy 2.0.2`, `scipy 1.14.1`, `matplotlib 3.9.4`, `soundfile 0.13.1`,
   `Pillow 11.3.0`.
@@ -84,12 +92,18 @@
   `vespera_cli`, `vespera_ui_snapshot` (`JUCE_MODAL_LOOPS_PERMITTED=1` только здесь, только Linux),
   `Vespera_VST3`, `Vespera_Standalone`.
 - Windows MinGW-w64 posix cross (`build_win/`, gitignored): `VST3_AUTO_MANIFEST FALSE`, `strip`,
-  `installer/vespera.rc` для `WIN32`; сборка `7C.3`: `Vespera.vst3` `10 542 570 B`
-  (SHA-256 `93d3309a…`, MD5 `a9a2a7e7…`), `Vespera.exe` `11 747 416 B`, `0` MinGW DLL,
-  3 экспорта (`ExitDll/GetPluginFactory/InitDll`), 0 modal loops; задеплоен в
+  `installer/vespera.rc` для `WIN32`; сборка `1.1.0`: `Vespera.vst3` `10 542 570 B`
+  (SHA-256 `b546a1f3…`, MD5 `af84a66b…`), `Vespera.exe` `11 747 416 B`, `VERSIONINFO 1.1.0.0`,
+  `0` MinGW DLL, 3 экспорта (`ExitDll/GetPluginFactory/InitDll`), 0 modal loops; задеплоен в
   `C:\Program Files\Common Files\VST3\Vespera.vst3` (MD5 совпал, per-user дубль отсутствует).
-- Windows MSVC: `VST3_AUTO_MANIFEST TRUE`; macOS: `FORMATS AU VST3 Standalone`, `BUNDLE_ID
-  com.fedorov.vespera`, `Fedr`/`Vspa`, AU по умолчанию `aumx` (`Needs MIDI Input`, MIDI CC).
+- Windows MSVC: `VST3_AUTO_MANIFEST TRUE`, static CRT; macOS: `FORMATS AU VST3 Standalone`,
+  `BUNDLE_ID com.fedorov.vespera`, `Fedr`/`Vspa`, AU `aumx` (`Needs MIDI Input`, MIDI CC),
+  Xcode Universal `arm64;x86_64`.
+- CI `.github/workflows/ci.yml`: jobs `linux-gcc` (GCC/Ninja, CLI, xvfb snapshot, pinned
+  `pluginval v1.0.3` lvl 10, `vst3validator` из `vst3sdk v3.7.11_build_10`), `windows-msvc`
+  (VS2022 x64, `moduleinfo.json`, `dumpbin` exports/static CRT, CLI, `pluginval`/`vst3validator`,
+  Setup/Portable/SHA-256), `macos-universal` (Xcode, `lipo`, CLI arm64, ad-hoc codesign,
+  `auval -v aumx Vspa Fedr`, `pluginval`/`vst3validator`, `package_macos.sh`).
 - `VesperaAssets`: BinaryData вшивает `assets/*.ttf`, `*.png`, `*.jpg`, `*.json` (`.ico` не вшивается).
 
 ## 4. C++20 DSP-тракт `WARMTH + STRINGS + CHAMBER + ML + AETHER` и 48 параметров
@@ -178,7 +192,7 @@
 - **AboutOverlay**: карточка `[120,56,720,608]` с заголовком `VESPERA` (`39 px`), подзаголовком
   `LUTHIER RESONATOR & AETHER · by FEDOROV` (`15.5 px`), секциями `THE SOUND` (`WARMTH & CHAMBER`,
   `STRINGS & HARMONY`, `AETHER`) и `THE AESTHETIC` (`13.8 px`, заголовки секций `13.5 px`),
-  футером `VESPERA v1.0.0 · FEDOROV · GNU GPLv3` (`12.8 px`) и кнопкой `Close` (`12.5 px`);
+  футером `VESPERA v1.1.0 · FEDOROV · GNU GPLv3` (`12.8 px`) и кнопкой `Close` (`12.5 px`);
   developer-жаргон отсутствует.
 - **`AdvancedDrawer`**: `y=360..720`, `170 ms` slide, 5 вкладок, 36/36 контролов (29 Float, 6 Choice,
   `SYS_MIDI_CHANNEL`), `SpotlightOverlay`, `ChromaAstrolabe`, `MidiCcMapPanel`.
@@ -190,35 +204,34 @@
   `--audio-wcet-bench`, `--perf-bench`, `--hidpi-parity-test`, `--slide-close-ghosting-test`,
   `--iter7c3-previews`.
 
-## 6. Валидация `validate_iter_7c3.py` и результаты
+## 6. Валидация `validate_iter_7d.py` и результаты
 
-- `src/scripts/validate_iter_7c3.py` → `docs/iterations/iter_7c3/plots/validation_iter_7c3.json`:
-  **22 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`). 7C.3-гейты:
-  `halo_visible_smooth_40_pedal_25_brass` (scale `0.40/0.25`, peaks `19.87/13.11/13.12`, edge `≈0`);
-  `harmony_no_scrim_active_highlight` (scrim удалён, snapshot deltas `+46.6/+33.1/+33.2`);
-  `settings_scale_buttons_roomy` (`[632,92,282,376]`, кнопки `46×26`, зазор `5`, радиус `4.8`);
-  `about_larger_typography_no_jargon` (panel `[120,56,720,608]`, кегли `39/15.5/13.5/13.8/12.8/12.5`).
-- 7C.2-регрессия: `pedal_shadow_deeper_visible_unclipped` (asset max α `234`, border `0`, ratio `8.9`;
-  rendered outside dark `3.29/4.04`); `knob_shadows_stronger_and_voicing_scaled` (knob max α `179`,
-  ratio `14.18/11.95`; `VOICING` shadow width `75.43 = 96×44/56`); `fedorov_hover_glow` (borders `0`,
-  cursor hand, tooltip `About VESPERA`); `preset_browser_popover` (rect `[260,92,440,340]`,
-  left `148`, 7 категорий, counts `4/3/3/2/2`, delete user file/entry); `context_menus_positioned`
-  (2 `showMenuAsync`/2 `withTargetScreenArea`).
-- Регрессия и гигиена: `ui_snapshots_7c3_suite_and_regression` (23/23 self-tests),
-  `gui_idle_zero_cpu` (`idle_repaint_count=0`), `ab_copy_and_save_overlay_regression`,
-  `advanced_word_ticks_chevron_regression` (drag `0.266 ms`, dirty `0.0238`, dims `166.7 ms`),
-  `no_transparency_layers_and_high_resampling_only`, `utf8_source_audit_zero`,
-  `no_modal_loops_in_vst3`, `dsp_rt_alloc_zero_and_baseline` (`rt-alloc 0`, silence `< -120 dBFS`,
-  null `0.0`), `assets_le_6mib` (`3.3414 MiB`, 37 файлов), `asset_builder_and_layout_nodes`,
-  `windows_mingw_cross_build_hygiene` (`Vespera.vst3` `10 542 570 B`, SHA-256 `93d3309a…`),
-  `external_validators_available_or_deferred_to_7d`.
+- `src/scripts/validate_iter_7d.py` → `docs/iterations/iter_7d/plots/validation_iter_7d.json`:
+  **21 PASS / 0 FAIL** (`all_pass=true`, версия `1.1.0`): `version_1_1_0_everywhere`,
+  `assets_le_6mib` (`3.3414 MiB`), `ui_snapshots_v110_suite_23_selftests` (23/23, статус
+  `VESPERA v1.1.0 · 48 APVTS · Stereo`), `gui_idle_zero_cpu` (`0` repaint),
+  `ui_7c3_halo_40_25_and_harmony_no_scrim`, `ui_7c3_settings_about_and_paint_hygiene`,
+  `docs_media_ui_screenshots_v110_fresh`, `dsp_cli_7b_v110_full_regression` (48 APVTS, RT-alloc 0,
+  null 0.0, silence < -120 dBFS, limiter <= -0.09 dBFS, multi-SR, hibernation/offline/memory,
+  ragged, aether-zip, WCET), `dsp_isolation_and_strict_sse2_cfwr`, `portability_msvc_and_arm64_audit`,
+  `utf8_source_audit_zero`, `no_modal_loops_in_vst3`, `english_public_facade_zero_cyrillic`,
+  `github_actions_ci_yaml_valid`, `packaging_scripts_syntax_and_macos_zip_contract`,
+  `local_v110_windows_packages_and_sha256sums`, `windows_mingw_v110_cross_build_hygiene`,
+  `windows_system_deploy_v110_md5_no_duplicate`, `sdd_sync_spec_changelog_todo`.
+- 7C.3 UI: halo `40%` pedal / `25%` brass (peaks `19.87/13.11/13.12 luma`), `HARMONY` без scrim,
+  `SettingsPopover [632,92,282,376]` кнопки `46×26` radius `4.8`, `AboutOverlay [120,56,720,608]`
+  кегли `39/15.5/13.5/13.8/12.8/12.5`; тени/VOICING/browser/context-меню без регрессий.
+- Локальные пакеты `v1.1.0` в `dist/` (gitignored): Setup `11 620 481 B` SHA-256 `e8412b7a…`,
+  Portable `12 622 652 B` SHA-256 `a1820751…`, Demo `11 874 074 B` SHA-256 `743259eb…`;
+  `SHA256SUMS.txt` с голыми именами (3× `OK`); MinGW fallback без `moduleinfo.json`.
 
 ## 7. Текущая граница: что отсутствует в git-репозитории
 
-- `dist/` (релизные пакеты `v1.0.0`), `build_linux/`, `build_win/`, `external/`, `.venv/`, `.temp/` —
-  gitignored; артефакты воспроизводятся `src/scripts/package_release.sh` и CMake.
+- `dist/` (локальные пакеты `v1.1.0`), `build_linux/`, `build_win/`, `build_msvc/`, `build_macos/`,
+  `external/`, `.venv/`, `.temp/` — gitignored; артефакты воспроизводятся `package_release.sh`,
+  `package_macos.sh` и CMake.
 - `user/` — read-only материал Заказчика, исключён из git (`.gitignore`) и из релизных пакетов.
-- `docs/iterations/iter_7c3/` содержит отчёт, JSON валидатора (22 PASS), 5 превью-коллажей и
-  9 снимков `ui_7c3_*`; ветка `main` содержит коммиты `7A`, `7B`, `7C`, `7C.2` и `7C.3`; `git push`,
-  теги и GitHub Release не выполнялись (только по прямой команде Заказчика в `7D`). Опубликованный
-  GitHub Release `v1.0.0` остаётся актуальным релизом.
+- `docs/iterations/iter_7d/` содержит отчёт, JSON валидатора (21 PASS), `ui_1_1_0_snapshot.json` и
+  свежие снимки `v1.1.0`; ветка `main` содержит `7A`..`7D`; `git push`, теги и GitHub Release
+  не выполнялись (только по прямой команде Заказчика). Опубликованный GitHub Release `v1.0.0`
+  остаётся актуальным; публикация `v1.1.0` ожидает запуска CI по команде Заказчика.

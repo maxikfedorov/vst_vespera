@@ -19,6 +19,15 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
+    #ifndef NOMINMAX
+        #define NOMINMAX
+    #endif
+    #include <windows.h>
+#elif defined(__linux__) || defined(__APPLE__)
+    #include <time.h>
+#endif
+
 using namespace vespera;
 
 // ---------------------------------------------------------------------------
@@ -1488,13 +1497,23 @@ int runKnobSweepBench(const Args& args)
 
 double threadCpuSeconds() noexcept
 {
-#if defined(__linux__)
+#if defined(_WIN32)
+    FILETIME createTime {}, exitTime {}, kernelTime {}, userTime {};
+    if (GetThreadTimes(GetCurrentThread(), &createTime, &exitTime, &kernelTime, &userTime))
+    {
+        ULARGE_INTEGER k {}, u {};
+        k.LowPart = kernelTime.dwLowDateTime;
+        k.HighPart = kernelTime.dwHighDateTime;
+        u.LowPart = userTime.dwLowDateTime;
+        u.HighPart = userTime.dwHighDateTime;
+        return static_cast<double>(k.QuadPart + u.QuadPart) * 1.0e-7;
+    }
+#elif defined(__linux__) || defined(__APPLE__)
     timespec ts {};
-    clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
-    return static_cast<double>(ts.tv_sec) + 1.0e-9 * static_cast<double>(ts.tv_nsec);
-#else
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    if (clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts) == 0)
+        return static_cast<double>(ts.tv_sec) + 1.0e-9 * static_cast<double>(ts.tv_nsec);
 #endif
+    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
 double percentileSorted(const std::vector<double>& v, double q)
