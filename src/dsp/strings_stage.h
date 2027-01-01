@@ -30,7 +30,10 @@ public:
     {
         sr_ = (sampleRate > 0.0) ? sampleRate : 48000.0;
         const double minFreq = 440.0 * std::pow(2.0, (36.0 - 69.0) / 12.0) * 0.99;
-        maxLen_ = std::max(64, static_cast<int>(std::ceil(sr_ / minFreq)) + 160);
+        // Headroom for the DC-blocker phase-delay term in resolveDelay(): at
+        // high sample rates its negative contribution can push nInt beyond
+        // the bare sr/minFreq period, so keep a generous safety margin.
+        maxLen_ = std::max(64, static_cast<int>(std::ceil(1.5 * sr_ / minFreq)) + 512);
         delay_.assign(static_cast<std::size_t>(kNumStrings) * static_cast<std::size_t>(maxLen_), 0.0f);
         for (int i = 0; i < kNumStrings; ++i)
             offset_[i] = i * maxLen_;
@@ -563,12 +566,14 @@ private:
                 std::pow(10.0, -3.0 / (std::max(t60[i], 0.15) * freqsEff[i])), 0.9998));
             gLoop_[i] = std::max(gDecay_[i], 0.0f);
             resolveDelay(freqsEff[i], alphaI[i], dispA_, dcR, nInt_[i], baseDelta_[i]);
+            nInt_[i] = std::clamp(nInt_[i], 1, maxLen_ - 4);
             baseA1_[i] = (1.0f - baseDelta_[i]) / (1.0f + baseDelta_[i]);
             a1Run_[i] = baseA1_[i];
             c1Run_[i] = baseA1_[i] + dispA_;
             c2Run_[i] = baseA1_[i] * dispA_;
-            tapDelay_[i] = std::max(1, static_cast<int>(kTapFraction[i] *
-                                                        static_cast<float>(nInt_[i] + 1)));
+            tapDelay_[i] = std::clamp(static_cast<int>(kTapFraction[i] *
+                                                        static_cast<float>(nInt_[i] + 1)),
+                                      1, maxLen_ - 1);
         }
         celloAtt_ = static_cast<float>(1.0 - std::exp(-1.0 / (std::clamp(45.0 + 0.433 * swellMs, 45.0, 110.0) * 1.0e-3 * sr_)));
         loopConfigured_ = true;

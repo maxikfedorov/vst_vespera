@@ -34,7 +34,7 @@ jobs:
             python3 python3-venv \
             libasound2-dev libfreetype6-dev libfontconfig1-dev \
             libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev \
-            libgl1-mesa-dev libxi-dev libxext-dev libgtk-3-dev xvfb
+            libgl1-mesa-dev libxi-dev libxext-dev libgtk-3-dev libgtkmm-3.0-dev xvfb
 
       - name: Cache pinned external dependencies
         id: cache-external
@@ -420,17 +420,36 @@ jobs:
         run: |
           set -euo pipefail
           ART="build_macos/Vespera_artefacts/Release"
-          mkdir -p "$HOME/Library/Audio/Plug-Ins/Components" "$HOME/Library/Audio/Plug-Ins/VST3"
-          rm -rf "$HOME/Library/Audio/Plug-Ins/Components/Vespera.component" \
-                 "$HOME/Library/Audio/Plug-Ins/VST3/Vespera.vst3"
-          cp -R "$ART/AU/Vespera.component" "$HOME/Library/Audio/Plug-Ins/Components/"
-          cp -R "$ART/VST3/Vespera.vst3" "$HOME/Library/Audio/Plug-Ins/VST3/"
-          codesign --force --deep --sign - "$HOME/Library/Audio/Plug-Ins/Components/Vespera.component"
-          codesign --force --deep --sign - "$HOME/Library/Audio/Plug-Ins/VST3/Vespera.vst3"
+          USER_COMP="$HOME/Library/Audio/Plug-Ins/Components"
+          USER_VST="$HOME/Library/Audio/Plug-Ins/VST3"
+          SYS_COMP="/Library/Audio/Plug-Ins/Components"
+          mkdir -p "$USER_COMP" "$USER_VST"
+          rm -rf "$USER_COMP/Vespera.component" "$USER_VST/Vespera.vst3"
+          cp -R "$ART/AU/Vespera.component" "$USER_COMP/"
+          cp -R "$ART/VST3/Vespera.vst3" "$USER_VST/"
+          xattr -cr "$USER_COMP/Vespera.component" "$USER_VST/Vespera.vst3"
+          codesign --force --deep --sign - "$USER_COMP/Vespera.component"
+          codesign --force --deep --sign - "$USER_VST/Vespera.vst3"
+          echo "=== AU Info.plist ==="
+          plutil -p "$USER_COMP/Vespera.component/Contents/Info.plist"
+          # Also install the AU system-wide (auval can ignore user-only bundles
+          # on some runner images) and refresh the AudioComponentRegistrar cache.
+          sudo mkdir -p "$SYS_COMP"
+          sudo rm -rf "$SYS_COMP/Vespera.component"
+          sudo cp -R "$USER_COMP/Vespera.component" "$SYS_COMP/"
+          sudo xattr -cr "$SYS_COMP/Vespera.component"
+          sudo codesign --force --deep --sign - "$SYS_COMP/Vespera.component"
+          sudo killall -9 AudioComponentRegistrar 2>/dev/null || true
+          killall -9 AudioComponentRegistrar 2>/dev/null || true
+          sleep 2
 
       - name: auval (aumx Vspa Fedr)
         run: |
           set -euo pipefail
+          echo "=== auval -a (Vespera entries) ==="
+          auval -a 2>&1 | grep -i -E "Vspa|Vespera|Fedr" || true
+          echo "=== auval -l (Vespera entries) ==="
+          auval -l 2>&1 | grep -i -E "Vspa|Vespera|Fedr" || true
           auval -v aumx Vspa Fedr | tee auval.log
           grep -q "AU VALIDATION SUCCEEDED" auval.log
 
