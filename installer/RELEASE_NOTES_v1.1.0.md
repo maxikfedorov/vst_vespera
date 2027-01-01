@@ -67,7 +67,8 @@ DAW contract hardening, cross-platform Apple Silicon / Intel Universal support, 
 ### macOS Universal (macOS 11+, arm64 + x86_64)
 
 1. Download and unpack **`VESPERA_v1.1.0_macOS_Universal.zip`**.
-2. Run **`Install_VESPERA_macOS.command`** (double-click or from Terminal), or copy manually:
+2. Open the unpacked `macos_stage` folder and run **`Install_VESPERA_macOS.command`**
+   (double-click or from Terminal), or copy manually:
    - `Vespera.component` → `~/Library/Audio/Plug-Ins/Components/`
    - `Vespera.vst3` → `~/Library/Audio/Plug-Ins/VST3/`
    - `Vespera.app` → `/Applications/`
@@ -83,16 +84,17 @@ xattr -cr ~/Library/Audio/Plug-Ins/Components/Vespera.component \
 
 ## Release artifacts and SHA-256
 
-The workflow uploads the platform artifacts; final release hashes are filled from the CI artifacts
-before publication. Replacement placeholders are marked `TBD` until the release build is published.
+All artifacts are built and validated by GitHub Actions CI run
+[`53214973752`](https://github.com/maxikfedorov/vst_vespera/actions/runs/53214973752) on all three
+platforms (Linux, Windows MSVC, macOS Universal) and verified with SHA-256 checksums.
 
 | Artifact | Contents | Size | SHA-256 |
 | :--- | :--- | :---: | :--- |
-| **`VESPERA_v1.1.0_Win64_Setup.exe`** | Windows x64 NSIS installer: VST3 with `moduleinfo.json` + Standalone + uninstaller | TBD | `TBD` |
-| **`VESPERA_v1.1.0_Win64_Portable.zip`** | Portable VST3 bundle (with `moduleinfo.json`), `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt` | TBD | `TBD` |
-| **`VESPERA_v1.1.0_macOS_Universal.zip`** | AU `aumf`, VST3 with `moduleinfo.json`, Standalone `.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` | TBD | `TBD` |
-| **`VESPERA_v1.1.0_Demo_Audio.zip`** | 5 loudness-matched WAV files (`-20 LUFS`, 24-bit / 48 kHz) + `README_DEMO.txt` | TBD | `TBD` |
-| **`SHA256SUMS.txt`** | Bare-name checksums for Windows packages / demo audio | — | — |
+| **`VESPERA_v1.1.0_Win64_Setup.exe`** | Windows x64 NSIS installer: VST3 with `moduleinfo.json` + Standalone + uninstaller | `5,243,384 B` | `56a495e887b2c29de3b4a71052c807661df53388e79372605a7865d1ab020191` |
+| **`VESPERA_v1.1.0_Win64_Portable.zip`** | Portable VST3 bundle (with `moduleinfo.json`), `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt` | `9,197,342 B` | `7f8a6a5a73e516bcd39607766ce9a5d51ec9fe86173334fe802e1167ea3258de` |
+| **`VESPERA_v1.1.0_macOS_Universal.zip`** | AU `aumf`, VST3 with `moduleinfo.json`, Standalone `.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` | `34,572,630 B` | `c805384e8914f7e68253e1da7f777f81fa4c33a75b9369a19fd3fe4d4f9a5fad` |
+| **`VESPERA_v1.1.0_Demo_Audio.zip`** | 5 loudness-matched WAV files (`-20 LUFS`, 24-bit / 48 kHz) + `README_DEMO.txt` | `11,874,074 B` | `743259eb0c0578123623362e0b3eb7fd04a51c03e3fd1ff7d36762042cf2d72b` |
+| **`SHA256SUMS.txt`** | Bare-name checksums for all 4 packages | — | — |
 
 > **Signing note:** Windows `Setup.exe` and the macOS Universal build are distributed unsigned for
 > `v1.1.0` under GNU GPLv3; verify downloads with the published SHA-256 hashes. SignPath Foundation

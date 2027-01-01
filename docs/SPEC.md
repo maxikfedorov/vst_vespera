@@ -20,7 +20,7 @@
 - Документы: `README.md`, `DEPLOY.md`, `LICENSE` (GNU GPLv3), `docs/MANIFEST.md`,
   `docs/PARAMETER_REGISTRY.md`, `docs/RESEARCH_DSP.md`, `docs/RESEARCH_ACOUSTIC.md`,
   `docs/POSTMORTEM_BEST_PRACTICES.md`, RFC/отчёты `iter_1a/`..`iter_7a/`, `iter_7b/`, `iter_7c/`,
-  `iter_7c2/`, `iter_7c3/`, `iter_7d/`; английские `README.md`, `DEPLOY.md`,
+  `iter_7c2/`, `iter_7c3/`, `iter_7d/`, `iter_7e/`; английские `README.md`, `DEPLOY.md`,
   `installer/RELEASE_NOTES_v1.1.0.md`.
 
 ## 2. Структура репозитория (фактически существующие файлы)
@@ -232,6 +232,10 @@
   `package_macos.sh` и CMake.
 - `user/` — read-only материал Заказчика, исключён из git (`.gitignore`) и из релизных пакетов.
 - `docs/iterations/iter_7d/` содержит отчёт, JSON валидатора (21 PASS), `ui_1_1_0_snapshot.json` и
-  свежие снимки `v1.1.0`; ветка `main` содержит `7A`..`7D`; `git push`, теги и GitHub Release
-  не выполнялись (только по прямой команде Заказчика). Опубликованный GitHub Release `v1.0.0`
-  остаётся актуальным; публикация `v1.1.0` ожидает запуска CI по команде Заказчика.
+  свежие снимки `v1.1.0`; `docs/iterations/iter_7e/iter_7e_report.md` фиксирует CI run `53214973752`
+  (3/3 PASS), фиксы 7E и публикацию релиза.
+- GitHub Release `v1.1.0` опубликован (тег `v1.1.0`, `--latest`, 5 ассетов): `Win64_Setup.exe`
+  `5 243 384 B` SHA-256 `56a495e8…`, `Win64_Portable.zip` `9 197 342 B` SHA-256 `7f8a6a5a…`,
+  `macOS_Universal.zip` `34 572 630 B` SHA-256 `c805384e…`, `Demo_Audio.zip` `11 874 074 B`
+  SHA-256 `743259eb…`, `SHA256SUMS.txt` (4× `OK`); MSVC/macOS артефакты собраны в CI
+  (Linux/Windows/macOS 3/3 PASS: `pluginval` lvl 10, `vst3validator` 47/47, `auval -v aumf Vspa Fedr`).
