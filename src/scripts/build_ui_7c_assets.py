@@ -614,7 +614,8 @@ def update_layout() -> dict:
         "halo_gold_hover": 0.30,
         "halo_gold_drag": 0.38,
         "voicing_shadow_scale": 44.0 / KNOB_SPRITE_DIAMETER,
-        "halo_final_scale": 0.65,
+        "halo_final_scale": 0.40,
+        "halo_brass_scale": 0.25,
     }
     data["effects_7c2"] = {
         "fedorov_logo": {

@@ -14,7 +14,7 @@
   добавлены кнопка `A↔B copy`, встроенные `PresetBrowserPopover` (2 колонки, центрирован под
   капсулой) и `SettingsPopover` (справа под шестерёнкой), `SavePresetOverlay`, `AboutOverlay` с
   саунд/эстетическим описанием, усиленные направленные тени, масштабированная тень `VOICING`,
-  видимые плавные halo на `65%` уровня `7C.2`, подсветка активного режима `HARMONY` без scrim,
+  видимые плавные halo на `40%` (педаль/`VOICING`) и `25%` (латунь) от уровня `7C.2`, подсветка активного режима `HARMONY` без scrim,
   hover-подсветка `FEDOROV`, запечённый glow `ADVANCED`, контрастные тики с bloom, fade шеврона,
   просторные кнопки `UI Scale` и крупная типографика `AboutOverlay`.
 - Документы: `README.md`, `DEPLOY.md`, `LICENSE` (GNU GPLv3), `docs/MANIFEST.md`,
@@ -84,8 +84,8 @@
   `vespera_cli`, `vespera_ui_snapshot` (`JUCE_MODAL_LOOPS_PERMITTED=1` только здесь, только Linux),
   `Vespera_VST3`, `Vespera_Standalone`.
 - Windows MinGW-w64 posix cross (`build_win/`, gitignored): `VST3_AUTO_MANIFEST FALSE`, `strip`,
-  `installer/vespera.rc` для `WIN32`; сборка `7C.3`: `Vespera.vst3` `10 542 058 B`
-  (SHA-256 `cc577cec…`, MD5 `226949be…`), `Vespera.exe` `11 747 416 B`, `0` MinGW DLL,
+  `installer/vespera.rc` для `WIN32`; сборка `7C.3`: `Vespera.vst3` `10 542 570 B`
+  (SHA-256 `93d3309a…`, MD5 `a9a2a7e7…`), `Vespera.exe` `11 747 416 B`, `0` MinGW DLL,
   3 экспорта (`ExitDll/GetPluginFactory/InitDll`), 0 modal loops; задеплоен в
   `C:\Program Files\Common Files\VST3\Vespera.vst3` (MD5 совпал, per-user дубль отсутствует).
 - Windows MSVC: `VST3_AUTO_MANIFEST TRUE`; macOS: `FORMATS AU VST3 Standalone`, `BUNDLE_ID
@@ -159,8 +159,10 @@
 - **Halo**: `drawSoftKnobHalo()` — 16-стоповый радиальный градиент: плоское ядро до `spriteRadius`
   с `A = 0.34` hover / `0.42` drag (для `MIX/OUT` и `AdvancedControlCell` `0.30`/`0.38`), снаружи
   `A·exp(-3.4 u²)` с `u=(r-spriteRadius)/(R_outer-spriteRadius)`, `R_outer = spriteRadius+14`,
-  строгий `0.0` при `u=1`; `gHaloIntensityScale = 0.65f` (итог `7C.3`, 65% от `7C.2`, test-hook
-  `setHaloIntensityScale()`), `VOICING` имеет hover-state; `snapshot peak = 32.1/34.6/34.8 luma`.
+  строгий `0.0` при `u=1`; `gHaloIntensityScale = 0.40f` (педаль/`VOICING`, 40% от `7C.2`) и
+  `gBrassHaloIntensityScale = 0.25f` (`MIX/OUT`/`ADVANCED`, 25%, `brass=true`), test-hooks
+  `setHaloIntensityScale()`/`setBrassHaloIntensityScale()`; `VOICING` имеет hover-state; `snapshot peak =
+  19.87/13.11/13.12 luma` (knob/jack/cell).
 - **HARMONY highlight**: `assets/harmony_labels_highlight.png` (`324×120`, 3 кадра `108×120` для
   `RAW`/`ADAPT`/`LOCK`, нулевые границы) из `user/pedal/vespera_frame_v1.png`; в `PedalControls`
   только чистая текстура + кадр активного режима (тёмный scrim `0.28` удалён в `7C.3`); snapshot
@@ -192,7 +194,7 @@
 
 - `src/scripts/validate_iter_7c3.py` → `docs/iterations/iter_7c3/plots/validation_iter_7c3.json`:
   **22 PASS / 0 FAIL** (`all_pass=true`, версия `1.0.0`). 7C.3-гейты:
-  `halo_visible_smooth_65_percent` (scale `0.65`, peaks `32.1/34.6/34.8`, edge `≈0`);
+  `halo_visible_smooth_40_pedal_25_brass` (scale `0.40/0.25`, peaks `19.87/13.11/13.12`, edge `≈0`);
   `harmony_no_scrim_active_highlight` (scrim удалён, snapshot deltas `+46.6/+33.1/+33.2`);
   `settings_scale_buttons_roomy` (`[632,92,282,376]`, кнопки `46×26`, зазор `5`, радиус `4.8`);
   `about_larger_typography_no_jargon` (panel `[120,56,720,608]`, кегли `39/15.5/13.5/13.8/12.8/12.5`).
@@ -208,7 +210,7 @@
   `no_transparency_layers_and_high_resampling_only`, `utf8_source_audit_zero`,
   `no_modal_loops_in_vst3`, `dsp_rt_alloc_zero_and_baseline` (`rt-alloc 0`, silence `< -120 dBFS`,
   null `0.0`), `assets_le_6mib` (`3.3414 MiB`, 37 файлов), `asset_builder_and_layout_nodes`,
-  `windows_mingw_cross_build_hygiene` (`Vespera.vst3` `10 542 058 B`, SHA-256 `cc577cec…`),
+  `windows_mingw_cross_build_hygiene` (`Vespera.vst3` `10 542 570 B`, SHA-256 `93d3309a…`),
   `external_validators_available_or_deferred_to_7d`.
 
 ## 7. Текущая граница: что отсутствует в git-репозитории

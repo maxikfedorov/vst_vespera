@@ -4375,7 +4375,8 @@
     "halo_gold_hover": 0.3,
     "halo_gold_drag": 0.38,
     "voicing_shadow_scale": 0.7857142857142857,
-    "halo_final_scale": 0.65
+    "halo_final_scale": 0.4,
+    "halo_brass_scale": 0.25
   },
   "effects_7c2": {
     "fedorov_logo": {

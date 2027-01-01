@@ -491,9 +491,11 @@ private:
 
 void setHaloIntensityScale(float scale);
 float haloIntensityScale();
+void setBrassHaloIntensityScale(float scale);
+float brassHaloIntensityScale();
 void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
                       float intensity, float outerRadius, juce::Colour honey,
-                      juce::Colour champagne);
+                      juce::Colour champagne, bool brass = false);
 void drawFormattedValue(juce::Graphics& g, const ParamSpec& spec, float value,
                         juce::Rectangle<float> area, juce::Colour colour, float fontHeight);
 juce::String formatParamValue(const ParamSpec& spec, float value);

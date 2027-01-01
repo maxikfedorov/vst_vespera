@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """VESPERA Iteration 7C.3 - 4 final UI touches validator (numeric-only, no vision).
 
-Validates: knob halo fixed at 65% of the 7C.2 intensity, HARMONY scrim removed,
+Validates: knob halo fixed at 40% pedal / 25% brass of the 7C.2 intensity, HARMONY scrim removed,
 roomy rounded UI Scale buttons in a widened SettingsPopover, enlarged AboutOverlay
 typography, plus 7C.2/7C/7B/v1.0.0 regression, source hygiene and Windows MinGW.
 Writes docs/iterations/iter_7c3/plots/validation_iter_7c3.json.
@@ -286,30 +286,36 @@ def main() -> int:
         console_src = (ROOT / "src" / "ui" / "vespera_console_ui.cpp").read_text(encoding="utf-8")
         drawer_src = (ROOT / "src" / "ui" / "advanced_drawer.cpp").read_text(encoding="utf-8")
         layout_cfg = layout.get("effects_7c", {})
-        scale_ok = (abs(float(hs.get("halo_intensity_scale", 0)) - 0.65) < 0.01
+        scale_ok = (abs(float(hs.get("halo_intensity_scale", 0)) - 0.40) < 0.01
+                    and abs(float(hs.get("halo_brass_scale", 0)) - 0.25) < 0.01
                     and bool(hs.get("halo_scale_ok"))
-                    and "gHaloIntensityScale = 0.65f" in console_src
-                    and abs(float(layout_cfg.get("halo_final_scale", 0)) - 0.65) < 0.001
-                    and "drawSoftKnobHalo" in drawer_src)
+                    and "gHaloIntensityScale = 0.40f" in console_src
+                    and "gBrassHaloIntensityScale = 0.25f" in console_src
+                    and abs(float(layout_cfg.get("halo_final_scale", 0)) - 0.40) < 0.001
+                    and abs(float(layout_cfg.get("halo_brass_scale", 0)) - 0.25) < 0.001
+                    and "drawSoftKnobHalo" in drawer_src
+                    and "layout_.honey, layout_.champagne, true" in drawer_src)
         ok = (bool(hs.get("ok")) and bool(hs.get("knob_ok"))
               and bool(hs.get("jack_ok")) and bool(hs.get("cell_ok")) and scale_ok
-              and float(hs.get("knob_peak_outside_rim", 0)) >= 22.0
-              and float(hs.get("jack_peak_outside_rim", 0)) >= 22.0
-              and float(hs.get("cell_peak_outside_rim", 0)) >= 22.0
-              and float(hs.get("knob_peak_outside_rim", 99)) <= 40.0
-              and float(hs.get("jack_peak_outside_rim", 99)) <= 40.0
-              and float(hs.get("cell_peak_outside_rim", 99)) <= 40.0
+              and float(hs.get("knob_peak_outside_rim", 0)) >= 14.0
+              and float(hs.get("jack_peak_outside_rim", 0)) >= 10.0
+              and float(hs.get("cell_peak_outside_rim", 0)) >= 10.0
+              and float(hs.get("knob_peak_outside_rim", 99)) <= 28.0
+              and float(hs.get("jack_peak_outside_rim", 99)) <= 18.0
+              and float(hs.get("cell_peak_outside_rim", 99)) <= 18.0
               and abs(float(hs.get("knob_edge_value", 9))) <= 0.75
               and abs(float(hs.get("jack_edge_value", 9))) <= 0.75
               and abs(float(hs.get("cell_edge_value", 9))) <= 0.75
-              and peak_outside >= 20.0 and peak_outside <= 40.0
+              and peak_outside >= 13.0 and peak_outside <= 28.0
               and abs(edge_r42) <= 1.0 and tail_max <= 1.0)
-        gate("halo_visible_smooth_65_percent", ok, {
+        gate("halo_visible_smooth_40_pedal_25_brass", ok, {
             "intensity_scale": hs.get("halo_intensity_scale"),
+            "brass_scale": hs.get("halo_brass_scale"),
             "scale_ok": scale_ok,
             "layout_final_scale": layout_cfg.get("halo_final_scale"),
+            "layout_brass_scale": layout_cfg.get("halo_brass_scale"),
             "selftest": {k: hs.get(k) for k in
-                         ["ok", "halo_scale_ok", "halo_intensity_scale",
+                         ["ok", "halo_scale_ok", "halo_intensity_scale", "halo_brass_scale",
                           "knob_peak_outside_rim", "knob_edge_value", "knob_max_step",
                           "jack_peak_outside_rim", "jack_edge_value", "jack_max_step",
                           "cell_peak_outside_rim", "cell_edge_value", "cell_max_step"]},
@@ -321,7 +327,7 @@ def main() -> int:
             "snapshot_edge_r42": round(float(edge_r42), 4),
             "snapshot_tail_max": round(float(tail_max), 4)})
     except Exception as exc:
-        gate("halo_visible_smooth_65_percent", False, {"error": str(exc)})
+        gate("halo_visible_smooth_40_pedal_25_brass", False, {"error": str(exc)})
 
     # 6) HARMONY active-mode highlight.
     try:
@@ -787,7 +793,8 @@ def main() -> int:
         version_ok = "project(Vespera VERSION 1.0.0" in cm
         settings_node = layout.get("effects_7c2", {}).get("settings_popover", {})
         ok = (builder and settings_node.get("rect") == [632.0, 92.0, 282.0, 376.0]
-              and layout.get("effects_7c", {}).get("halo_final_scale") == 0.65
+              and layout.get("effects_7c", {}).get("halo_final_scale") == 0.40
+              and layout.get("effects_7c", {}).get("halo_brass_scale") == 0.25
               and abc.get("bbox") == [142, 126.5, 18, 18]
               and abc.get("click_zone") == [138, 122, 26, 27]
               and abc.get("center") == [151, 135.5]

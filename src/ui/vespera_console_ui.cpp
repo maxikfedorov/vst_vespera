@@ -68,8 +68,9 @@ void drawAtlasFrame(juce::Graphics& g, const juce::Image& atlas, int frame, int 
     drawSpriteAlpha(g, clipped, dest, opacity);
 }
 
-// Final 7C.3 halo level approved by the client: 65% of the 7C.2 intensity.
-static float gHaloIntensityScale = 0.65f;
+// Final 7C.3 halo levels approved by the client: pedal/VOICING 40% of 7C.2, brass knobs 25%.
+static float gHaloIntensityScale = 0.40f;
+static float gBrassHaloIntensityScale = 0.25f;
 
 juce::String boolText(bool v) { return v ? "ON" : "OFF"; }
 
@@ -89,11 +90,21 @@ float haloIntensityScale()
     return gHaloIntensityScale;
 }
 
+void setBrassHaloIntensityScale(float scale)
+{
+    gBrassHaloIntensityScale = juce::jlimit(0.0f, 2.0f, scale);
+}
+
+float brassHaloIntensityScale()
+{
+    return gBrassHaloIntensityScale;
+}
+
 void drawSoftKnobHalo(juce::Graphics& g, juce::Point<float> center, float spriteRadius,
                       float intensity, float outerRadius, juce::Colour honey,
-                      juce::Colour champagne)
+                      juce::Colour champagne, bool brass)
 {
-    intensity *= gHaloIntensityScale;
+    intensity *= brass ? gBrassHaloIntensityScale : gHaloIntensityScale;
     if (intensity <= 0.001f || outerRadius <= 4.0f)
         return;
     constexpr int kStops = 16;
@@ -1689,7 +1700,7 @@ void BottomConsoleBar::paint(juce::Graphics& g)
         if (hoverJack_ == i || dragJack_ == i)
             drawSoftKnobHalo(g, centres[i], d * 0.5f,
                              dragJack_ == i ? 0.38f : 0.30f, d * 0.5f + 14.0f,
-                             layout_.honey, layout_.champagne);
+                             layout_.honey, layout_.champagne, true);
         if (cache_.knobBrassMip().isValid())
             drawSpriteRotatedFast(g, cache_.knobBrassMip(), dest, angle);
         else

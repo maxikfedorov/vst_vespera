@@ -483,10 +483,10 @@ void AdvancedControlCell::drawFloat(juce::Graphics& g) const
         g.setGradientFill(shadow);
         g.fillEllipse(c.x - sr, c.y - sr + 4.5f, sr * 2.0f, sr * 2.0f);
     }
-    // Final 7C.3 halo level (65% of 7C.2) is applied centrally in drawSoftKnobHalo().
+    // Brass knob halo: 25% of 7C.2 level (applied centrally in drawSoftKnobHalo()).
     if (hover_ || dragging_)
         drawSoftKnobHalo(g, c, rKnob, dragging_ ? 0.38f : 0.30f, rKnob + 14.0f,
-                         layout_.honey, layout_.champagne);
+                         layout_.honey, layout_.champagne, true);
 
     // 27-tick scale: two-pass core + soft bloom for lit ticks; muted unlit ticks.
     for (int i = 0; i < 27; ++i)

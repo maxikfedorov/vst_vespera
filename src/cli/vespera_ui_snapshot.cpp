@@ -2398,7 +2398,7 @@ juce::var runHaloSelfTest(vespera::VesperaAudioProcessorEditor& editor,
     editor.perfFlushAsyncForTest();
 
     auto evaluate = [](const juce::Array<juce::var>& p, int rMin, int rOuter, double& maxStep,
-                       double& edgeValue, double& peak) -> bool
+                       double& edgeValue, double& peak, double minPeak) -> bool
     {
         std::vector<double> vals;
         for (const auto& v : p)
@@ -2423,21 +2423,24 @@ juce::var runHaloSelfTest(vespera::VesperaAudioProcessorEditor& editor,
         double tail = 0.0;
         for (size_t i = static_cast<size_t>(std::max(0, outerIdx + 1)); i < vals.size(); ++i)
             tail = std::max(tail, std::abs(vals[i]));
-        return monotonic && peak >= 22.0 && std::abs(edgeValue) <= 0.75 && tail <= 0.75
+        return monotonic && peak >= minPeak && std::abs(edgeValue) <= 0.75 && tail <= 0.75
                && maxStep < 12.0;
     };
     double kStep = 0, kEdge = 0, kPeak = 0;
     double jStep = 0, jEdge = 0, jPeak = 0;
     double cStep = 0, cEdge = 0, cPeak = 0;
-    const bool knobOk = evaluate(knobProfile, 29, 42, kStep, kEdge, kPeak);
-    const bool jackOk = evaluate(jackProfile, 23, 36, jStep, jEdge, jPeak);
-    const bool cellOk = evaluate(cellProfile, 26, 39, cStep, cEdge, cPeak);
+    const bool knobOk = evaluate(knobProfile, 29, 42, kStep, kEdge, kPeak, 14.0);
+    const bool jackOk = evaluate(jackProfile, 23, 36, jStep, jEdge, jPeak, 10.0);
+    const bool cellOk = evaluate(cellProfile, 26, 39, cStep, cEdge, cPeak, 10.0);
     const float scale = vespera::haloIntensityScale();
-    const bool scaleOk = std::abs(scale - 0.65f) < 0.01f;
+    const float brassScale = vespera::brassHaloIntensityScale();
+    const bool scaleOk = std::abs(scale - 0.40f) < 0.01f
+                         && std::abs(brassScale - 0.25f) < 0.01f;
     const bool ok = knobOk && jackOk && cellOk && scaleOk;
     res->setProperty("ok", ok);
     res->setProperty("halo_scale_ok", scaleOk);
     res->setProperty("halo_intensity_scale", scale);
+    res->setProperty("halo_brass_scale", brassScale);
     res->setProperty("knob_ok", knobOk);
     res->setProperty("knob_profile", knobProfile);
     res->setProperty("knob_peak", kPeak);
@@ -3373,6 +3376,7 @@ int runIter7c3Previews(vespera::VesperaAudioProcessorEditor& editor,
     for (int pct : percents)
     {
         vespera::setHaloIntensityScale(static_cast<float>(pct) / 100.0f);
+        vespera::setBrassHaloIntensityScale(static_cast<float>(pct) / 100.0f);
         pedal.mouseExit(makeMouseEvent(&pedal, away, away, now, false));
         const auto c = L.mainKnobs[0].center;
         pedal.mouseMove(makeMouseEvent(&pedal, c, c, now, false));
@@ -3388,6 +3392,7 @@ int runIter7c3Previews(vespera::VesperaAudioProcessorEditor& editor,
         save(cropJ, "halo_out_" + std::to_string(pct) + ".png");
     }
     vespera::setHaloIntensityScale(1.0f);
+    vespera::setBrassHaloIntensityScale(1.0f);
     pedal.mouseExit(makeMouseEvent(&pedal, away, away, now, false));
     bottom.mouseExit(makeMouseEvent(&bottom, away, away, now, false));
 
