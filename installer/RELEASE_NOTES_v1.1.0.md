@@ -44,7 +44,7 @@ DAW contract hardening, cross-platform Apple Silicon / Intel Universal support, 
 
 ### macOS Universal (arm64 + x86_64)
 
-- **AU `aumx`** (`kAudioUnitType_MusicEffect`, MIDI CC preserved), **VST3** with `moduleinfo.json`,
+- **AU `aumf`** (`kAudioUnitType_MusicEffect`, MIDI CC preserved), **VST3** with `moduleinfo.json`,
   and **Standalone `.app`**, all Universal binaries.
 - `Install_VESPERA_macOS.command` copies the bundles to
   `~/Library/Audio/Plug-Ins/{Components,VST3}` and `/Applications`, and clears Gatekeeper quarantine
@@ -90,7 +90,7 @@ before publication. Replacement placeholders are marked `TBD` until the release 
 | :--- | :--- | :---: | :--- |
 | **`VESPERA_v1.1.0_Win64_Setup.exe`** | Windows x64 NSIS installer: VST3 with `moduleinfo.json` + Standalone + uninstaller | TBD | `TBD` |
 | **`VESPERA_v1.1.0_Win64_Portable.zip`** | Portable VST3 bundle (with `moduleinfo.json`), `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt` | TBD | `TBD` |
-| **`VESPERA_v1.1.0_macOS_Universal.zip`** | AU `aumx`, VST3 with `moduleinfo.json`, Standalone `.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` | TBD | `TBD` |
+| **`VESPERA_v1.1.0_macOS_Universal.zip`** | AU `aumf`, VST3 with `moduleinfo.json`, Standalone `.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` | TBD | `TBD` |
 | **`VESPERA_v1.1.0_Demo_Audio.zip`** | 5 loudness-matched WAV files (`-20 LUFS`, 24-bit / 48 kHz) + `README_DEMO.txt` | TBD | `TBD` |
 | **`SHA256SUMS.txt`** | Bare-name checksums for Windows packages / demo audio | — | — |
 
@@ -106,7 +106,7 @@ before publication. Replacement placeholders are marked `TBD` until the release 
   `InitDll`) and static CRT, native CLI probes, `pluginval` level 10, `vst3validator`, NSIS and
   Portable packaging, `SHA256SUMS.txt`.
 - macOS Universal: `lipo -archs` on AU/VST3/Standalone/CLI, native arm64 CLI probes (NEON + `FPCR.FZ`),
-  ad-hoc codesign, `auval -v aumx Vspa Fedr`, `pluginval` level 10, `vst3validator`, Universal zip
+  ad-hoc codesign, `auval -v aumf Vspa Fedr`, `pluginval` level 10, `vst3validator`, Universal zip
   and `.sha256`.
 - Local release QA: `src/scripts/validate_iter_7d.py` with all regression gates for `v1.1.0`.
 

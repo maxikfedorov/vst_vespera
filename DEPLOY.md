@@ -118,7 +118,7 @@ cmake --build build_macos --config Release \
 
 - Apple flags: `-O3 -fno-math-errno -ffp-contract=fast` (no x86-only flags).
 - `simd_compat.h` selects ARM64 NEON + `FPCR.FZ` on Apple Silicon and SSE2 on Intel x86_64.
-- AU is `aumx` (`kAudioUnitType_MusicEffect`, `Needs MIDI Input`) so MIDI CC Learn is preserved.
+- AU is `aumf` (`kAudioUnitType_MusicEffect`, `Needs MIDI Input`) so MIDI CC Learn is preserved.
 - Verify universal slices:
 
 ```bash
@@ -137,7 +137,7 @@ cp -R "$ART/AU/Vespera.component" ~/Library/Audio/Plug-Ins/Components/
 cp -R "$ART/VST3/Vespera.vst3" ~/Library/Audio/Plug-Ins/VST3/
 codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/Components/Vespera.component
 codesign --force --deep --sign - ~/Library/Audio/Plug-Ins/VST3/Vespera.vst3
-auval -v aumx Vspa Fedr
+auval -v aumf Vspa Fedr
 ```
 
 Package the release archive:
@@ -169,7 +169,7 @@ cmake --build build-vst3sdk --target validator -j2
 build-vst3sdk/bin/Release/validator build_linux/Vespera_artefacts/Release/VST3/Vespera.vst3
 ```
 
-- **Apple `auval`**: `auval -v aumx Vspa Fedr` must print `AU VALIDATION SUCCEEDED`.
+- **Apple `auval`**: `auval -v aumf Vspa Fedr` must print `AU VALIDATION SUCCEEDED`.
 
 ## 7. System-wide VST3 deployment on Windows
 
@@ -233,7 +233,7 @@ Three required jobs run on `push`, `pull_request`, `workflow_dispatch` and `v*` 
 | :--- | :--- | :--- |
 | `linux-gcc` | `ubuntu-24.04` | Ninja Release build (strict SSE2), CLI DSP/7B probes, 23/23 UI snapshot self-tests + idle 0 repaint, pinned `pluginval` level 10, `vst3validator` built from pinned `vst3sdk` |
 | `windows-msvc` | `windows-latest` | Visual Studio 2022 x64 Release, `moduleinfo.json` validity, `dumpbin` exports + static CRT, native CLI probes, `pluginval` level 10, `vst3validator`, `package_release.sh --skip-demo`, artifact upload |
-| `macos-universal` | `macos-latest` | Xcode Universal `arm64;x86_64` AU/VST3/Standalone/CLI, `lipo -archs`, native arm64 CLI probes, ad-hoc codesign, `auval -v aumx Vspa Fedr`, `pluginval` level 10, `vst3validator`, `package_macos.sh`, artifact upload |
+| `macos-universal` | `macos-latest` | Xcode Universal `arm64;x86_64` AU/VST3/Standalone/CLI, `lipo -archs`, native arm64 CLI probes, ad-hoc codesign, `auval -v aumf Vspa Fedr`, `pluginval` level 10, `vst3validator`, `package_macos.sh`, artifact upload |
 
 The workflow never publishes a GitHub Release; tags and releases are created only by explicit owner
 instruction.

@@ -11,7 +11,7 @@
   !define OUTFILE "../dist/VESPERA_v1.1.0_Win64_Setup.exe"
 !endif
 !ifndef BUILD_DIR
-  !define BUILD_DIR "${ROOT}/build_win"
+  !define BUILD_DIR "${ROOT}\build_win"
 !endif
 
 !define APP_NAME "VESPERA"
@@ -43,17 +43,17 @@ VIAddVersionKey /LANG=1033 "CompanyName" "${APP_PUBLISHER}"
 VIAddVersionKey /LANG=1033 "FileDescription" "VESPERA by FEDOROV Installer"
 VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) FEDOROV - GNU GPLv3"
 
-!define MUI_ICON "${ROOT}/assets/vespera.ico"
-!define MUI_UNICON "${ROOT}/assets/vespera.ico"
+!define MUI_ICON "${ROOT}\assets/vespera.ico"
+!define MUI_UNICON "${ROOT}\assets/vespera.ico"
 !define MUI_ABORTWARNING
 
 ; Branding artwork: 24-bit uncompressed RGB BMPs (no alpha channel).
-!define MUI_WELCOMEFINISHPAGE_BITMAP "${ROOT}/installer/vespera_wizard_164x314.bmp"
-!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${ROOT}/installer/vespera_wizard_164x314.bmp"
+!define MUI_WELCOMEFINISHPAGE_BITMAP "${ROOT}\installer/vespera_wizard_164x314.bmp"
+!define MUI_UNWELCOMEFINISHPAGE_BITMAP "${ROOT}\installer/vespera_wizard_164x314.bmp"
 !define MUI_HEADERIMAGE
 !define MUI_HEADERIMAGE_RIGHT
-!define MUI_HEADERIMAGE_BITMAP "${ROOT}/installer/vespera_header_150x57.bmp"
-!define MUI_HEADERIMAGE_UNBITMAP "${ROOT}/installer/vespera_header_150x57.bmp"
+!define MUI_HEADERIMAGE_BITMAP "${ROOT}\installer/vespera_header_150x57.bmp"
+!define MUI_HEADERIMAGE_UNBITMAP "${ROOT}\installer/vespera_header_150x57.bmp"
 
 !define MUI_WELCOMEPAGE_TITLE "Welcome to VESPERA ${APP_VERSION}"
 !define MUI_WELCOMEPAGE_TEXT "Luthier Resonator, Embedded ML Sympathetic Harp and Bright Stretch Reverb for Baritone and Guitar.$\r$\n$\r$\nThis assistant installs the 64-bit VST3 plugin and the Standalone application on Windows x64.$\r$\n$\r$\nClick Next to continue."
@@ -61,7 +61,7 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright (C) FEDOROV - GNU GPLv3"
 !define MUI_FINISHPAGE_TEXT "VESPERA has been installed on your computer.$\r$\n$\r$\nThe VST3 plugin is available to your 64-bit host, and the Standalone application is ready from the Start Menu.$\r$\n$\r$\nClick Finish to close this wizard."
 
 !insertmacro MUI_PAGE_WELCOME
-!insertmacro MUI_PAGE_LICENSE "${ROOT}/LICENSE"
+!insertmacro MUI_PAGE_LICENSE "${ROOT}\LICENSE"
 !insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
@@ -107,7 +107,7 @@ SectionEnd
 ; ---------------------------------------------------------------------------
 Section "VST3 Plugin (64-bit)" SEC_VST3
   SetOutPath "${VST3_TARGET}"
-  File /r "${BUILD_DIR}/Vespera_artefacts/Release/VST3/${VST3_BUNDLE}/*.*"
+  File /r "${BUILD_DIR}\Vespera_artefacts/Release/VST3/${VST3_BUNDLE}/*.*"
   WriteRegStr HKLM "${APP_REG_KEY}" "VST3Dir" "${VST3_TARGET}"
   WriteRegStr HKLM "${UNINST_REG_KEY}" "VST3Dir" "${VST3_TARGET}"
 SectionEnd
@@ -117,8 +117,8 @@ SectionEnd
 ; ---------------------------------------------------------------------------
 Section "Standalone Application" SEC_STANDALONE
   SetOutPath "$INSTDIR"
-  File "${BUILD_DIR}/Vespera_artefacts/Release/Standalone/${APP_EXE}"
-  File "${ROOT}/LICENSE"
+  File "${BUILD_DIR}\Vespera_artefacts/Release/Standalone/${APP_EXE}"
+  File "${ROOT}\LICENSE"
   SetOutPath "$INSTDIR"
   CreateDirectory "$SMPROGRAMS\FEDOROV"
   CreateShortcut "$SMPROGRAMS\FEDOROV\VESPERA.lnk" "$INSTDIR\${APP_EXE}" "" "$INSTDIR\${APP_EXE}" 0

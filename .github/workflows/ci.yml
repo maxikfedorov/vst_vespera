@@ -443,14 +443,14 @@ jobs:
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 2
 
-      - name: auval (aumx Vspa Fedr)
+      - name: auval (aumf Vspa Fedr)
         run: |
           set -euo pipefail
           echo "=== auval -a (Vespera entries) ==="
           auval -a 2>&1 | grep -i -E "Vspa|Vespera|Fedr" || true
           echo "=== auval -l (Vespera entries) ==="
           auval -l 2>&1 | grep -i -E "Vspa|Vespera|Fedr" || true
-          auval -v aumx Vspa Fedr | tee auval.log
+          auval -v aumf Vspa Fedr | tee auval.log
           grep -q "AU VALIDATION SUCCEEDED" auval.log
 
       - name: Download pinned pluginval ${{ env.PLUGINVAL_VERSION }}

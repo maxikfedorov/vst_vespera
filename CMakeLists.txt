@@ -119,7 +119,7 @@ target_compile_options(VesperaPlugin PRIVATE ${VESPERA_ARCH_FLAGS})
 # ---------------------------------------------------------------------------
 # VST3 + Standalone plugin (NO JUCE_MODAL_LOOPS_PERMITTED).
 # ---------------------------------------------------------------------------
-# macOS builds AU + VST3 + Standalone (aumx / kAudioUnitType_MusicEffect via
+# macOS builds AU + VST3 + Standalone (aumf / kAudioUnitType_MusicEffect via
 # NEEDS_MIDI_INPUT TRUE; MIDI CC preserved). Linux/Windows build VST3 + Standalone.
 if(APPLE)
     set(VESPERA_FORMATS AU VST3 Standalone)

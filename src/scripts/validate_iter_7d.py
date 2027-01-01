@@ -467,7 +467,7 @@ def main() -> int:
         deploy_checks = {
             "msvc_section": "MSVC" in deploy and "Visual Studio 17 2022" in deploy,
             "macos_section": "Xcode" in deploy and "arm64;x86_64" in deploy,
-            "validators_section": "pluginval" in deploy and "vst3validator" in deploy and "auval -v aumx Vspa Fedr" in deploy,
+            "validators_section": "pluginval" in deploy and "vst3validator" in deploy and "auval -v aumf Vspa Fedr" in deploy,
         }
         notes = (ROOT / "installer/RELEASE_NOTES_v1.1.0.md").read_text(encoding="utf-8")
         notes_checks = {
@@ -509,7 +509,7 @@ def main() -> int:
             "bootstrap_deps.sh", "xvfb-run -a", "pluginval", "--strictness-level 10",
             "--validate-in-process", "--timeout-ms 60000", "vst3sdk", "v3.7.11_build_10",
             "moduleinfo.json", "dumpbin /exports", "dumpbin /dependents",
-            "package_release.sh --skip-demo", "lipo -archs", "auval -v aumx Vspa Fedr",
+            "package_release.sh --skip-demo", "lipo -archs", "auval -v aumf Vspa Fedr",
             "package_macos.sh", "CMAKE_OSX_ARCHITECTURES=\"arm64;x86_64\"",
             "--skip-gui-tests", "WindowServer",
         ]

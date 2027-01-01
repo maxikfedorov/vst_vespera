@@ -97,13 +97,13 @@
   `0` MinGW DLL, 3 экспорта (`ExitDll/GetPluginFactory/InitDll`), 0 modal loops; задеплоен в
   `C:\Program Files\Common Files\VST3\Vespera.vst3` (MD5 совпал, per-user дубль отсутствует).
 - Windows MSVC: `VST3_AUTO_MANIFEST TRUE`, static CRT; macOS: `FORMATS AU VST3 Standalone`,
-  `BUNDLE_ID com.fedorov.vespera`, `Fedr`/`Vspa`, AU `aumx` (`Needs MIDI Input`, MIDI CC),
+  `BUNDLE_ID com.fedorov.vespera`, `Fedr`/`Vspa`, AU `aumf` (`Needs MIDI Input`, MIDI CC),
   Xcode Universal `arm64;x86_64`.
 - CI `.github/workflows/ci.yml`: jobs `linux-gcc` (GCC/Ninja, CLI, xvfb snapshot, pinned
   `pluginval v1.0.3` lvl 10, `vst3validator` из `vst3sdk v3.7.11_build_10`), `windows-msvc`
   (VS2022 x64, `moduleinfo.json`, `dumpbin` exports/static CRT, CLI, `pluginval`/`vst3validator`,
   Setup/Portable/SHA-256), `macos-universal` (Xcode, `lipo`, CLI arm64, ad-hoc codesign,
-  `auval -v aumx Vspa Fedr`, `pluginval`/`vst3validator`, `package_macos.sh`).
+  `auval -v aumf Vspa Fedr`, `pluginval`/`vst3validator`, `package_macos.sh`).
 - `VesperaAssets`: BinaryData вшивает `assets/*.ttf`, `*.png`, `*.jpg`, `*.json` (`.ico` не вшивается).
 
 ## 4. C++20 DSP-тракт `WARMTH + STRINGS + CHAMBER + ML + AETHER` и 48 параметров

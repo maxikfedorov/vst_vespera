@@ -110,7 +110,7 @@ and runs in parallel with audio (sidechain, 0 ms latency). It detects:
   directional 135° shadows, deep pedal shadow, scaled `VOICING` shadow, smooth knob halos fixed at
   `40%` pedal / `25%` brass, `HARMONY` active-mode highlight without scrim, `FEDOROV` hover glow,
   larger `AboutOverlay` typography, bright `ADVANCED` ticks with bloom and chevron fade.
-- **macOS Universal (arm64 + x86_64):** AU (`aumx` / Music Effect with MIDI CC), VST3 with
+- **macOS Universal (arm64 + x86_64):** AU (`aumf` / Music Effect with MIDI CC), VST3 with
   `moduleinfo.json`, Standalone `.app`, Gatekeeper `xattr -cr` helper.
 - **CI matrix:** GitHub Actions jobs `linux-gcc`, `windows-msvc`, `macos-universal` with
   `pluginval` level 10, Steinberg `vst3validator`, Apple `auval`, native CLI DSP probes, `lipo`
@@ -209,7 +209,7 @@ Prebuilt release artifacts (`v1.1.0`) are produced by
 | :--- | :--- |
 | **`VESPERA_v1.1.0_Win64_Setup.exe`** | NSIS MUI2 installer with branded 24-bit BMP wizard/header banners: `VST3 Plugin (64-bit)` with `moduleinfo.json` → `C:\Program Files\Common Files\VST3\Vespera.vst3`, `Standalone Application` → `C:\Program Files\FEDOROV\VESPERA\`, Start Menu / optional Desktop shortcut, `Uninstall.exe` + Windows `Uninstall` registry entry; removes legacy per-user duplicate |
 | **`VESPERA_v1.1.0_Win64_Portable.zip`** | Portable bundle: `Vespera.vst3/Contents/x86_64-win/Vespera.vst3`, `Vespera.vst3/Contents/Resources/moduleinfo.json`, `Vespera.exe`, `LICENSE`, `README_PORTABLE.txt` |
-| **`VESPERA_v1.1.0_macOS_Universal.zip`** | Universal (arm64 + x86_64) `Vespera.component` (AU `aumx`), `Vespera.vst3` with `moduleinfo.json`, `Vespera.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` |
+| **`VESPERA_v1.1.0_macOS_Universal.zip`** | Universal (arm64 + x86_64) `Vespera.component` (AU `aumf`), `Vespera.vst3` with `moduleinfo.json`, `Vespera.app`, `LICENSE`, `README_MACOS.txt`, `Install_VESPERA_macOS.command` |
 | **`VESPERA_v1.1.0_Demo_Audio.zip`** | 5 loudness-matched A/B WAVs (24-bit / 48 kHz, `-20 LUFS`, peak `<= -1 dBFS`) + `README_DEMO.txt`: `Dry DI` vs `Rachmaninoff Concert Grand`, `Solo Cello Cantilena`, `Cathedral Principal 8'+4'`, `Crystal Halo (No Shimmer)` |
 | **`SHA256SUMS.txt`** | Bare-name SHA-256 checksums — verify with `sha256sum -c SHA256SUMS.txt` from inside the download folder |
 

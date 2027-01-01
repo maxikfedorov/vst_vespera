@@ -52,7 +52,7 @@ VESPERA v1.1.0 by FEDOROV — macOS Universal (arm64 + x86_64)
 
 Contents
 --------
-  Vespera.component            — Audio Unit (aumx / Music Effect) Universal binary
+  Vespera.component            — Audio Unit (aumf / Music Effect) Universal binary
   Vespera.vst3                 — VST3 plugin Universal binary + moduleinfo.json
   Vespera.app                  — Standalone application Universal binary
   LICENSE                      — GNU General Public License v3.0
