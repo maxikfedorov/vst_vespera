@@ -6,7 +6,7 @@
 
 #include "parameter_registry.h"
 
-#include <emmintrin.h>
+#include "simd_compat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -63,6 +63,7 @@ public:
         celloAmp_ = 1.0f;
         dampCur_ = 1.0f;
         sampleCounter_ = 0;
+        vibCounter_ = 0;
         lastSample_ = 0.0f;
         loopConfigured_ = false;
         configured_ = false;
@@ -169,13 +170,12 @@ public:
         const float celloAttMs = std::clamp(45.0f + 0.433f * swellMs, 45.0f, 110.0f);
         const bool cello = (mode == 1);
 
-        int ctrlCounter = 0;
-        int vibCounter = 0;
+        std::uint32_t vibCounter = vibCounter_;
         const float pi2 = 6.2831853071795864769f;
         const float tanhScale = 4.0f;
-        const __m128 vDcR = _mm_set1_ps(dcR_);
-        const __m128 vOutScale = _mm_set1_ps(kOutScale);
-        const __m128 vQuarter = _mm_set1_ps(0.25f);
+        const simd::f32x4 vDcR = simd::set1(dcR_);
+        const simd::f32x4 vOutScale = simd::set1(kOutScale);
+        const simd::f32x4 vQuarter = simd::set1(0.25f);
 
         for (int idx = 0; idx < n; ++idx)
         {
@@ -199,7 +199,7 @@ public:
                     celloPeak_ = ax;
                 else
                     celloPeak_ *= celloPeakDecay_;
-                if ((vibCounter & 7) == 0)
+                if ((vibCounter & 7u) == 0)
                 {
                     const float denom = celloPeak_ + 1.0e-9f;
                     float shape = std::clamp(celloEnv_ / denom, 0.0f, 1.0f);
@@ -210,18 +210,18 @@ public:
             }
 
             // Control-rate weight smoothing, Drone AGC, Cello LFO/a1 updates.
-            if ((vibCounter & 7) == 0)
+            if ((vibCounter & 7u) == 0)
             {
-                const __m128 k = _mm_set1_ps(0.016f);
+                const simd::f32x4 k = simd::set1(0.016f);
                 for (int grp = 0; grp < 6; ++grp)
                 {
                     const int i0 = grp * 4;
-                    const __m128 wc = _mm_loadu_ps(wcur_ + i0);
-                    const __m128 wt = _mm_loadu_ps(wTarget_ + i0);
-                    _mm_storeu_ps(wcur_ + i0, _mm_add_ps(wc, _mm_mul_ps(k, _mm_sub_ps(wt, wc))));
+                    const simd::f32x4 wc = simd::loadu(wcur_ + i0);
+                    const simd::f32x4 wt = simd::loadu(wTarget_ + i0);
+                    simd::storeu(wcur_ + i0, simd::add(wc, simd::mul(k, simd::sub(wt, wc))));
                 }
             }
-            if ((vibCounter & 31) == 0)
+            if ((vibCounter & 31u) == 0)
             {
                 if (cello)
                 {
@@ -255,8 +255,6 @@ public:
                 }
             }
             dampCur_ += dampCoeff_ * (dampTarget - dampCur_);
-            ++ctrlCounter;
-            (void) ctrlCounter;
             ++vibCounter;
             ++sampleCounter_;
 
@@ -270,51 +268,51 @@ public:
                     r += maxLen_;
                 loopV[i] = delay_[static_cast<std::size_t>(offset_[i] + r)];
             }
-            __m128 yDispV[6], yLpV[6], yDcV[6], fbV[6];
-            const __m128 vDamp = _mm_set1_ps(dampCur_);
+            simd::f32x4 yDispV[6], yLpV[6], yDcV[6], fbV[6];
+            const simd::f32x4 vDamp = simd::set1(dampCur_);
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 xv = _mm_loadu_ps(loopV + i0);
-                const __m128 c1 = _mm_loadu_ps(c1Run_ + i0);
-                const __m128 c2 = _mm_loadu_ps(c2Run_ + i0);
-                const __m128 s1 = _mm_loadu_ps(apS1_ + i0);
-                const __m128 s2 = _mm_loadu_ps(apS2_ + i0);
-                const __m128 y = _mm_add_ps(_mm_mul_ps(c2, xv), s1);
-                const __m128 ns1 = _mm_add_ps(_mm_mul_ps(c1, _mm_sub_ps(xv, y)), s2);
-                const __m128 ns2 = _mm_sub_ps(xv, _mm_mul_ps(c2, y));
-                _mm_storeu_ps(apS1_ + i0, ns1);
-                _mm_storeu_ps(apS2_ + i0, ns2);
+                const simd::f32x4 xv = simd::loadu(loopV + i0);
+                const simd::f32x4 c1 = simd::loadu(c1Run_ + i0);
+                const simd::f32x4 c2 = simd::loadu(c2Run_ + i0);
+                const simd::f32x4 s1 = simd::loadu(apS1_ + i0);
+                const simd::f32x4 s2 = simd::loadu(apS2_ + i0);
+                const simd::f32x4 y = simd::add(simd::mul(c2, xv), s1);
+                const simd::f32x4 ns1 = simd::add(simd::mul(c1, simd::sub(xv, y)), s2);
+                const simd::f32x4 ns2 = simd::sub(xv, simd::mul(c2, y));
+                simd::storeu(apS1_ + i0, ns1);
+                simd::storeu(apS2_ + i0, ns2);
                 yDispV[grp] = y;
             }
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 alphaV = _mm_loadu_ps(alpha_ + i0);
-                const __m128 lpS = _mm_loadu_ps(lpState_ + i0);
-                yLpV[grp] = _mm_add_ps(lpS, _mm_mul_ps(alphaV, _mm_sub_ps(yDispV[grp], lpS)));
-                _mm_storeu_ps(lpState_ + i0, yLpV[grp]);
+                const simd::f32x4 alphaV = simd::loadu(alpha_ + i0);
+                const simd::f32x4 lpS = simd::loadu(lpState_ + i0);
+                yLpV[grp] = simd::add(lpS, simd::mul(alphaV, simd::sub(yDispV[grp], lpS)));
+                simd::storeu(lpState_ + i0, yLpV[grp]);
             }
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 dcX = _mm_loadu_ps(dcX1_ + i0);
-                const __m128 dcY = _mm_loadu_ps(dcY1_ + i0);
-                yDcV[grp] = _mm_add_ps(_mm_sub_ps(yLpV[grp], dcX), _mm_mul_ps(vDcR, dcY));
-                _mm_storeu_ps(dcX1_ + i0, yLpV[grp]);
-                _mm_storeu_ps(dcY1_ + i0, yDcV[grp]);
+                const simd::f32x4 dcX = simd::loadu(dcX1_ + i0);
+                const simd::f32x4 dcY = simd::loadu(dcY1_ + i0);
+                yDcV[grp] = simd::add(simd::sub(yLpV[grp], dcX), simd::mul(vDcR, dcY));
+                simd::storeu(dcX1_ + i0, yLpV[grp]);
+                simd::storeu(dcY1_ + i0, yDcV[grp]);
             }
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 ySc = _mm_mul_ps(tanhFastVec(_mm_mul_ps(vQuarter, yDcV[grp])),
-                                               _mm_set1_ps(tanhScale));
-                const __m128 gV = _mm_loadu_ps(gLoop_ + i0);
-                fbV[grp] = _mm_mul_ps(_mm_mul_ps(gV, vDamp), ySc);
+                const simd::f32x4 ySc = simd::mul(tanhFastVec(simd::mul(vQuarter, yDcV[grp])),
+                                               simd::set1(tanhScale));
+                const simd::f32x4 gV = simd::loadu(gLoop_ + i0);
+                fbV[grp] = simd::mul(simd::mul(gV, vDamp), ySc);
                 if (droneLock)
                 {
                     float fbTmp[4];
-                    _mm_storeu_ps(fbTmp, fbV[grp]);
+                    simd::storeu(fbTmp, fbV[grp]);
                     for (int lane = 0; lane < 4; ++lane)
                     {
                         const int i = i0 + lane;
@@ -322,15 +320,15 @@ public:
                     }
                 }
             }
-            const __m128 vXPre = _mm_set1_ps(xPre);
+            const simd::f32x4 vXPre = simd::set1(xPre);
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 wV = _mm_loadu_ps(wcur_ + i0);
-                const __m128 writeV = _mm_add_ps(_mm_mul_ps(_mm_mul_ps(vXPre, wV), vOutScale),
+                const simd::f32x4 wV = simd::loadu(wcur_ + i0);
+                const simd::f32x4 writeV = simd::add(simd::mul(simd::mul(vXPre, wV), vOutScale),
                                                  fbV[grp]);
                 float writeTmp[4];
-                _mm_storeu_ps(writeTmp, writeV);
+                simd::storeu(writeTmp, writeV);
                     for (int lane = 0; lane < 4; ++lane)
                 {
                     const int i = i0 + lane;
@@ -345,18 +343,18 @@ public:
             ++writePos_;
             if (writePos_ >= maxLen_)
                 writePos_ = 0;
-            __m128 accL = _mm_setzero_ps();
-            __m128 accR = _mm_setzero_ps();
+            simd::f32x4 accL = simd::setzero();
+            simd::f32x4 accR = simd::setzero();
             for (int grp = 0; grp < 6; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 tv = _mm_loadu_ps(tapV + i0);
-                accL = _mm_add_ps(accL, _mm_mul_ps(tv, _mm_loadu_ps(panL_ + i0)));
-                accR = _mm_add_ps(accR, _mm_mul_ps(tv, _mm_loadu_ps(panR_ + i0)));
+                const simd::f32x4 tv = simd::loadu(tapV + i0);
+                accL = simd::add(accL, simd::mul(tv, simd::loadu(panL_ + i0)));
+                accR = simd::add(accR, simd::mul(tv, simd::loadu(panR_ + i0)));
             }
             alignas(16) float tmpL[4], tmpR[4];
-            _mm_store_ps(tmpL, accL);
-            _mm_store_ps(tmpR, accR);
+            simd::store(tmpL, accL);
+            simd::store(tmpR, accR);
             float sumL = (tmpL[0] + tmpL[1]) + (tmpL[2] + tmpL[3]);
             float sumR = (tmpR[0] + tmpR[1]) + (tmpR[2] + tmpR[3]);
 
@@ -368,6 +366,7 @@ public:
             sendL[idx] = sumL * send;
             sendR[idx] = sumR * send;
         }
+        vibCounter_ = vibCounter;
         lastSample_ = (n > 0) ? inL[n - 1] : 0.0f;
     }
 
@@ -424,14 +423,14 @@ private:
         return std::clamp(num / den, -1.0f, 1.0f);
     }
 
-    static inline __m128 tanhFastVec(__m128 x) noexcept
+    static inline simd::f32x4 tanhFastVec(simd::f32x4 x) noexcept
     {
-        x = _mm_min_ps(_mm_max_ps(x, _mm_set1_ps(-2.5f)), _mm_set1_ps(2.5f));
-        const __m128 x2 = _mm_mul_ps(x, x);
-        const __m128 num = _mm_mul_ps(x, _mm_add_ps(_mm_set1_ps(15.0f), x2));
-        const __m128 den = _mm_add_ps(_mm_set1_ps(15.0f), _mm_mul_ps(_mm_set1_ps(6.0f), x2));
-        const __m128 y = _mm_mul_ps(num, _mm_rcp_ps(den));
-        return _mm_min_ps(_mm_max_ps(y, _mm_set1_ps(-1.0f)), _mm_set1_ps(1.0f));
+        x = simd::minv(simd::maxv(x, simd::set1(-2.5f)), simd::set1(2.5f));
+        const simd::f32x4 x2 = simd::mul(x, x);
+        const simd::f32x4 num = simd::mul(x, simd::add(simd::set1(15.0f), x2));
+        const simd::f32x4 den = simd::add(simd::set1(15.0f), simd::mul(simd::set1(6.0f), x2));
+        const simd::f32x4 y = simd::mul(num, simd::rcp(den));
+        return simd::minv(simd::maxv(y, simd::set1(-1.0f)), simd::set1(1.0f));
     }
 
     void buildFilters() noexcept
@@ -623,6 +622,7 @@ private:
     float dampCur_ = 1.0f;
     float dampCoeff_ = 0.0f;
     long long sampleCounter_ = 0;
+    std::uint32_t vibCounter_ = 0;
     float lastSample_ = 0.0f;
 
     // Frozen 3A deterministic tables.

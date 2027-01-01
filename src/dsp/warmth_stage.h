@@ -6,9 +6,7 @@
 #include "parameter_registry.h"
 #include "fast_math.h"
 
-#include <hiir/Downsampler2xSse.h>
-#include <hiir/Upsampler2xSse.h>
-#include <xmmintrin.h>
+#include "simd_compat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -83,6 +81,12 @@ public:
         grCount_ = 0;
         lastBpFc_ = -1.0f;
         bpZ1_ = bpZ2_ = loZ1_ = loZ2_ = 0.0f;
+        ctrlPhase_ = 0;
+        optoPhase_ = 0;
+        optoGrCurrent_ = 0.0;
+        optoGain_ = 1.0f;
+        optoTotalSamples_ = 0;
+        optoAccountedSamples_ = 0;
     }
 
     double meanOptoGrDb() const noexcept
@@ -146,36 +150,37 @@ public:
             lastBpFc_ = bpFc;
         }
 
-        const __m128 vEnvA = _mm_set1_ps(kEnvA_);
-        const __m128 vEnvR = _mm_set1_ps(kEnvR_);
-        const __m128 vPkA = _mm_set1_ps(kPkA_);
-        const __m128 vPkR = _mm_set1_ps(kPkR_);
-        const __m128 vGcompK = _mm_set1_ps(0.60f * ha);
-        const __m128 vOne = _mm_set1_ps(1.0f);
-        const __m128 vZero = _mm_setzero_ps();
-        const __m128 vSignMask = _mm_set1_ps(-0.0f);
-        __m128 envV = _mm_loadu_ps(env_);
-        __m128 curV = _mm_loadu_ps(feltACur_);
-        __m128 stepV = _mm_loadu_ps(feltAStep_);
-        __m128 feltS = _mm_loadu_ps(feltS_);
-        __m128 pk = _mm_loadu_ps(envPk_);
+        const simd::f32x4 vEnvA = simd::set1(kEnvA_);
+        const simd::f32x4 vEnvR = simd::set1(kEnvR_);
+        const simd::f32x4 vPkA = simd::set1(kPkA_);
+        const simd::f32x4 vPkR = simd::set1(kPkR_);
+        const simd::f32x4 vGcompK = simd::set1(0.60f * ha);
+        const simd::f32x4 vOne = simd::set1(1.0f);
+        const simd::f32x4 vZero = simd::setzero();
+        const simd::f32x4 vSignMask = simd::set1(-0.0f);
+        simd::f32x4 envV = simd::loadu(env_);
+        simd::f32x4 curV = simd::loadu(feltACur_);
+        simd::f32x4 stepV = simd::loadu(feltAStep_);
+        simd::f32x4 feltS = simd::loadu(feltS_);
+        simd::f32x4 pk = simd::loadu(envPk_);
+        std::uint32_t ctrlPhase = ctrlPhase_;
         for (int i = 0; i < n; ++i)
         {
             float in[2] = {L[i], R[i]};
             float out[2] = {0.0f, 0.0f};
-            __m128 xv = _mm_set_ps(0.0f, 0.0f, in[1], in[0]);
-            __m128 axv = _mm_andnot_ps(vSignMask, xv);
+            simd::f32x4 xv = simd::setps(0.0f, 0.0f, in[1], in[0]);
+            simd::f32x4 axv = simd::andnot(vSignMask, xv);
 
-            const __m128 gtEnv = _mm_cmpgt_ps(axv, envV);
-            const __m128 kEnv = _mm_or_ps(_mm_and_ps(gtEnv, vEnvA),
-                                          _mm_andnot_ps(gtEnv, vEnvR));
-            envV = _mm_add_ps(envV, _mm_mul_ps(kEnv, _mm_sub_ps(axv, envV)));
+            const simd::f32x4 gtEnv = simd::cmpgt(axv, envV);
+            const simd::f32x4 kEnv = simd::or_(simd::and_(gtEnv, vEnvA),
+                                          simd::andnot(gtEnv, vEnvR));
+            envV = simd::add(envV, simd::mul(kEnv, simd::sub(axv, envV)));
 
-            if ((i & 7) == 0)
+            if ((ctrlPhase & 7u) == 0)
             {
                 alignas(16) float envTmp[4], curTmp[4], stepTmp[4] = {0.0f, 0.0f, 0.0f, 0.0f};
-                _mm_store_ps(envTmp, envV);
-                _mm_store_ps(curTmp, curV);
+                simd::store(envTmp, envV);
+                simd::store(curTmp, curV);
                 for (int ch = 0; ch < 2; ++ch)
                 {
                     const float envClipped = std::min(std::max(envTmp[ch], 0.0f), 1.0f);
@@ -183,21 +188,21 @@ public:
                     const float aTarget = 1.0f - fastmath::expNeg(twoPiOverSr * fc);
                     stepTmp[ch] = (aTarget - curTmp[ch]) * 0.125f;
                 }
-                stepV = _mm_load_ps(stepTmp);
+                stepV = simd::load(stepTmp);
             }
 
-            curV = _mm_add_ps(curV, stepV);
-            feltS = _mm_add_ps(feltS, _mm_mul_ps(curV, _mm_sub_ps(xv, feltS)));
+            curV = simd::add(curV, stepV);
+            feltS = simd::add(feltS, simd::mul(curV, simd::sub(xv, feltS)));
 
-            const __m128 gtPk = _mm_cmpgt_ps(axv, pk);
-            const __m128 kPk = _mm_or_ps(_mm_and_ps(gtPk, vPkA),
-                                         _mm_andnot_ps(gtPk, vPkR));
-            pk = _mm_add_ps(pk, _mm_mul_ps(kPk, _mm_sub_ps(axv, pk)));
+            const simd::f32x4 gtPk = simd::cmpgt(axv, pk);
+            const simd::f32x4 kPk = simd::or_(simd::and_(gtPk, vPkA),
+                                         simd::andnot(gtPk, vPkR));
+            pk = simd::add(pk, simd::mul(kPk, simd::sub(axv, pk)));
 
-            const __m128 gcompV = fastRecipVec(_mm_add_ps(vOne, _mm_mul_ps(vGcompK, pk)));
-            const __m128 feltV = _mm_mul_ps(feltS, gcompV);
-            const float felt0 = _mm_cvtss_f32(feltV);
-            const float felt1 = _mm_cvtss_f32(_mm_shuffle_ps(feltV, feltV, 1));
+            const simd::f32x4 gcompV = fastRecipVec(simd::add(vOne, simd::mul(vGcompK, pk)));
+            const simd::f32x4 feltV = simd::mul(feltS, gcompV);
+            const float felt0 = simd::cvtss(feltV);
+            const float felt1 = simd::lane<1>(feltV);
 
             for (int ch = 0; ch < 2; ++ch)
             {
@@ -234,12 +239,14 @@ public:
             }
             L[i] = out[0];
             R[i] = out[1];
+            ++ctrlPhase;
         }
-        _mm_storeu_ps(env_, envV);
-        _mm_storeu_ps(feltACur_, curV);
-        _mm_storeu_ps(feltAStep_, stepV);
-        _mm_storeu_ps(feltS_, feltS);
-        _mm_storeu_ps(envPk_, pk);
+        ctrlPhase_ = ctrlPhase;
+        simd::storeu(env_, envV);
+        simd::storeu(feltACur_, curV);
+        simd::storeu(feltAStep_, stepV);
+        simd::storeu(feltS_, feltS);
+        simd::storeu(envPk_, pk);
     }
 
     // Diagnostic: isolated 2x HIIR + ADAA1 Class-A triode core (Hammer Felt
@@ -298,7 +305,9 @@ public:
         constexpr float thresholdDb = -30.0f;
         constexpr float kneeDb = 10.0f;
         const float makeupDb = 0.45f * depthDb;
-        float gain = 1.0f;
+        float gain = optoGain_;
+        std::uint32_t optoPhase = optoPhase_;
+        long long total = optoTotalSamples_;
         for (int i = 0; i < n; ++i)
         {
             const float le = std::max(std::fabs(L[i]), std::fabs(R[i]));
@@ -306,11 +315,17 @@ public:
                 optoEnv_ += kOptoA_ * (le - optoEnv_);
             else
                 optoEnv_ += kOptoR1_ * (le - optoEnv_);
-            // Control-rate gain update (16x decimated): envelope time constants
-            // are 10 ms / 60 ms, so an 16-sample hold is transparent and saves
-            // per-sample log/pow libm calls in the audio thread.
-            if ((i & 15) == 0)
+            // Continuous control-rate gain update (16-sample counter kept
+            // across blocks; ragged-block invariant).
+            if ((optoPhase & 15u) == 0)
             {
+                const long long delta = total - optoAccountedSamples_;
+                if (delta > 0)
+                {
+                    grSum_ += optoGrCurrent_ * static_cast<double>(delta);
+                    grCount_ += delta;
+                    optoAccountedSamples_ = total;
+                }
                 const float lvlDb = 20.0f * std::log10(static_cast<float>(optoEnv_) + 1.0e-12f);
                 const float over = lvlDb - thresholdDb;
                 const float u = (over + kneeDb * 0.5f) / kneeDb;
@@ -330,33 +345,46 @@ public:
                 float hist = static_cast<float>(grSlow_) / std::max(depthDb, 1.0e-9f);
                 hist = std::clamp((hist - 0.35f) / 0.65f, 0.0f, 1.0f);
                 const float gr = static_cast<float>((1.0f - hist) * grFast_ + hist * grSlow_);
-                grSum_ += static_cast<double>(gr) * 16.0;
-                grCount_ += 16;
+                optoGrCurrent_ = gr;
                 gain = std::pow(10.0f, (makeupDb - gr) / 20.0f);
+                optoGain_ = gain;
             }
+            ++optoPhase;
+            ++total;
             L[i] *= gain;
             R[i] *= gain;
+        }
+        optoPhase_ = optoPhase;
+        optoTotalSamples_ = total;
+        {
+            const long long delta = total - optoAccountedSamples_;
+            if (delta > 0)
+            {
+                grSum_ += optoGrCurrent_ * static_cast<double>(delta);
+                grCount_ += delta;
+                optoAccountedSamples_ = total;
+            }
         }
     }
 
 private:
     static inline float fastRcp(float x) noexcept
     {
-        return _mm_cvtss_f32(_mm_rcp_ss(_mm_set_ss(x)));
+        return simd::cvtss(simd::rcp(simd::set1(x)));
     }
 
     static inline float fastRecip(float x) noexcept
     {
-        const __m128 v = _mm_set_ss(x);
-        __m128 r = _mm_rcp_ss(v);
-        r = _mm_mul_ss(r, _mm_sub_ss(_mm_set_ss(2.0f), _mm_mul_ss(v, r)));
-        return _mm_cvtss_f32(r);
+        const simd::f32x4 v = simd::set1(x);
+        simd::f32x4 r = simd::rcp(v);
+        r = simd::mul(r, simd::sub(simd::set1(2.0f), simd::mul(v, r)));
+        return simd::cvtss(r);
     }
 
-    static inline __m128 fastRecipVec(__m128 v) noexcept
+    static inline simd::f32x4 fastRecipVec(simd::f32x4 v) noexcept
     {
-        __m128 r = _mm_rcp_ps(v);
-        return _mm_mul_ps(r, _mm_sub_ps(_mm_set1_ps(2.0f), _mm_mul_ps(v, r)));
+        simd::f32x4 r = simd::rcp(v);
+        return simd::mul(r, simd::sub(simd::set1(2.0f), simd::mul(v, r)));
     }
 
     static inline float f1Tanh(float x, float g, float invG, float b, float tanhB) noexcept
@@ -429,10 +457,10 @@ private:
     float dcR_ = 0.0f;
     float kOptoA_ = 0.0f, kOptoR1_ = 0.0f, kOptoR2_ = 0.0f;
 
-    hiir::Upsampler2xSse<8> up_[2];
-    hiir::Downsampler2xSse<8> down_[2];
-    hiir::Upsampler2xSse<8> upBloom_;
-    hiir::Downsampler2xSse<8> downBloom_;
+    simd::Upsampler2x<8> up_[2];
+    simd::Downsampler2x<8> down_[2];
+    simd::Upsampler2x<8> upBloom_;
+    simd::Downsampler2x<8> downBloom_;
 
     float feltS_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
     float feltACur_[4] = {0.0f, 0.0f, 0.0f, 0.0f};
@@ -459,6 +487,12 @@ private:
     double grSlow_ = 0.0;
     double grSum_ = 0.0;
     long long grCount_ = 0;
+    double optoGrCurrent_ = 0.0;
+    float optoGain_ = 1.0f;
+    std::uint32_t ctrlPhase_ = 0;
+    std::uint32_t optoPhase_ = 0;
+    long long optoTotalSamples_ = 0;
+    long long optoAccountedSamples_ = 0;
 };
 
 } // namespace vespera

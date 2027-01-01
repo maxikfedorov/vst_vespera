@@ -3,6 +3,7 @@
 #pragma once
 
 #include "parameter_registry.h"
+#include "simd_compat.h"
 #include "warmth_stage.h"
 #include "chamber_stage.h"
 #include "ml_harmony_brain.h"
@@ -13,43 +14,8 @@
 #include <cstdint>
 #include <vector>
 
-#if defined(__SSE2__) || defined(_M_X64) || defined(_M_IX86)
-#include <xmmintrin.h>
-#include <pmmintrin.h>
-#define VESPERA_HAS_MXCSR 1
-#else
-#define VESPERA_HAS_MXCSR 0
-#endif
-
 namespace vespera
 {
-
-// RAII MXCSR guard: FTZ + DAZ on entry, restore on exit.
-class ScopedNoDenormals
-{
-public:
-    ScopedNoDenormals() noexcept
-    {
-#if VESPERA_HAS_MXCSR
-        saved_ = _mm_getcsr();
-        _MM_SET_FLUSH_ZERO_MODE(_MM_FLUSH_ZERO_ON);
-        _MM_SET_DENORMALS_ZERO_MODE(_MM_DENORMALS_ZERO_ON);
-#endif
-    }
-    ~ScopedNoDenormals() noexcept
-    {
-#if VESPERA_HAS_MXCSR
-        _mm_setcsr(saved_);
-#endif
-    }
-    ScopedNoDenormals(const ScopedNoDenormals&) = delete;
-    ScopedNoDenormals& operator=(const ScopedNoDenormals&) = delete;
-
-private:
-#if VESPERA_HAS_MXCSR
-    unsigned int saved_ = 0;
-#endif
-};
 
 struct EngineDiagnostics
 {
@@ -76,7 +42,7 @@ public:
 
     // Real-time path: 0 allocations, 0 mutexes, 0 syscalls, finite-sanitized.
     void process(const float* const* inputs, float* const* outputs, int numChannels, int numSamples,
-                 const ParameterSnapshot& snapshot) noexcept;
+                 const ParameterSnapshot& snapshot, bool offline = false) noexcept;
 
     double sampleRate() const noexcept { return sampleRate_; }
     int maxBlockSize() const noexcept { return maxBlockSize_; }

@@ -1,5 +1,5 @@
 // VESPERA - CHAMBER stage (Iteration 2B, pure C++20 / SSE2, no JUCE / allocations).
-// Hybrid 80% Path B DiffuseWood: 8 soft low wood modes in 2x __m128 TPT SVF,
+// Hybrid 80% Path B DiffuseWood: 8 soft low wood modes in 2x simd::f32x4 TPT SVF,
 // gentle voicing tilt, 5-stage Schroeder allpass stereo field above 400 Hz,
 // mid-anchor Side HPF, and controlled semi-hollow feedback with loop limiter.
 #pragma once
@@ -7,7 +7,7 @@
 #include "parameter_registry.h"
 #include "fast_math.h"
 
-#include <emmintrin.h>
+#include "simd_compat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -59,8 +59,8 @@ public:
         lastVoicing_ = -1;
         for (int k = 0; k < 2; ++k)
         {
-            modeS1_[k] = _mm_setzero_ps();
-            modeS2_[k] = _mm_setzero_ps();
+            modeS1_[k] = simd::setzero();
+            modeS2_[k] = simd::setzero();
         }
         for (int k = 0; k < 3; ++k)
             sideHp_[k].reset();
@@ -78,6 +78,7 @@ public:
         std::memset(apWr_, 0, sizeof(apWr_));
         std::memset(fbBuf_, 0, sizeof(fbBuf_));
         fbWr_ = 0;
+        fbCtr_ = 0;
         for (int k = 0; k < 6; ++k)
             tilt_[k].reset();
     }
@@ -156,17 +157,18 @@ public:
             lastFhole_ = fhole;
             lastLowGain_ = lowGain;
         }
-        __m128 vb1[2], vb2[2], vb3[2], vcw[2];
+        simd::f32x4 vb1[2], vb2[2], vb3[2], vcw[2];
         for (int k = 0; k < 2; ++k)
         {
-            vb1[k] = _mm_loadu_ps(modeB1_[k]);
-            vb2[k] = _mm_loadu_ps(modeB2_[k]);
-            vb3[k] = _mm_loadu_ps(modeB3_[k]);
-            vcw[k] = _mm_loadu_ps(modeCw_[k]);
+            vb1[k] = simd::loadu(modeB1_[k]);
+            vb2[k] = simd::loadu(modeB2_[k]);
+            vb3[k] = simd::loadu(modeB3_[k]);
+            vcw[k] = simd::loadu(modeCw_[k]);
         }
-        __m128 ms1a = modeS1_[0], ms2a = modeS2_[0];
-        __m128 ms1b = modeS1_[1], ms2b = modeS2_[1];
+        simd::f32x4 ms1a = modeS1_[0], ms2a = modeS2_[0];
+        simd::f32x4 ms1b = modeS1_[1], ms2b = modeS2_[1];
 
+        std::uint32_t fbCtr = fbCtr_;
         for (int i = 0; i < n; ++i)
         {
             const float midIn = 0.5f * (L[i] + R[i]);
@@ -180,28 +182,28 @@ public:
             hp55Low_ += kHp55_ * (midIn - hp55Low_);
             const float exc = midIn - hp55Low_;
 
-            // 8 low modes: 2x __m128 TPT/ZDF SVF (4 lanes each, state kept in registers).
-            const __m128 xv = _mm_set1_ps(exc);
-            __m128 accA, accB;
+            // 8 low modes: 2x simd::f32x4 TPT/ZDF SVF (4 lanes each, state kept in registers).
+            const simd::f32x4 xv = simd::set1(exc);
+            simd::f32x4 accA, accB;
             {
-                const __m128 vv = _mm_sub_ps(xv, ms2a);
-                const __m128 ybp = _mm_add_ps(_mm_mul_ps(vb1[0], ms1a), _mm_mul_ps(vb2[0], vv));
-                const __m128 ylp = _mm_add_ps(ms2a, _mm_add_ps(_mm_mul_ps(vb2[0], ms1a), _mm_mul_ps(vb3[0], vv)));
-                ms1a = _mm_sub_ps(_mm_add_ps(ybp, ybp), ms1a);
-                ms2a = _mm_sub_ps(_mm_add_ps(ylp, ylp), ms2a);
-                accA = _mm_mul_ps(vcw[0], ybp);
+                const simd::f32x4 vv = simd::sub(xv, ms2a);
+                const simd::f32x4 ybp = simd::add(simd::mul(vb1[0], ms1a), simd::mul(vb2[0], vv));
+                const simd::f32x4 ylp = simd::add(ms2a, simd::add(simd::mul(vb2[0], ms1a), simd::mul(vb3[0], vv)));
+                ms1a = simd::sub(simd::add(ybp, ybp), ms1a);
+                ms2a = simd::sub(simd::add(ylp, ylp), ms2a);
+                accA = simd::mul(vcw[0], ybp);
             }
             {
-                const __m128 vv = _mm_sub_ps(xv, ms2b);
-                const __m128 ybp = _mm_add_ps(_mm_mul_ps(vb1[1], ms1b), _mm_mul_ps(vb2[1], vv));
-                const __m128 ylp = _mm_add_ps(ms2b, _mm_add_ps(_mm_mul_ps(vb2[1], ms1b), _mm_mul_ps(vb3[1], vv)));
-                ms1b = _mm_sub_ps(_mm_add_ps(ybp, ybp), ms1b);
-                ms2b = _mm_sub_ps(_mm_add_ps(ylp, ylp), ms2b);
-                accB = _mm_mul_ps(vcw[1], ybp);
+                const simd::f32x4 vv = simd::sub(xv, ms2b);
+                const simd::f32x4 ybp = simd::add(simd::mul(vb1[1], ms1b), simd::mul(vb2[1], vv));
+                const simd::f32x4 ylp = simd::add(ms2b, simd::add(simd::mul(vb2[1], ms1b), simd::mul(vb3[1], vv)));
+                ms1b = simd::sub(simd::add(ybp, ybp), ms1b);
+                ms2b = simd::sub(simd::add(ylp, ylp), ms2b);
+                accB = simd::mul(vcw[1], ybp);
             }
-            const __m128 acc = _mm_add_ps(accA, accB);
+            const simd::f32x4 acc = simd::add(accA, accB);
             alignas(16) float tmp[4];
-            _mm_store_ps(tmp, acc);
+            simd::store(tmp, acc);
             const float lowM = (tmp[0] + tmp[1]) + (tmp[2] + tmp[3]);
 
             float midOut = directGain * direct + lowM;
@@ -221,7 +223,7 @@ public:
                     fbRms_ += kFbAttack_ * (sh2 - fbRms_);
                 else
                     fbRms_ += kFbRelease_ * (sh2 - fbRms_);
-                if ((i & 15) == 0)
+                if ((fbCtr & 15u) == 0)
                 {
                     const double rms = std::sqrt(std::max(fbRms_, 0.0));
                     const double thr = 0.1995262315; // -14 dBFS
@@ -262,7 +264,9 @@ public:
 
             L[i] = midOut + side;
             R[i] = midOut - side;
+            ++fbCtr;
         }
+        fbCtr_ = fbCtr;
         modeS1_[0] = ms1a; modeS2_[0] = ms2a;
         modeS1_[1] = ms1b; modeS2_[1] = ms2b;
     }
@@ -328,10 +332,10 @@ private:
         float y;
         if (std::fabs(dx) > 1.0e-5f)
         {
-            const __m128 vd = _mm_set_ss(dx);
-            __m128 r = _mm_rcp_ss(vd);
-            r = _mm_mul_ss(r, _mm_sub_ss(_mm_set_ss(2.0f), _mm_mul_ss(vd, r)));
-            y = (f - fbPrevF_) * _mm_cvtss_f32(r);
+            const simd::f32x4 vd = simd::set1(dx);
+            simd::f32x4 r = simd::rcp(vd);
+            r = simd::mul(r, simd::sub(simd::set1(2.0f), simd::mul(vd, r)));
+            y = (f - fbPrevF_) * simd::cvtss(r);
         }
         else
             y = std::tanh(0.5f * (xn + fbPrevX_));
@@ -395,8 +399,8 @@ private:
     int lastVoicing_ = -1;
     double lastAnchor_ = -1.0;
 
-    __m128 modeS1_[2];
-    __m128 modeS2_[2];
+    simd::f32x4 modeS1_[2];
+    simd::f32x4 modeS2_[2];
     float modeB1_[2][4] = {};
     float modeB2_[2][4] = {};
     float modeB3_[2][4] = {};
@@ -414,6 +418,7 @@ private:
     double fbRms_ = 0.0, fbLim_ = 1.0, fbLimTarget_ = 1.0;
     float fbBuf_[4096];
     int fbWr_ = 0;
+    std::uint32_t fbCtr_ = 0;
 
     float apBuf_[5][8192];
     int apWr_[5];

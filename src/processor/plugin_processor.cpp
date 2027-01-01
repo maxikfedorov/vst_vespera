@@ -36,7 +36,7 @@ VesperaAudioProcessor::VesperaAudioProcessor()
                                .withInput("Input", juce::AudioChannelSet::stereo(), true)
                                .withOutput("Output", juce::AudioChannelSet::stereo(), true))
     , apvts_(*this, &undoManager_, "VESPERA", createParameterLayout())
-    , midiRouter_(apvts_)
+    , midiRouter_(apvts_, &undoManager_)
 {
     for (std::size_t i = 0; i < kParamCount; ++i)
     {
@@ -81,9 +81,17 @@ bool VesperaAudioProcessor::isBusesLayoutSupported(const BusesLayout& layouts) c
 {
     const auto in = layouts.getMainInputChannelSet();
     const auto out = layouts.getMainOutputChannelSet();
-    if (in != out)
+    const bool inMono = in == juce::AudioChannelSet::mono();
+    const bool inStereo = in == juce::AudioChannelSet::stereo();
+    const bool outMono = out == juce::AudioChannelSet::mono();
+    const bool outStereo = out == juce::AudioChannelSet::stereo();
+    if (! (inMono || inStereo) || ! (outMono || outStereo))
         return false;
-    return out == juce::AudioChannelSet::mono() || out == juce::AudioChannelSet::stereo();
+    // Allowed: 1->1, 1->2 (mono pedal on stereo DAW track, dual-mono right),
+    // 2->2. Reject 2->1 and disabled/other layouts.
+    if (inStereo && outMono)
+        return false;
+    return true;
 }
 
 void VesperaAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages)
@@ -106,15 +114,44 @@ void VesperaAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juce:
     {
         const int midiChannel = static_cast<int>(snapshot_.values[12] + 0.5f);
         midiRouter_.handleMidiBuffer(midiMessages, midiChannel);
+        // Plugin produces no MIDI output: consume CC after routing (MIDI hygiene).
+        midiMessages.clear();
     }
 
     const int numSamples = buffer.getNumSamples();
-    const int channels = std::min({totalIn, totalOut, buffer.getNumChannels(), 2});
-    if (channels <= 0 || numSamples <= 0)
+    if (totalIn <= 0 || totalOut <= 0 || buffer.getNumChannels() <= 0 || numSamples <= 0)
         return;
 
-    engine_.process(buffer.getArrayOfReadPointers(), buffer.getArrayOfWritePointers(), channels, numSamples,
-                    snapshot_);
+    const float* inPtrs[2] = {nullptr, nullptr};
+    float* outPtrs[2] = {nullptr, nullptr};
+    int channels = 0;
+    if (totalIn == 1 && totalOut >= 2)
+    {
+        // 1->2: mono guitar input feeds both stereo channels so CHAMBER/STRINGS/
+        // AETHER produce a full stereo output and Hard-Bypass is dual-mono.
+        const float* mono = buffer.getReadPointer(0);
+        inPtrs[0] = mono;
+        inPtrs[1] = mono;
+        outPtrs[0] = buffer.getWritePointer(0);
+        outPtrs[1] = buffer.getWritePointer(1);
+        channels = 2;
+    }
+    else
+    {
+        channels = std::min({totalIn, totalOut, buffer.getNumChannels(), 2});
+        if (channels <= 0)
+            return;
+        for (int ch = 0; ch < channels; ++ch)
+        {
+            inPtrs[ch] = buffer.getReadPointer(ch);
+            outPtrs[ch] = buffer.getWritePointer(ch);
+        }
+    }
+
+    const double sr = getSampleRate() > 0.0 ? getSampleRate() : 48000.0;
+    midiRouter_.applyAudioTargets(snapshot_, numSamples, sr);
+
+    engine_.process(inPtrs, outPtrs, channels, numSamples, snapshot_, isNonRealtime());
 
     // Wake the idle GUI timer (edge-triggered, coalesced by AsyncUpdater).
     if (! uiTimerActive_.load(std::memory_order_relaxed)

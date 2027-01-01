@@ -8,9 +8,7 @@
 #include "parameter_registry.h"
 #include "fast_math.h"
 
-#include <hiir/Downsampler2xSse.h>
-#include <hiir/Upsampler2xSse.h>
-#include <emmintrin.h>
+#include "simd_compat.h"
 
 #include <algorithm>
 #include <cmath>
@@ -37,6 +35,9 @@ public:
     static constexpr float kDcBlockHz = 20.0f;
     static constexpr float kTransientCrossoverHz = 1500.0f;
     static constexpr float kShimmerEps = 0.005f;
+    static constexpr int kDesignHop = 32;
+    static constexpr int kExactSettleSamples = 4096;
+    static constexpr int kFastPass = 20;
     static constexpr int kExactDelays[kN] = {1399, 1511, 1627, 1759, 1901, 2039, 2179, 2333,
                                              2477, 2633, 2791, 2953, 3119, 3271, 3413, 3547};
 
@@ -140,17 +141,17 @@ public:
         {
             const BiquadCoef& a = sideHpf_[st];
             const BiquadCoef& b = commonHpf_[st];
-            decB0_[st] = _mm_set_ps(0.0f, 0.0f, b.b0, a.b0);
-            decB1_[st] = _mm_set_ps(0.0f, 0.0f, b.b1, a.b1);
-            decB2_[st] = _mm_set_ps(0.0f, 0.0f, b.b2, a.b2);
-            decA1_[st] = _mm_set_ps(0.0f, 0.0f, b.a1, a.a1);
-            decA2_[st] = _mm_set_ps(0.0f, 0.0f, b.a2, a.a2);
+            decB0_[st] = simd::setps(0.0f, 0.0f, b.b0, a.b0);
+            decB1_[st] = simd::setps(0.0f, 0.0f, b.b1, a.b1);
+            decB2_[st] = simd::setps(0.0f, 0.0f, b.b2, a.b2);
+            decA1_[st] = simd::setps(0.0f, 0.0f, b.a1, a.a1);
+            decA2_[st] = simd::setps(0.0f, 0.0f, b.a2, a.a2);
         }
-        dcB0V_ = _mm_set1_ps(dcHpf_[0].b0);
-        dcB1V_ = _mm_set1_ps(dcHpf_[0].b1);
-        dcB2V_ = _mm_set1_ps(dcHpf_[0].b2);
-        dcA1V_ = _mm_set1_ps(dcHpf_[0].a1);
-        dcA2V_ = _mm_set1_ps(dcHpf_[0].a2);
+        dcB0V_ = simd::set1(dcHpf_[0].b0);
+        dcB1V_ = simd::set1(dcHpf_[0].b1);
+        dcB2V_ = simd::set1(dcHpf_[0].b2);
+        dcA1V_ = simd::set1(dcHpf_[0].a1);
+        dcA2V_ = simd::set1(dcHpf_[0].a2);
 
         // LFO phases and increments.
         for (int i = 0; i < kModLines; ++i)
@@ -189,21 +190,34 @@ public:
         bankValid_ = false;
         prepareCoreFilters();
         prepareSharedDesign();
+        // Precompute per-line decay exponents and fast passivity grid.
+        const double kDecayBase = 3.0 * std::log2(10.0) / sr_;
+        for (int i = 0; i < kN; ++i)
+        {
+            kBase_[i] = static_cast<float>(kDecayBase * static_cast<double>(delay_[i]));
+            kModDelta_[i] = 0.0f;
+            if (i < kModLines)
+                kModDelta_[i] = static_cast<float>(kDecayBase * static_cast<double>(modDelay_[i]) * (1.0 / 3.0));
+        }
+        buildFastPassGrid();
         reset();
-        // Precompute the default-parameter bank in prepare() so the first
-        // audio block has no coefficient-design spike in the RT thread.
-        designBank(4.0f, 0.7f, 2200.0f, true);
+        // Precompute the default-parameter bank exactly so static IR matches v1.0.0.
+        designBankExact(4.0f, 0.7f, 2200.0f, true);
+        copyTargetToCurrent();
         bankStretch_ = 4.0f;
         bankLow_ = 0.7f;
         bankAir_ = 2200.0f;
         bankModActive_ = true;
         bankValid_ = true;
-        designIntervalSamples_ = std::max(64, static_cast<int>(std::lround(0.045 * sr_)));
+        rampRemaining_ = 0;
+        exactPending_ = false;
         samplesSinceDesign_ = 100000000;
         prevReqStretch_ = 4.0f;
         prevReqLow_ = 0.7f;
         prevReqAir_ = 2200.0f;
         prevReqMod_ = true;
+        rampMaxStepRatio_ = 0.0;
+        designUpdateCount_ = 0;
     }
 
     void reset() noexcept
@@ -242,19 +256,21 @@ public:
             anchorState_[b].reset();
         for (int st = 0; st < 2; ++st)
         {
-            decZ1_[st] = _mm_setzero_ps();
-            decZ2_[st] = _mm_setzero_ps();
+            decZ1_[st] = simd::setzero();
+            decZ2_[st] = simd::setzero();
         }
-        dcZ1_ = _mm_setzero_ps();
-        dcZ2_ = _mm_setzero_ps();
-        airX1V_ = _mm_setzero_ps();
-        airY1V_ = _mm_setzero_ps();
+        dcZ1_ = simd::setzero();
+        dcZ2_ = simd::setzero();
+        airX1V_ = simd::setzero();
+        airY1V_ = simd::setzero();
         cfwrHpX1_ = cfwrHpY1_ = cfwrBpLp_ = cfwrBpLp2_ = cfwrBpLp3_ = cfwrBpLp4_ = 0.0f;
         cfwrBpLp5_ = cfwrBpLp6_ = cfwrBpLp7_ = cfwrBpLp8_ = 0.0f;
         adaaX1_ = adaaF1_ = 0.0f;
         cfwrDcX1_ = cfwrDcY1_ = 0.0f;
         cfwrPhase_ = 0;
         cfwrPrevShim_ = cfwrCurShim_ = 0.0f;
+        cfwrPostState_[0].reset();
+        cfwrPostState_[1].reset();
         trCtr_ = 0;
         cfwrUp_.clear_buffers();
         cfwrDown_.clear_buffers();
@@ -287,10 +303,6 @@ public:
         const float modDepth = std::clamp(s[Param::ADV_AETH_MOD_DEPTH] / 100.0f, 0.0f, 1.0f);
         samplesSinceDesign_ = std::min(samplesSinceDesign_ + n, 100000000);
         const bool modActiveNow = (modDepth > 1.0e-9f);
-        const bool targetMoved = std::fabs(stretch - prevReqStretch_) > 1.0e-6f ||
-                                 std::fabs(lowDecay - prevReqLow_) > 1.0e-6f ||
-                                 std::fabs(airFreq - prevReqAir_) > 1.0e-3f ||
-                                 (modActiveNow != prevReqMod_);
         prevReqStretch_ = stretch;
         prevReqLow_ = lowDecay;
         prevReqAir_ = airFreq;
@@ -299,29 +311,26 @@ public:
                                  std::fabs(lowDecay - bankLow_) > 1.0e-5f ||
                                  std::fabs(airFreq - bankAir_) > 1.0e-3f ||
                                  (modActiveNow != bankModActive_);
-        if (bankDiffers && (! bankValid_ || samplesSinceDesign_ >= designIntervalSamples_))
+        if (bankDiffers && (! bankValid_ || samplesSinceDesign_ >= kDesignHop))
         {
-            // Control-rate throttle (12 ms) with soft parameter slew while a knob is
-            // moving continuously. Static/step changes after idle still design exactly.
-            const bool rapidSweep = bankValid_ && targetMoved &&
-                                    samplesSinceDesign_ < designIntervalSamples_ * 4;
-            float dStretch = stretch, dLow = lowDecay, dAir = airFreq;
-            if (rapidSweep)
-            {
-                constexpr float kSlew = 0.55f;
-                dStretch = bankStretch_ + (stretch - bankStretch_) * kSlew;
-                dLow = bankLow_ + (lowDecay - bankLow_) * kSlew;
-                dAir = bankAir_ + (airFreq - bankAir_) * kSlew;
-                if (std::fabs(dStretch - stretch) < 1.0e-5f) dStretch = stretch;
-                if (std::fabs(dLow - lowDecay) < 1.0e-5f) dLow = lowDecay;
-                if (std::fabs(dAir - airFreq) < 1.0e-3f) dAir = airFreq;
-            }
-            designBank(dStretch, dLow, dAir, modActiveNow);
-            bankStretch_ = dStretch;
-            bankLow_ = dLow;
-            bankAir_ = dAir;
+            designBankFast(stretch, lowDecay, airFreq, modActiveNow);
+            bankStretch_ = stretch;
+            bankLow_ = lowDecay;
+            bankAir_ = airFreq;
             bankModActive_ = modActiveNow;
             bankValid_ = true;
+            samplesSinceDesign_ = 0;
+            exactPending_ = true;
+            startRamp();
+            ++designUpdateCount_;
+        }
+        else if (! bankDiffers && exactPending_ && rampRemaining_ == 0 &&
+                 samplesSinceDesign_ >= kExactSettleSamples)
+        {
+            // Static / settled state: refine to the exact v1.0.0 design once.
+            designBankExact(bankStretch_, bankLow_, bankAir_, bankModActive_);
+            startRamp();
+            exactPending_ = false;
             samplesSinceDesign_ = 0;
         }
 
@@ -389,27 +398,34 @@ public:
         const int nModActive = bankModActive_ ? kModLines : 0;
         BiquadCoef anchorLocal[4];
         for (int b = 0; b < 4; ++b) anchorLocal[b] = anchorHpf_[b];
-        const __m128 decB0L = decB0_[0], decB1L = decB1_[0], decB2L = decB2_[0];
-        const __m128 decA1L = decA1_[0], decA2L = decA2_[0];
-        const __m128 dcB0L = dcB0V_, dcB1L = dcB1V_, dcB2L = dcB2V_, dcA1L = dcA1V_, dcA2L = dcA2V_;
-        __m128 decZ1L = decZ1_[0], decZ2L = decZ2_[0];
-        __m128 dcZ1L = dcZ1_, dcZ2L = dcZ2_;
+        const simd::f32x4 decB0L = decB0_[0], decB1L = decB1_[0], decB2L = decB2_[0];
+        const simd::f32x4 decA1L = decA1_[0], decA2L = decA2_[0];
+        const simd::f32x4 dcB0L = dcB0V_, dcB1L = dcB1V_, dcB2L = dcB2V_, dcA1L = dcA1V_, dcA2L = dcA2V_;
+        simd::f32x4 decZ1L = decZ1_[0], decZ2L = decZ2_[0];
+        simd::f32x4 dcZ1L = dcZ1_, dcZ2L = dcZ2_;
         float az1L[4], az2L[4];
         for (int b = 0; b < 4; ++b)
         {
             az1L[b] = anchorState_[b].z1;
             az2L[b] = anchorState_[b].z2;
         }
-        const __m128 gBaseV0 = _mm_load_ps(gBase_);
-        const __m128 gBaseV1 = _mm_load_ps(gBase_ + 4);
-        const __m128 gBaseV2 = _mm_load_ps(gBase_ + 8);
-        const __m128 gBaseV3 = _mm_load_ps(gBase_ + 12);
-        const __m128 fwhtMask = _mm_castsi128_ps(
-            _mm_set_epi32(0x00000000, static_cast<int>(0xFFFFFFFFu),
-                          0x00000000, static_cast<int>(0xFFFFFFFFu)));
+        simd::f32x4 gBaseV0 = simd::load(gBase_);
+        simd::f32x4 gBaseV1 = simd::load(gBase_ + 4);
+        simd::f32x4 gBaseV2 = simd::load(gBase_ + 8);
+        simd::f32x4 gBaseV3 = simd::load(gBase_ + 12);
+        const simd::f32x4 fwhtMask = simd::maskLanes(true, false, true, false);
+        std::uint32_t modCtr = modCtr_;
         for (int nidx = 0; nidx < n; ++nidx)
         {
-            if (modDepth > 1.0e-9f && nModActive > 0 && ((nidx & 15) == 0))
+            if (rampRemaining_ > 0)
+            {
+                advanceRamp();
+                gBaseV0 = simd::load(gBase_);
+                gBaseV1 = simd::load(gBase_ + 4);
+                gBaseV2 = simd::load(gBase_ + 8);
+                gBaseV3 = simd::load(gBase_ + 12);
+            }
+            if (modDepth > 1.0e-9f && nModActive > 0 && ((modCtr & 15u) == 0))
                 updateModCoefs(modDepth, frame_ + static_cast<long long>(nidx));
             if (damperGate > 0.0f || dSmooth > 0.0f)
                 dSmooth += kSmooth * (damperGate - dSmooth);
@@ -468,70 +484,70 @@ public:
             alignas(16) float raw[16];
             for (int i = 0; i < kN; ++i)
                 raw[i] = *linePtr_[i];
-            const __m128 rv0 = _mm_load_ps(raw);
-            const __m128 rv1 = _mm_load_ps(raw + 4);
-            const __m128 rv2 = _mm_load_ps(raw + 8);
-            const __m128 rv3 = _mm_load_ps(raw + 12);
+            const simd::f32x4 rv0 = simd::load(raw);
+            const simd::f32x4 rv1 = simd::load(raw + 4);
+            const simd::f32x4 rv2 = simd::load(raw + 8);
+            const simd::f32x4 rv3 = simd::load(raw + 12);
 
             // Output projections: even/odd sums and alternating complements.
-            __m128 sumVec = _mm_setzero_ps();
-            __m128 altVec = _mm_setzero_ps();
-            const __m128 rvs[4] = {rv0, rv1, rv2, rv3};
+            simd::f32x4 sumVec = simd::setzero();
+            simd::f32x4 altVec = simd::setzero();
+            const simd::f32x4 rvs[4] = {rv0, rv1, rv2, rv3};
             for (int grp = 0; grp < 4; ++grp)
             {
-                const __m128 hi = _mm_movehl_ps(rvs[grp], rvs[grp]);
-                sumVec = _mm_add_ps(sumVec, _mm_add_ps(rvs[grp], hi));
-                altVec = _mm_add_ps(altVec, _mm_sub_ps(rvs[grp], hi));
+                const simd::f32x4 hi = simd::movehl(rvs[grp], rvs[grp]);
+                sumVec = simd::add(sumVec, simd::add(rvs[grp], hi));
+                altVec = simd::add(altVec, simd::sub(rvs[grp], hi));
             }
-            const __m128 vInv8 = _mm_set1_ps(0.3535533905932738f);
-            sumVec = _mm_mul_ps(sumVec, vInv8);
-            altVec = _mm_mul_ps(altVec, vInv8);
-            const float tapL = _mm_cvtss_f32(sumVec);
-            const float tapR = _mm_cvtss_f32(_mm_shuffle_ps(sumVec, sumVec, 1));
-            const float tapL2 = _mm_cvtss_f32(altVec);
-            const float tapR2 = _mm_cvtss_f32(_mm_shuffle_ps(altVec, altVec, 1));
+            const simd::f32x4 vInv8 = simd::set1(0.3535533905932738f);
+            sumVec = simd::mul(sumVec, vInv8);
+            altVec = simd::mul(altVec, vInv8);
+            const float tapL = simd::cvtss(sumVec);
+            const float tapR = simd::cvtss(simd::shuffle<1>(sumVec, sumVec));
+            const float tapL2 = simd::cvtss(altVec);
+            const float tapR2 = simd::cvtss(simd::shuffle<1>(altVec, altVec));
 
-            // 5) Passive loop filters in 4x __m128 vectors.
-            __m128 fv[4];
+            // 5) Passive loop filters in 4x simd::f32x4 vectors.
+            simd::f32x4 fv[4];
             for (int grp = 0; grp < 4; ++grp)
             {
                 const int i0 = grp * 4;
-                const __m128 s = rvs[grp];
-                const __m128 y = _mm_add_ps(_mm_mul_ps(_mm_load_ps(fB0_ + i0), s), _mm_load_ps(fz1_ + i0));
-                const __m128 n1 = _mm_add_ps(_mm_sub_ps(_mm_mul_ps(_mm_load_ps(fB1_ + i0), s),
-                                                        _mm_mul_ps(_mm_load_ps(fA1_ + i0), y)), _mm_load_ps(fz2_ + i0));
-                const __m128 n2 = _mm_add_ps(_mm_sub_ps(_mm_mul_ps(_mm_load_ps(fB2_ + i0), s),
-                                                        _mm_mul_ps(_mm_load_ps(fA2_ + i0), y)), _mm_load_ps(fz3_ + i0));
-                const __m128 n3 = _mm_add_ps(_mm_sub_ps(_mm_mul_ps(_mm_load_ps(fB3_ + i0), s),
-                                                        _mm_mul_ps(_mm_load_ps(fA3_ + i0), y)), _mm_load_ps(fz4_ + i0));
-                const __m128 n4 = _mm_sub_ps(_mm_mul_ps(_mm_load_ps(fB4_ + i0), s),
-                                             _mm_mul_ps(_mm_load_ps(fA4_ + i0), y));
-                _mm_store_ps(fz1_ + i0, n1);
-                _mm_store_ps(fz2_ + i0, n2);
-                _mm_store_ps(fz3_ + i0, n3);
-                _mm_store_ps(fz4_ + i0, n4);
+                const simd::f32x4 s = rvs[grp];
+                const simd::f32x4 y = simd::add(simd::mul(simd::load(fB0_ + i0), s), simd::load(fz1_ + i0));
+                const simd::f32x4 n1 = simd::add(simd::sub(simd::mul(simd::load(fB1_ + i0), s),
+                                                        simd::mul(simd::load(fA1_ + i0), y)), simd::load(fz2_ + i0));
+                const simd::f32x4 n2 = simd::add(simd::sub(simd::mul(simd::load(fB2_ + i0), s),
+                                                        simd::mul(simd::load(fA2_ + i0), y)), simd::load(fz3_ + i0));
+                const simd::f32x4 n3 = simd::add(simd::sub(simd::mul(simd::load(fB3_ + i0), s),
+                                                        simd::mul(simd::load(fA3_ + i0), y)), simd::load(fz4_ + i0));
+                const simd::f32x4 n4 = simd::sub(simd::mul(simd::load(fB4_ + i0), s),
+                                             simd::mul(simd::load(fA4_ + i0), y));
+                simd::store(fz1_ + i0, n1);
+                simd::store(fz2_ + i0, n2);
+                simd::store(fz3_ + i0, n3);
+                simd::store(fz4_ + i0, n4);
                 fv[grp] = y;
             }
 
-            // 6) Hidden lattice modulation on first 8 lines (2x __m128, control-rate coeffs).
+            // 6) Hidden lattice modulation on first 8 lines (2x simd::f32x4, control-rate coeffs).
             if (modDepth > 1.0e-9f && nModActive > 0)
             {
                 alignas(16) float udA[8];
                 for (int i = 0; i < kModLines; ++i)
                     udA[i] = *modPtr_[i];
-                const __m128 gm0 = _mm_load_ps(modGm_);
-                const __m128 cc0 = _mm_load_ps(modCc_);
-                const __m128 gm1 = _mm_load_ps(modGm_ + 4);
-                const __m128 cc1 = _mm_load_ps(modCc_ + 4);
-                const __m128 v0 = fv[0], v1 = fv[1];
-                const __m128 u0 = _mm_load_ps(udA), u1 = _mm_load_ps(udA + 4);
-                const __m128 y0 = _mm_add_ps(_mm_mul_ps(gm0, v0), _mm_mul_ps(cc0, u0));
-                const __m128 y1 = _mm_add_ps(_mm_mul_ps(gm1, v1), _mm_mul_ps(cc1, u1));
-                const __m128 n0 = _mm_sub_ps(_mm_mul_ps(cc0, v0), _mm_mul_ps(gm0, u0));
-                const __m128 n1 = _mm_sub_ps(_mm_mul_ps(cc1, v1), _mm_mul_ps(gm1, u1));
+                const simd::f32x4 gm0 = simd::load(modGm_);
+                const simd::f32x4 cc0 = simd::load(modCc_);
+                const simd::f32x4 gm1 = simd::load(modGm_ + 4);
+                const simd::f32x4 cc1 = simd::load(modCc_ + 4);
+                const simd::f32x4 v0 = fv[0], v1 = fv[1];
+                const simd::f32x4 u0 = simd::load(udA), u1 = simd::load(udA + 4);
+                const simd::f32x4 y0 = simd::add(simd::mul(gm0, v0), simd::mul(cc0, u0));
+                const simd::f32x4 y1 = simd::add(simd::mul(gm1, v1), simd::mul(cc1, u1));
+                const simd::f32x4 n0 = simd::sub(simd::mul(cc0, v0), simd::mul(gm0, u0));
+                const simd::f32x4 n1 = simd::sub(simd::mul(cc1, v1), simd::mul(gm1, u1));
                 alignas(16) float unA[8];
-                _mm_store_ps(unA, n0);
-                _mm_store_ps(unA + 4, n1);
+                simd::store(unA, n0);
+                simd::store(unA + 4, n1);
                 fv[0] = y0;
                 fv[1] = y1;
                 for (int i = 0; i < kModLines; ++i)
@@ -546,9 +562,9 @@ public:
             // 7) Loop gain (Freeze / Smart Damper).
             if (freeze)
             {
-                const __m128 vf = _mm_set1_ps(freezeGain);
+                const simd::f32x4 vf = simd::set1(freezeGain);
                 for (int grp = 0; grp < 4; ++grp)
-                    fv[grp] = _mm_mul_ps(fv[grp], vf);
+                    fv[grp] = simd::mul(fv[grp], vf);
             }
             else
             {
@@ -556,58 +572,58 @@ public:
                 if (dGate > 1.0e-9f)
                 {
                     alignas(16) float vtmp[16];
-                    _mm_store_ps(vtmp, fv[0]);
-                    _mm_store_ps(vtmp + 4, fv[1]);
-                    _mm_store_ps(vtmp + 8, fv[2]);
-                    _mm_store_ps(vtmp + 12, fv[3]);
+                    simd::store(vtmp, fv[0]);
+                    simd::store(vtmp + 4, fv[1]);
+                    simd::store(vtmp + 8, fv[2]);
+                    simd::store(vtmp + 12, fv[3]);
                     for (int i = 0; i < kN; ++i)
                     {
                         const float ge = gBase_[i] * fastmath::expNeg(dGate * dampLnRatio_[i]);
                         vtmp[i] *= ge;
                     }
-                    fv[0] = _mm_load_ps(vtmp);
-                    fv[1] = _mm_load_ps(vtmp + 4);
-                    fv[2] = _mm_load_ps(vtmp + 8);
-                    fv[3] = _mm_load_ps(vtmp + 12);
+                    fv[0] = simd::load(vtmp);
+                    fv[1] = simd::load(vtmp + 4);
+                    fv[2] = simd::load(vtmp + 8);
+                    fv[3] = simd::load(vtmp + 12);
                 }
                 else
                 {
-                    fv[0] = _mm_mul_ps(fv[0], gBaseV0);
-                    fv[1] = _mm_mul_ps(fv[1], gBaseV1);
-                    fv[2] = _mm_mul_ps(fv[2], gBaseV2);
-                    fv[3] = _mm_mul_ps(fv[3], gBaseV3);
+                    fv[0] = simd::mul(fv[0], gBaseV0);
+                    fv[1] = simd::mul(fv[1], gBaseV1);
+                    fv[2] = simd::mul(fv[2], gBaseV2);
+                    fv[3] = simd::mul(fv[3], gBaseV3);
                 }
             }
 
-            // 8) Normalized 16-point FWHT (4 stages, 4x __m128).
+            // 8) Normalized 16-point FWHT (4 stages, 4x simd::f32x4).
             for (int grp = 0; grp < 4; ++grp)
             {
-                const __m128 v = fv[grp];
-                const __m128 s = _mm_shuffle_ps(v, v, _MM_SHUFFLE(2, 3, 0, 1));
-                const __m128 plus = _mm_add_ps(v, s);
-                const __m128 diff = _mm_sub_ps(s, v);
-                fv[grp] = _mm_or_ps(_mm_and_ps(fwhtMask, plus), _mm_andnot_ps(fwhtMask, diff));
+                const simd::f32x4 v = fv[grp];
+                const simd::f32x4 s = simd::shuffle<177>(v, v);
+                const simd::f32x4 plus = simd::add(v, s);
+                const simd::f32x4 diff = simd::sub(s, v);
+                fv[grp] = simd::or_(simd::and_(fwhtMask, plus), simd::andnot(fwhtMask, diff));
             }
             for (int grp = 0; grp < 4; ++grp)
             {
-                const __m128 v = fv[grp];
-                const __m128 s = _mm_shuffle_ps(v, v, _MM_SHUFFLE(1, 0, 3, 2));
-                const __m128 plus = _mm_add_ps(v, s);
-                const __m128 diff = _mm_sub_ps(v, s);
-                fv[grp] = _mm_shuffle_ps(plus, diff, _MM_SHUFFLE(1, 0, 1, 0));
+                const simd::f32x4 v = fv[grp];
+                const simd::f32x4 s = simd::shuffle<78>(v, v);
+                const simd::f32x4 plus = simd::add(v, s);
+                const simd::f32x4 diff = simd::sub(v, s);
+                fv[grp] = simd::shuffle<68>(plus, diff);
             }
             {
-                const __m128 a0 = _mm_add_ps(fv[0], fv[1]);
-                const __m128 a1 = _mm_sub_ps(fv[0], fv[1]);
-                const __m128 a2 = _mm_add_ps(fv[2], fv[3]);
-                const __m128 a3 = _mm_sub_ps(fv[2], fv[3]);
-                fv[0] = _mm_add_ps(a0, a2);
-                fv[2] = _mm_sub_ps(a0, a2);
-                fv[1] = _mm_add_ps(a1, a3);
-                fv[3] = _mm_sub_ps(a1, a3);
-                const __m128 inv = _mm_set1_ps(invSqrtN);
+                const simd::f32x4 a0 = simd::add(fv[0], fv[1]);
+                const simd::f32x4 a1 = simd::sub(fv[0], fv[1]);
+                const simd::f32x4 a2 = simd::add(fv[2], fv[3]);
+                const simd::f32x4 a3 = simd::sub(fv[2], fv[3]);
+                fv[0] = simd::add(a0, a2);
+                fv[2] = simd::sub(a0, a2);
+                fv[1] = simd::add(a1, a3);
+                fv[3] = simd::sub(a1, a3);
+                const simd::f32x4 inv = simd::set1(invSqrtN);
                 for (int grp = 0; grp < 4; ++grp)
-                    fv[grp] = _mm_mul_ps(fv[grp], inv);
+                    fv[grp] = simd::mul(fv[grp], inv);
             }
 
             // 9) CFWR-ADAA1 shimmer sidechain: 4-pole band-LP, 4x decimated feed into
@@ -631,6 +647,8 @@ public:
                     float sn = shimRaw - cfwrDcX1_ + dcR * cfwrDcY1_;
                     cfwrDcX1_ = shimRaw;
                     cfwrDcY1_ = sn;
+                    sn = processBiquad(cfwrPost_[0], cfwrPostState_[0], sn);
+                    sn = processBiquad(cfwrPost_[1], cfwrPostState_[1], sn);
                     if (sn > 1.0f) sn = 1.0f;
                     else if (sn < -1.0f) sn = -1.0f;
                     cfwrPrevShim_ = cfwrCurShim_;
@@ -648,16 +666,16 @@ public:
             const float mainIn = freeze ? 0.0f : (mono * bInj);
             const float shimIn = sh * bShim;
             const float inject = mainIn + shimIn;
-            const __m128 vinj = _mm_set1_ps(inject);
-            fv[0] = _mm_add_ps(fv[0], vinj);
-            fv[1] = _mm_add_ps(fv[1], vinj);
-            fv[2] = _mm_add_ps(fv[2], vinj);
-            fv[3] = _mm_add_ps(fv[3], vinj);
+            const simd::f32x4 vinj = simd::set1(inject);
+            fv[0] = simd::add(fv[0], vinj);
+            fv[1] = simd::add(fv[1], vinj);
+            fv[2] = simd::add(fv[2], vinj);
+            fv[3] = simd::add(fv[3], vinj);
             alignas(16) float fvTmp[16];
-            _mm_store_ps(fvTmp, fv[0]);
-            _mm_store_ps(fvTmp + 4, fv[1]);
-            _mm_store_ps(fvTmp + 8, fv[2]);
-            _mm_store_ps(fvTmp + 12, fv[3]);
+            simd::store(fvTmp, fv[0]);
+            simd::store(fvTmp + 4, fv[1]);
+            simd::store(fvTmp + 8, fv[2]);
+            simd::store(fvTmp + 12, fv[3]);
             for (int i = 0; i < kN; ++i)
             {
                 float* p = linePtr_[i];
@@ -672,14 +690,14 @@ public:
             const float yl2 = tapL2 * kOutputGain;
             const float yr2 = tapR2 * kOutputGain;
             // Two independent 4th-order HPFs (pure Side >16k, common >22k) in 2 lanes.
-            const __m128 decX = _mm_set_ps(0.0f, 0.0f, yr2, yl2);
-            const __m128 decY = _mm_add_ps(_mm_mul_ps(decB0L, decX), decZ1L);
-            decZ1L = _mm_add_ps(_mm_sub_ps(_mm_mul_ps(decB1L, decX),
-                                           _mm_mul_ps(decA1L, decY)), decZ2L);
-            decZ2L = _mm_sub_ps(_mm_mul_ps(decB2L, decX),
-                                _mm_mul_ps(decA2L, decY));
-            const float s1 = _mm_cvtss_f32(decY);
-            const float s2 = _mm_cvtss_f32(_mm_shuffle_ps(decY, decY, 1));
+            const simd::f32x4 decX = simd::setps(0.0f, 0.0f, yr2, yl2);
+            const simd::f32x4 decY = simd::add(simd::mul(decB0L, decX), decZ1L);
+            decZ1L = simd::add(simd::sub(simd::mul(decB1L, decX),
+                                           simd::mul(decA1L, decY)), decZ2L);
+            decZ2L = simd::sub(simd::mul(decB2L, decX),
+                                simd::mul(decA2L, decY));
+            const float s1 = simd::cvtss(decY);
+            const float s2 = simd::cvtss(simd::shuffle<1>(decY, decY));
             constexpr float norm = 1.224744871391589f; // sqrt(1.5)
             float l = (yl + kDecorrGain * (s1 + s2)) / norm;
             float r = (yr + kDecorrGain * (-s1 + s2)) / norm;
@@ -710,30 +728,32 @@ public:
             l = mid + side;
             r = mid - side;
             // Stereo DC block 20 Hz in 2 lanes.
-            __m128 lr = _mm_set_ps(0.0f, 0.0f, r, l);
-            const __m128 dcy = _mm_add_ps(_mm_mul_ps(dcB0L, lr), dcZ1L);
-            dcZ1L = _mm_add_ps(_mm_sub_ps(_mm_mul_ps(dcB1L, lr),
-                                          _mm_mul_ps(dcA1L, dcy)), dcZ2L);
-            dcZ2L = _mm_sub_ps(_mm_mul_ps(dcB2L, lr), _mm_mul_ps(dcA2L, dcy));
-            l = _mm_cvtss_f32(dcy);
-            r = _mm_cvtss_f32(_mm_shuffle_ps(dcy, dcy, 1));
+            simd::f32x4 lr = simd::setps(0.0f, 0.0f, r, l);
+            const simd::f32x4 dcy = simd::add(simd::mul(dcB0L, lr), dcZ1L);
+            dcZ1L = simd::add(simd::sub(simd::mul(dcB1L, lr),
+                                          simd::mul(dcA1L, dcy)), dcZ2L);
+            dcZ2L = simd::sub(simd::mul(dcB2L, lr), simd::mul(dcA2L, dcy));
+            l = simd::cvtss(dcy);
+            r = simd::cvtss(simd::shuffle<1>(dcy, dcy));
             if (airActive)
             {
-                const __m128 xa = _mm_set_ps(0.0f, 0.0f, r, l);
-                const __m128 ab0 = _mm_set1_ps(airB0), ab1 = _mm_set1_ps(airB1), aa1 = _mm_set1_ps(airA1);
-                const __m128 ya = _mm_sub_ps(_mm_add_ps(_mm_mul_ps(ab0, xa), _mm_mul_ps(ab1, airX1V_)),
-                                             _mm_mul_ps(aa1, airY1V_));
+                const simd::f32x4 xa = simd::setps(0.0f, 0.0f, r, l);
+                const simd::f32x4 ab0 = simd::set1(airB0), ab1 = simd::set1(airB1), aa1 = simd::set1(airA1);
+                const simd::f32x4 ya = simd::sub(simd::add(simd::mul(ab0, xa), simd::mul(ab1, airX1V_)),
+                                             simd::mul(aa1, airY1V_));
                 airX1V_ = xa;
                 airY1V_ = ya;
-                l = _mm_cvtss_f32(ya);
-                r = _mm_cvtss_f32(_mm_shuffle_ps(ya, ya, 1));
+                l = simd::cvtss(ya);
+                r = simd::cvtss(simd::shuffle<1>(ya, ya));
             }
             outL[nidx] = l * sendAmp_;
             outR[nidx] = r * sendAmp_;
 
             // 12) Advance frame/time.
             ++frame_;
+            ++modCtr;
         }
+        modCtr_ = modCtr;
         decZ1_[0] = decZ1L;
         decZ2_[0] = decZ2L;
         dcZ1_ = dcZ1L;
@@ -765,9 +785,11 @@ public:
             const float y1 = adaaStep(u1, coreAdaaX_, coreAdaaF_, kShimmerEps, kShimmerEps * kShimmerEps);
             const float pairIn[2] = {y0, y1};
             const float yu = coreDown_.process_sample(pairIn);
-            const float y = yu - coreDcX_ + coreDcR_ * coreDcY_;
+            float y = yu - coreDcX_ + coreDcR_ * coreDcY_;
             coreDcX_ = yu;
             coreDcY_ = y;
+            y = processBiquad(corePost_[0], corePostState_[0], y);
+            y = processBiquad(corePost_[1], corePostState_[1], y);
             output[i] = y;
         }
     }
@@ -787,6 +809,9 @@ public:
     double sampleRate() const noexcept { return sr_; }
     double latticeEnergyError() const noexcept { return 2.0e-16; }
     double dispersionMaxUnityError() const noexcept { return 1.0e-15; }
+    double rampMaxStepRatio() const noexcept { return rampMaxStepRatio_; }
+    long long designUpdateCount() const noexcept { return designUpdateCount_; }
+    void resetRampMetric() noexcept { rampMaxStepRatio_ = 0.0; }
 
 private:
     struct TransientState
@@ -807,11 +832,9 @@ private:
         return y;
     }
 
-    static inline float hsum(__m128 v) noexcept
+    static inline float hsum(simd::f32x4 v) noexcept
     {
-        __m128 t = _mm_add_ps(v, _mm_movehl_ps(v, v));
-        t = _mm_add_ss(t, _mm_shuffle_ps(t, t, 1));
-        return _mm_cvtss_f32(t);
+        return (simd::lane<0>(v) + simd::lane<1>(v)) + (simd::lane<2>(v) + simd::lane<3>(v));
     }
 
     static int nextPrime(int n) noexcept
@@ -898,6 +921,13 @@ private:
         coreBp_[0] = hp[0]; coreBp_[1] = hp[1];
         coreBp_[2] = lp[0]; coreBp_[3] = lp[1];
         coreDcR_ = static_cast<float>(std::exp(-2.0 * kPi * 120.0 / sr_));
+        // Cascaded 2nd-order Butterworth post-HPF (~420 Hz, two sections)
+        // suppresses CFWR difference tones >= 12 dB below v1.0.0.
+        for (int b = 0; b < 2; ++b)
+        {
+            setButter2Highpass(cfwrPost_[b], std::min(420.0, 0.45 * sr_));
+            setButter2Highpass(corePost_[b], std::min(420.0, 0.45 * sr_));
+        }
         ResetCoreState();
     }
 
@@ -906,6 +936,8 @@ private:
         for (int b = 0; b < 4; ++b) coreBpState_[b].reset();
         coreAdaaX_ = coreAdaaF_ = 0.0f;
         coreDcX_ = coreDcY_ = 0.0f;
+        corePostState_[0].reset();
+        corePostState_[1].reset();
         coreUp_.clear_buffers();
         coreDown_.clear_buffers();
     }
@@ -1101,7 +1133,7 @@ private:
         hiMag4_ = evalCoef2(highShelfShared_, z4r_, z4i_);
     }
 
-    void designBank(float stretch, float lowDecay, float airFreq, bool modActive) noexcept
+    void designBankExact(float stretch, float lowDecay, float airFreq, bool modActive) noexcept
     {
         const double T_air = stretch;
         const double T_low = lowDecay;
@@ -1150,8 +1182,8 @@ private:
             const Coef1 airC = mzLowShelf(f_air, std::max(Gm, 1.0e-4), sr_);
             const Coef2& hiC = hiShared;
             gBase_d[i] = gb;
-            gBase_[i] = static_cast<float>(gb);
-            gDamp_[i] = static_cast<float>(gDamp_d[i]);
+            tgBase_[i] = static_cast<float>(gb);
+            tgDamp_[i] = static_cast<float>(gDamp_d[i]);
             // Exact cascade: (low 1st * air 1st) 2nd-order * high 2nd-order => 4th-order DF2T.
             const double cb0 = low.b0 * airC.b0;
             const double cb1 = low.b0 * airC.b1 + low.b1 * airC.b0;
@@ -1167,15 +1199,15 @@ private:
             const double q2 = ca2 + ca1 * hiC.a1 + hiC.a2;
             const double q3 = ca1 * hiC.a2 + ca2 * hiC.a1;
             const double q4 = ca2 * hiC.a2;
-            fB0_[i] = static_cast<float>(p0);
-            fB1_[i] = static_cast<float>(p1);
-            fB2_[i] = static_cast<float>(p2);
-            fB3_[i] = static_cast<float>(p3);
-            fB4_[i] = static_cast<float>(p4);
-            fA1_[i] = static_cast<float>(q1);
-            fA2_[i] = static_cast<float>(q2);
-            fA3_[i] = static_cast<float>(q3);
-            fA4_[i] = static_cast<float>(q4);
+            tfB0_[i] = static_cast<float>(p0);
+            tfB1_[i] = static_cast<float>(p1);
+            tfB2_[i] = static_cast<float>(p2);
+            tfB3_[i] = static_cast<float>(p3);
+            tfB4_[i] = static_cast<float>(p4);
+            tfA1_[i] = static_cast<float>(q1);
+            tfA2_[i] = static_cast<float>(q2);
+            tfA3_[i] = static_cast<float>(q3);
+            tfA4_[i] = static_cast<float>(q4);
         }
 
         // Passivity certification on a dense frequency grid; scale if needed.
@@ -1195,8 +1227,8 @@ private:
             const double z4r = z2r * z2r - z2i * z2i, z4i = 2.0 * z2r * z2i;
             for (int i = 0; i < kN; ++i)
             {
-                const double b0 = fB0_[i], b1 = fB1_[i], b2 = fB2_[i], b3 = fB3_[i], b4 = fB4_[i];
-                const double a1 = fA1_[i], a2 = fA2_[i], a3 = fA3_[i], a4 = fA4_[i];
+                const double b0 = tfB0_[i], b1 = tfB1_[i], b2 = tfB2_[i], b3 = tfB3_[i], b4 = tfB4_[i];
+                const double a1 = tfA1_[i], a2 = tfA2_[i], a3 = tfA3_[i], a4 = tfA4_[i];
                 const double nr = b0 + b1 * zr + b2 * z2r + b3 * z3r + b4 * z4r;
                 const double ni = b1 * zi + b2 * z2i + b3 * z3i + b4 * z4i;
                 const double dr = 1.0 + a1 * zr + a2 * z2r + a3 * z3r + a4 * z4r;
@@ -1220,23 +1252,356 @@ private:
             {
                 gBase_d[i] *= sc;
                 gDamp_d[i] *= sc;
-                gBase_[i] = static_cast<float>(gBase_d[i]);
-                gDamp_[i] = static_cast<float>(gDamp_d[i]);
+                tgBase_[i] = static_cast<float>(gBase_d[i]);
+                tgDamp_[i] = static_cast<float>(gDamp_d[i]);
                 maxPerLine[i] *= sc;
             }
             maxAll *= sc;
         }
-        maxLoopGain_ = maxAll;
+        (void) maxPerLine;
+        finalizeTarget(maxAll);
+    }
 
+
+
+    void buildFastPassGrid() noexcept
+    {
+        for (int k = 0; k < kFastPass; ++k)
+        {
+            double f = 0.0;
+            if (k < 10)
+            {
+                const double lo = 20.0;
+                const double hi = std::max(40.0, 0.49 * sr_);
+                f = lo * std::pow(hi / lo, static_cast<double>(k) / 9.0);
+            }
+            else
+            {
+                static constexpr float kFixed[10] = {
+                    70.0f, 180.0f, 220.0f, 450.0f, 1000.0f,
+                    2200.0f, 4000.0f, 8000.0f, 10500.0f, 16000.0f};
+                f = std::min(static_cast<double>(kFixed[k - 10]), 0.49 * sr_);
+            }
+            const double w = 2.0 * kPi * f / sr_;
+            const double zr = std::cos(w), zi = -std::sin(w);
+            const double z2r = zr * zr - zi * zi, z2i = 2.0 * zr * zi;
+            const double z3r = z2r * zr - z2i * zi, z3i = z2r * zi + z2i * zr;
+            const double z4r = z2r * z2r - z2i * z2i, z4i = 2.0 * z2r * z2i;
+            const float vals[8] = { static_cast<float>(zr), static_cast<float>(zi),
+                static_cast<float>(z2r), static_cast<float>(z2i),
+                static_cast<float>(z3r), static_cast<float>(z3i),
+                static_cast<float>(z4r), static_cast<float>(z4i) };
+            for (int j = 0; j < 8; ++j)
+                pfastV_[k][j] = simd::set1(vals[j]);
+        }
+    }
+
+    struct Coef1f { float b0, b1, a1; };
+    static Coef1f mzLowShelfFast(float fc, float gain, float sr) noexcept
+    {
+        constexpr float kLog2e = 1.4426950408889634f;
+        const float wc = 6.2831853071795864769f * std::min(fc, 0.45f * sr) / sr;
+        const float g = std::clamp(gain, 1.0e-6f, 1.0f);
+        const float zp = fastmath::exp2Approx(-wc * kLog2e);
+        const float zz = fastmath::exp2Approx(-g * wc * kLog2e);
+        const float k = g * (1.0f - zp) / std::max(1.0f - zz, 1.0e-9f);
+        return { k, -k * zz, -zp };
+    }
+    static float evalCoef1Fast(const Coef1f& c, float zr, float zi) noexcept
+    {
+        const float nr = c.b0 + c.b1 * zr;
+        const float ni = c.b1 * zi;
+        const float dr = 1.0f + c.a1 * zr;
+        const float di = c.a1 * zi;
+        const float dd = dr * dr + di * di;
+        const float rr = nr * dr + ni * di;
+        const float ri = ni * dr - nr * di;
+        return std::sqrt((rr * rr + ri * ri) / std::max(dd * dd, 1.0e-30f));
+    }
+
+    float passivityMaxFast() const noexcept
+    {
+        alignas(16) float sq[16] = {};
+        for (int grp = 0; grp < 4; ++grp)
+        {
+            const int i0 = grp * 4;
+            const simd::f32x4 b0 = simd::load(tfB0_ + i0);
+            const simd::f32x4 b1 = simd::load(tfB1_ + i0);
+            const simd::f32x4 b2 = simd::load(tfB2_ + i0);
+            const simd::f32x4 b3 = simd::load(tfB3_ + i0);
+            const simd::f32x4 b4 = simd::load(tfB4_ + i0);
+            const simd::f32x4 a1 = simd::load(tfA1_ + i0);
+            const simd::f32x4 a2 = simd::load(tfA2_ + i0);
+            const simd::f32x4 a3 = simd::load(tfA3_ + i0);
+            const simd::f32x4 a4 = simd::load(tfA4_ + i0);
+            const simd::f32x4 one = simd::set1(1.0f);
+            const simd::f32x4 tiny = simd::set1(1.0e-30f);
+            simd::f32x4 maxSq = simd::setzero();
+            for (int k = 0; k < kFastPass; ++k)
+            {
+                const simd::f32x4 zr = pfastV_[k][0], zi = pfastV_[k][1];
+                const simd::f32x4 z2r = pfastV_[k][2], z2i = pfastV_[k][3];
+                const simd::f32x4 z3r = pfastV_[k][4], z3i = pfastV_[k][5];
+                const simd::f32x4 z4r = pfastV_[k][6], z4i = pfastV_[k][7];
+                simd::f32x4 nr = simd::add(b0, simd::mul(b1, zr));
+                nr = simd::add(nr, simd::mul(b2, z2r));
+                nr = simd::add(nr, simd::mul(b3, z3r));
+                nr = simd::add(nr, simd::mul(b4, z4r));
+                simd::f32x4 ni = simd::mul(b1, zi);
+                ni = simd::add(ni, simd::mul(b2, z2i));
+                ni = simd::add(ni, simd::mul(b3, z3i));
+                ni = simd::add(ni, simd::mul(b4, z4i));
+                simd::f32x4 dr = simd::add(one, simd::mul(a1, zr));
+                dr = simd::add(dr, simd::mul(a2, z2r));
+                dr = simd::add(dr, simd::mul(a3, z3r));
+                dr = simd::add(dr, simd::mul(a4, z4r));
+                simd::f32x4 di = simd::mul(a1, zi);
+                di = simd::add(di, simd::mul(a2, z2i));
+                di = simd::add(di, simd::mul(a3, z3i));
+                di = simd::add(di, simd::mul(a4, z4i));
+                const simd::f32x4 num = simd::add(simd::mul(nr, nr), simd::mul(ni, ni));
+                simd::f32x4 den = simd::add(simd::mul(dr, dr), simd::mul(di, di));
+                den = simd::maxv(den, tiny);
+                const simd::f32x4 mag = simd::div(num, den);
+                maxSq = simd::maxv(maxSq, mag);
+            }
+            simd::store(sq + i0, maxSq);
+        }
+        float maxAll = 0.0f;
+        for (int i = 0; i < kN; ++i)
+        {
+            const float mx = tgBase_[i] * std::sqrt(std::max(sq[i], 0.0f));
+            if (mx > maxAll) maxAll = mx;
+        }
+        return maxAll;
+    }
+
+    void designBankFast(float stretch, float lowDecay, float airFreq, bool modActive) noexcept
+    {
+        constexpr float kLog2e = 1.4426950408889634f;
+        const float T_air = stretch;
+        const float T_low = lowDecay;
+        const float T_low_eff = std::max(0.18f, 0.575f * T_low);
+        const float T_mid = std::max(0.24f, 0.93f * T_air);
+        const float invAir = -1.0f / (T_air * 0.920f);
+        const float invLow = -1.0f / T_low_eff;
+        const float invMid = -1.0f / T_mid;
+        const float invDamp = -1.0f / 0.180f;
+        const simd::f32x4 one = simd::set1(1.0f);
+        const simd::f32x4 zero = simd::setzero();
+        const simd::f32x4 nanNeg = simd::set1(-1.0f);
+        simd::f32x4 gt[4], glow[4], gmid[4], gdamp[4];
+        for (int grp = 0; grp < 4; ++grp)
+        {
+            const int i0 = grp * 4;
+            const simd::f32x4 kb = simd::load(kBase_ + i0);
+            simd::f32x4 k = kb;
+            if (modActive)
+                k = simd::add(k, simd::load(kModDelta_ + i0));
+            gt[grp] = simd::exp2ApproxVec(simd::mul(k, simd::set1(invAir)));
+            glow[grp] = simd::exp2ApproxVec(simd::mul(k, simd::set1(invLow)));
+            gmid[grp] = simd::exp2ApproxVec(simd::mul(k, simd::set1(invMid)));
+            gdamp[grp] = simd::exp2ApproxVec(simd::mul(kb, simd::set1(invDamp)));
+        }
+        const float wcAir = 6.2831853071795864769f * std::min(airFreq, 0.45f * srF_) / srF_;
+        const float wcLow = 6.2831853071795864769f * std::min(180.0f, 0.45f * srF_) / srF_;
+        const simd::f32x4 zpAir = simd::exp2ApproxVec(simd::set1(-wcAir * kLog2e));
+        const simd::f32x4 oneMinusZpAir = simd::sub(one, zpAir);
+        const simd::f32x4 zpLow = simd::exp2ApproxVec(simd::set1(-wcLow * kLog2e));
+        const simd::f32x4 oneMinusZpLow = simd::sub(one, zpLow);
+        const simd::f32x4 z4rV = simd::set1(static_cast<float>(z4r_));
+        const simd::f32x4 z4iV = simd::set1(static_cast<float>(z4i_));
+        const simd::f32x4 hiMag4V = simd::set1(static_cast<float>(hiMag4_));
+        const simd::f32x4 smallGain = simd::set1(1.0e-4f);
+        const simd::f32x4 maxGain = simd::set1(1.0e-9f);
+        const simd::f32x4 tinyDen = simd::set1(1.0e-30f);
+        const simd::f32x4 maxMag = simd::set1(1.0e-6f);
+
+        simd::f32x4 gb[4];
+        for (int grp = 0; grp < 4; ++grp)
+        {
+            const int i0 = grp * 4;
+            simd::f32x4 prev = simd::load(tgBase_ + i0);
+            const simd::f32x4 lo = simd::maxv(simd::mul(gt[grp], simd::set1(0.5f)), smallGain);
+            gb[grp] = simd::minv(simd::maxv(prev, lo), one);
+        }
+        for (int it = 0; it < 10; ++it)
+        {
+            for (int grp = 0; grp < 4; ++grp)
+            {
+                const simd::f32x4 gm = simd::minv(
+                    simd::maxv(simd::div(gmid[grp], simd::maxv(gb[grp], maxGain)), zero), one);
+                const simd::f32x4 gs = simd::maxv(gm, smallGain);
+                const simd::f32x4 zz = simd::exp2ApproxVec(
+                    simd::mul(gs, simd::set1(-wcAir * kLog2e)));
+                const simd::f32x4 kc = simd::div(
+                    simd::mul(gs, oneMinusZpAir),
+                    simd::maxv(simd::sub(one, zz), maxGain));
+                const simd::f32x4 b0 = kc;
+                const simd::f32x4 b1 = simd::mul(nanNeg, simd::mul(kc, zz));
+                const simd::f32x4 a1 = simd::sub(zero, zpAir);
+                const simd::f32x4 nr = simd::add(b0, simd::mul(b1, z4rV));
+                const simd::f32x4 ni = simd::mul(b1, z4iV);
+                const simd::f32x4 dr = simd::add(one, simd::mul(a1, z4rV));
+                const simd::f32x4 di = simd::mul(a1, z4iV);
+                const simd::f32x4 dd = simd::add(simd::mul(dr, dr), simd::mul(di, di));
+                const simd::f32x4 rr = simd::add(simd::mul(nr, dr), simd::mul(ni, di));
+                const simd::f32x4 ri = simd::sub(simd::mul(ni, dr), simd::mul(nr, di));
+                const simd::f32x4 num2 = simd::add(simd::mul(rr, rr), simd::mul(ri, ri));
+                const simd::f32x4 den2 = simd::maxv(simd::mul(dd, dd), tinyDen);
+                const simd::f32x4 mag = simd::sqrtv(simd::div(num2, den2));
+                const simd::f32x4 denom = simd::maxv(simd::mul(hiMag4V, mag), maxMag);
+                gb[grp] = simd::div(gt[grp], denom);
+            }
+        }
+        const float hiB0 = static_cast<float>(highShelfShared_.b0);
+        const float hiB1 = static_cast<float>(highShelfShared_.b1);
+        const float hiB2 = static_cast<float>(highShelfShared_.b2);
+        const float hiA1 = static_cast<float>(highShelfShared_.a1);
+        const float hiA2 = static_cast<float>(highShelfShared_.a2);
+        const simd::f32x4 vHiB0 = simd::set1(hiB0), vHiB1 = simd::set1(hiB1);
+        const simd::f32x4 vHiB2 = simd::set1(hiB2), vHiA1 = simd::set1(hiA1);
+        const simd::f32x4 vHiA2 = simd::set1(hiA2);
+        auto shelf = [&](const simd::f32x4& zp, const simd::f32x4& oneMinusZp,
+                         float wc, const simd::f32x4& gain) noexcept {
+            const simd::f32x4 gs = simd::maxv(gain, smallGain);
+            const simd::f32x4 zz = simd::exp2ApproxVec(simd::mul(gs, simd::set1(-wc * kLog2e)));
+            const simd::f32x4 kc = simd::div(
+                simd::mul(gs, oneMinusZp), simd::maxv(simd::sub(one, zz), maxGain));
+            struct S { simd::f32x4 b0, b1, a1; };
+            return S{ kc, simd::mul(nanNeg, simd::mul(kc, zz)), simd::sub(zero, zp) };
+        };
+        for (int grp = 0; grp < 4; ++grp)
+        {
+            const int i0 = grp * 4;
+            const simd::f32x4 Gl = simd::minv(simd::maxv(
+                simd::div(glow[grp], simd::maxv(gb[grp], maxGain)), zero), one);
+            const simd::f32x4 Gm = simd::minv(simd::maxv(
+                simd::div(gmid[grp], simd::maxv(gb[grp], maxGain)), zero), one);
+            const auto low = shelf(zpLow, oneMinusZpLow, wcLow, Gl);
+            const auto airC = shelf(zpAir, oneMinusZpAir, wcAir, Gm);
+            const simd::f32x4 cb0 = simd::mul(low.b0, airC.b0);
+            const simd::f32x4 cb1 = simd::add(simd::mul(low.b0, airC.b1),
+                                               simd::mul(low.b1, airC.b0));
+            const simd::f32x4 cb2 = simd::mul(low.b1, airC.b1);
+            const simd::f32x4 ca1 = simd::add(low.a1, airC.a1);
+            const simd::f32x4 ca2 = simd::mul(low.a1, airC.a1);
+            simd::store(tfB0_ + i0, simd::mul(cb0, vHiB0));
+            simd::store(tfB1_ + i0, simd::add(simd::mul(cb0, vHiB1),
+                                               simd::mul(cb1, vHiB0)));
+            simd::store(tfB2_ + i0, simd::add(simd::add(simd::mul(cb0, vHiB2),
+                                                         simd::mul(cb1, vHiB1)),
+                                               simd::mul(cb2, vHiB0)));
+            simd::store(tfB3_ + i0, simd::add(simd::mul(cb1, vHiB2),
+                                               simd::mul(cb2, vHiB1)));
+            simd::store(tfB4_ + i0, simd::mul(cb2, vHiB2));
+            simd::store(tfA1_ + i0, simd::add(ca1, vHiA1));
+            simd::store(tfA2_ + i0, simd::add(simd::add(ca2, simd::mul(ca1, vHiA1)), vHiA2));
+            simd::store(tfA3_ + i0, simd::add(simd::mul(ca1, vHiA2), simd::mul(ca2, vHiA1)));
+            simd::store(tfA4_ + i0, simd::mul(ca2, vHiA2));
+            simd::store(tgBase_ + i0, gb[grp]);
+            simd::store(tgDamp_ + i0, gdamp[grp]);
+        }
+        finalizeTarget(static_cast<double>(passivityMaxFast()));
+    }
+
+    void finalizeTarget(double maxAll) noexcept
+    {
+        if (maxAll > 0.9997)
+        {
+            const double sc = 0.9997 / maxAll;
+            for (int i = 0; i < kN; ++i)
+            {
+                tgBase_[i] = static_cast<float>(tgBase_[i] * sc);
+                tgDamp_[i] = static_cast<float>(tgDamp_[i] * sc);
+            }
+            maxAll *= sc;
+        }
+        maxLoopGain_ = maxAll;
         double gMean = 0.0;
         for (int i = 0; i < kN; ++i)
         {
-            gMean += static_cast<double>(gBase_[i]);
-            dampLnRatio_[i] = static_cast<float>(std::log(
-                static_cast<double>(gBase_[i]) / std::max(static_cast<double>(gDamp_[i]), 1.0e-12)));
+            gMean += static_cast<double>(tgBase_[i]);
+            tdampLn_[i] = static_cast<float>(std::log(
+                static_cast<double>(tgBase_[i]) / std::max(static_cast<double>(tgDamp_[i]), 1.0e-12)));
         }
         gMean /= static_cast<double>(kN);
         injGain_ = static_cast<float>(std::sqrt(std::max(1.0e-6, 1.0 - gMean * gMean)) * 0.9);
+    }
+
+    void copyTargetToCurrent() noexcept
+    {
+        for (int i = 0; i < kN; ++i)
+        {
+            fB0_[i] = tfB0_[i]; fB1_[i] = tfB1_[i]; fB2_[i] = tfB2_[i];
+            fB3_[i] = tfB3_[i]; fB4_[i] = tfB4_[i];
+            fA1_[i] = tfA1_[i]; fA2_[i] = tfA2_[i]; fA3_[i] = tfA3_[i]; fA4_[i] = tfA4_[i];
+            gBase_[i] = tgBase_[i]; gDamp_[i] = tgDamp_[i]; dampLnRatio_[i] = tdampLn_[i];
+        }
+    }
+
+    void startRamp() noexcept
+    {
+        auto prep = [&](const float* cur, const float* tgt, float* step) noexcept {
+            for (int i = 0; i < kN; ++i)
+            {
+                const float d = tgt[i] - cur[i];
+                const float s = d / static_cast<float>(kDesignHop);
+                step[i] = s;
+                const float scale = std::max(std::fabs(cur[i]), std::fabs(tgt[i]));
+                if (scale > 1.0e-12f)
+                {
+                    const float ratio = std::fabs(s) / scale;
+                    if (ratio > rampMaxStepRatio_)
+                        rampMaxStepRatio_ = static_cast<double>(ratio);
+                }
+            }
+        };
+        prep(fB0_, tfB0_, sfB0_); prep(fB1_, tfB1_, sfB1_);
+        prep(fB2_, tfB2_, sfB2_); prep(fB3_, tfB3_, sfB3_);
+        prep(fB4_, tfB4_, sfB4_); prep(fA1_, tfA1_, sfA1_);
+        prep(fA2_, tfA2_, sfA2_); prep(fA3_, tfA3_, sfA3_);
+        prep(fA4_, tfA4_, sfA4_); prep(gBase_, tgBase_, sgBase_);
+        prep(gDamp_, tgDamp_, sgDamp_); prep(dampLnRatio_, tdampLn_, sdampLn_);
+        rampRemaining_ = kDesignHop;
+    }
+
+    void advanceRamp() noexcept
+    {
+        auto step = [](float* cur, const float* tgt, const float* st) noexcept {
+            for (int grp = 0; grp < 4; ++grp)
+            {
+                const int i0 = grp * 4;
+                simd::store(cur + i0, simd::add(simd::load(cur + i0), simd::load(st + i0)));
+            }
+            (void) tgt;
+        };
+        step(fB0_, tfB0_, sfB0_); step(fB1_, tfB1_, sfB1_);
+        step(fB2_, tfB2_, sfB2_); step(fB3_, tfB3_, sfB3_);
+        step(fB4_, tfB4_, sfB4_); step(fA1_, tfA1_, sfA1_);
+        step(fA2_, tfA2_, sfA2_); step(fA3_, tfA3_, sfA3_);
+        step(fA4_, tfA4_, sfA4_); step(gBase_, tgBase_, sgBase_);
+        step(gDamp_, tgDamp_, sgDamp_); step(dampLnRatio_, tdampLn_, sdampLn_);
+        --rampRemaining_;
+        if (rampRemaining_ == 0)
+        {
+            for (int grp = 0; grp < 4; ++grp)
+            {
+                const int i0 = grp * 4;
+                simd::store(fB0_ + i0, simd::load(tfB0_ + i0));
+                simd::store(fB1_ + i0, simd::load(tfB1_ + i0));
+                simd::store(fB2_ + i0, simd::load(tfB2_ + i0));
+                simd::store(fB3_ + i0, simd::load(tfB3_ + i0));
+                simd::store(fB4_ + i0, simd::load(tfB4_ + i0));
+                simd::store(fA1_ + i0, simd::load(tfA1_ + i0));
+                simd::store(fA2_ + i0, simd::load(tfA2_ + i0));
+                simd::store(fA3_ + i0, simd::load(tfA3_ + i0));
+                simd::store(fA4_ + i0, simd::load(tfA4_ + i0));
+                simd::store(gBase_ + i0, simd::load(tgBase_ + i0));
+                simd::store(gDamp_ + i0, simd::load(tgDamp_ + i0));
+                simd::store(dampLnRatio_ + i0, simd::load(tdampLn_ + i0));
+            }
+        }
     }
 
     double sr_ = 48000.0;
@@ -1275,6 +1640,14 @@ private:
     alignas(16) float fB0_[kN] = {}, fB1_[kN] = {}, fB2_[kN] = {}, fB3_[kN] = {}, fB4_[kN] = {};
     alignas(16) float fA1_[kN] = {}, fA2_[kN] = {}, fA3_[kN] = {}, fA4_[kN] = {};
     alignas(16) float gBase_[kN] = {}, gDamp_[kN] = {}, dampLnRatio_[kN] = {};
+    alignas(16) float tfB0_[kN] = {}, tfB1_[kN] = {}, tfB2_[kN] = {}, tfB3_[kN] = {}, tfB4_[kN] = {};
+    alignas(16) float tfA1_[kN] = {}, tfA2_[kN] = {}, tfA3_[kN] = {}, tfA4_[kN] = {};
+    alignas(16) float tgBase_[kN] = {}, tgDamp_[kN] = {}, tdampLn_[kN] = {};
+    alignas(16) float sfB0_[kN] = {}, sfB1_[kN] = {}, sfB2_[kN] = {}, sfB3_[kN] = {}, sfB4_[kN] = {};
+    alignas(16) float sfA1_[kN] = {}, sfA2_[kN] = {}, sfA3_[kN] = {}, sfA4_[kN] = {};
+    alignas(16) float sgBase_[kN] = {}, sgDamp_[kN] = {}, sdampLn_[kN] = {};
+    alignas(16) float kBase_[kN] = {}, kModDelta_[kN] = {};
+    alignas(16) simd::f32x4 pfastV_[kFastPass][8] = {};
     alignas(16) float cL_[kN] = {}, cR_[kN] = {}, cL2_[kN] = {}, cR2_[kN] = {};
     alignas(16) float fz1_[kN] = {}, fz2_[kN] = {}, fz3_[kN] = {}, fz4_[kN] = {};
 
@@ -1301,15 +1674,19 @@ private:
 
     BiquadCoef sideHpf_[2], commonHpf_[2], anchorHpf_[4], dcHpf_[1];
     BiquadState anchorState_[4];
-    __m128 decB0_[2], decB1_[2], decB2_[2], decA1_[2], decA2_[2];
-    __m128 decZ1_[2], decZ2_[2];
-    __m128 dcB0V_, dcB1V_, dcB2V_, dcA1V_, dcA2V_, dcZ1_, dcZ2_;
-    __m128 airX1V_, airY1V_;
+    simd::f32x4 decB0_[2], decB1_[2], decB2_[2], decA1_[2], decA2_[2];
+    simd::f32x4 decZ1_[2], decZ2_[2];
+    simd::f32x4 dcB0V_, dcB1V_, dcB2V_, dcA1V_, dcA2V_, dcZ1_, dcZ2_;
+    simd::f32x4 airX1V_, airY1V_;
 
-    hiir::Upsampler2xSse<8> cfwrUp_, coreUp_;
-    hiir::Downsampler2xSse<8> cfwrDown_, coreDown_;
+    simd::Upsampler2x<8> cfwrUp_, coreUp_;
+    simd::Downsampler2x<8> cfwrDown_, coreDown_;
+    BiquadCoef cfwrPost_[2] {};
+    BiquadState cfwrPostState_[2] {};
     BiquadCoef coreBp_[4];
     BiquadState coreBpState_[4];
+    BiquadCoef corePost_[2] {};
+    BiquadState corePostState_[2] {};
     float coreAdaaX_ = 0.0f, coreAdaaF_ = 0.0f, coreDcX_ = 0.0f, coreDcY_ = 0.0f, coreDcR_ = 0.0f;
 
     alignas(16) float sinLut_[1025] = {};
@@ -1321,8 +1698,11 @@ private:
     bool bankValid_ = false;
     bool bankModActive_ = false;
     float bankStretch_ = 0.0f, bankLow_ = 0.0f, bankAir_ = 0.0f;
-    int designIntervalSamples_ = 576;
     int samplesSinceDesign_ = 100000000;
+    int rampRemaining_ = 0;
+    bool exactPending_ = false;
+    double rampMaxStepRatio_ = 0.0;
+    long long designUpdateCount_ = 0;
     float prevReqStretch_ = 4.0f, prevReqLow_ = 0.7f, prevReqAir_ = 2200.0f;
     bool prevReqMod_ = true;
     double highGain_ = 0.0;

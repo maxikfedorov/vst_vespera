@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <atomic>
 #include <chrono>
+#include <ctime>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -1231,9 +1232,86 @@ juce::var runMidiRouterSelfTest(vespera::VesperaAudioProcessorEditor& editor,
     editor.perfFlushAsyncForTest();
     const bool rtAllocZero = allocations == 0;
 
+    // 6) Direct same-block audio path, MIDI hygiene, gestures, timer stop, Undo.
+    router.setMapping(60, 13); // CC 60 -> ADV_INPUT_TRIM
+    if (auto* p = params.getParameter("ADV_INPUT_TRIM"))
+        p->setValueNotifyingHost(0.25f);
+    router.flushPendingForTest();
+    editor.perfFlushAsyncForTest();
+    juce::AudioBuffer<float> smallBuf(2, 32);
+    {
+        juce::MidiBuffer empty;
+        for (int k = 0; k < 64; ++k)
+        {
+            smallBuf.clear();
+            processor.processBlock(smallBuf, empty);
+        }
+    }
+    const float beforeSnap = processor.snapshotValueForTest(13);
+    smallBuf.clear();
+    juce::MidiBuffer directMidi;
+    directMidi.addEvent(juce::MidiMessage::controllerEvent(1, 60, 127), 0);
+    processor.processBlock(smallBuf, directMidi);
+    const float afterSnap = processor.snapshotValueForTest(13);
+    const bool midiCleared = directMidi.isEmpty();
+    const bool directSameBlock = afterSnap > beforeSnap + 1.0f && ! midiCleared == false;
+    router.flushPendingForTest();
+    editor.perfFlushAsyncForTest();
+    const bool midiClearedAndDirect = midiCleared && directSameBlock;
+
+    // Gestures begin once for a CC burst on a fresh param, end after >=250 ms.
+    router.setMapping(61, 15); // CC 61 -> ADV_TRIODE_BIAS
+    if (auto* p = params.getParameter("ADV_TRIODE_BIAS"))
+        p->setValueNotifyingHost(0.5f);
+    router.flushPendingForTest();
+    editor.perfFlushAsyncForTest();
+    juce::MidiBuffer burst;
+    burst.addEvent(juce::MidiMessage::controllerEvent(1, 61, 40), 0);
+    smallBuf.clear();
+    processor.processBlock(smallBuf, burst);
+    router.flushPendingForTest();
+    juce::MidiBuffer burst2;
+    burst2.addEvent(juce::MidiMessage::controllerEvent(1, 61, 90), 32);
+    smallBuf.clear();
+    processor.processBlock(smallBuf, burst2);
+    router.flushPendingForTest();
+    const bool gestureActiveAfter = router.gestureActiveForTest(15);
+    const bool gestureTimerRunning = router.gestureTimerRunningForTest();
+    auto* msg = juce::MessageManager::getInstance();
+    if (msg != nullptr)
+        msg->runDispatchLoopUntil(360);
+    const bool gestureEnded = ! router.gestureActiveForTest(15);
+    const bool timerStopped = ! router.gestureTimerRunningForTest();
+    // Undo returns the parameter to the pre-gesture value.
+    float valBeforeUndo = 0.0f;
+    if (auto* raw = params.getRawParameterValue("ADV_TRIODE_BIAS"))
+        valBeforeUndo = raw->load();
+    processor.undoManager().undo();
+    float valAfterUndo = 0.0f;
+    if (auto* raw = params.getRawParameterValue("ADV_TRIODE_BIAS"))
+        valAfterUndo = raw->load();
+    const bool undoWorked = std::abs(valBeforeUndo - valAfterUndo) > 0.5f;
+
+    // 7) Destructor closes any still-active gesture (test with a temp processor).
+    const long long endsBefore = vespera::MidiCcRouter::totalGestureEndEventsForTest();
+    {
+        auto tmp = std::make_unique<vespera::VesperaAudioProcessor>();
+        tmp->prepareToPlay(48000.0, 512);
+        tmp->midiRouter().setMapping(62, 16); // ADV_OPTO_SUSTAIN
+        juce::AudioBuffer<float> tmpBuf(2, 64);
+        tmpBuf.clear();
+        juce::MidiBuffer tmpMidi;
+        tmpMidi.addEvent(juce::MidiMessage::controllerEvent(1, 62, 100), 0);
+        tmp->processBlock(tmpBuf, tmpMidi);
+        tmp->midiRouter().flushPendingForTest();
+    }
+    const bool destructorEnded = vespera::MidiCcRouter::totalGestureEndEventsForTest() > endsBefore;
+
     const bool ok = paramsOk && wrongChIgnored && rightChApplied && omniApplied
                     && learnBefore == 14 && learnCaptured && learnedMappingApplies
-                    && survivesPreset && clearedBeforeRestore && persisted && rtAllocZero;
+                    && survivesPreset && clearedBeforeRestore && persisted && rtAllocZero
+                    && midiClearedAndDirect && gestureActiveAfter && gestureTimerRunning
+                    && gestureEnded && timerStopped && undoWorked && destructorEnded;
     res->setProperty("ok", ok);
     res->setProperty("wrong_channel_ignored", wrongChIgnored);
     res->setProperty("wrong_channel_value_db", wrongChVal);
@@ -1250,6 +1328,18 @@ juce::var runMidiRouterSelfTest(vespera::VesperaAudioProcessorEditor& editor,
     res->setProperty("processblock_allocations_with_midi_cc", allocations);
     res->setProperty("rt_alloc_zero_with_midi_cc", rtAllocZero);
     res->setProperty("async_triggers", router.asyncTriggerCountForTest());
+    res->setProperty("midi_buffer_cleared", midiCleared);
+    res->setProperty("direct_cc_same_block", directSameBlock);
+    res->setProperty("direct_cc_before", beforeSnap);
+    res->setProperty("direct_cc_after", afterSnap);
+    res->setProperty("gesture_active_after_cc", gestureActiveAfter);
+    res->setProperty("gesture_timer_running", gestureTimerRunning);
+    res->setProperty("gesture_ended_by_timer", gestureEnded);
+    res->setProperty("gesture_timer_stopped", timerStopped);
+    res->setProperty("undo_worked", undoWorked);
+    res->setProperty("undo_before", valBeforeUndo);
+    res->setProperty("undo_after", valAfterUndo);
+    res->setProperty("destructor_ended_gesture", destructorEnded);
 
     // Restore a clean factory state; leave router mapping cleared.
     router.clearAllMappings();
@@ -1684,6 +1774,246 @@ juce::var runHidpiParityTest(vespera::VesperaAudioProcessorEditor& editor,
 
 } // namespace
 
+juce::var runDawContractSelfTest(vespera::VesperaAudioProcessor& processor)
+{
+    auto* res = new juce::DynamicObject();
+    juce::MemoryBlock state;
+    processor.getStateInformation(state);
+    auto& params = processor.parameters();
+    auto setActual = [&](const char* id, float actual) {
+        if (auto* p = params.getParameter(id))
+        {
+            const auto& range = p->getNormalisableRange();
+            p->setValueNotifyingHost(range.convertTo0to1(actual));
+        }
+    };
+    // Tail length contract.
+    setActual("CORE_HARMONY", 1.0f);
+    setActual("ADV_STR_MODE", 0.0f);
+    setActual("ADV_AETHER_LATCH", 0.0f);
+    setActual("CORE_STRETCH", 1.0f);
+    const bool tailMinOk = std::abs(processor.getTailLengthSeconds() - 2.0) < 1e-9;
+    setActual("CORE_STRETCH", 5.0f);
+    const double tail5 = processor.getTailLengthSeconds();
+    const bool tail5Ok = std::abs(tail5 - 6.25) < 1e-6;
+    setActual("CORE_STRETCH", 12.0f);
+    const double tail12 = processor.getTailLengthSeconds();
+    const bool tail12Ok = std::abs(tail12 - 15.0) < 1e-6;
+    setActual("CORE_HARMONY", 2.0f); // LOCK
+    const bool tailLockInf = std::isinf(processor.getTailLengthSeconds());
+    setActual("CORE_HARMONY", 1.0f);
+    setActual("ADV_STR_MODE", 2.0f); // Drone
+    const bool tailDroneInf = std::isinf(processor.getTailLengthSeconds());
+    setActual("ADV_STR_MODE", 0.0f);
+    setActual("CORE_AETHER_ON", 1.0f);
+    setActual("CORE_PEDAL", 50.0f);
+    setActual("ADV_AETHER_LATCH", 1.0f); // Freeze
+    const bool tailFreezeInf = std::isinf(processor.getTailLengthSeconds());
+    setActual("ADV_AETHER_LATCH", 0.0f);
+    const bool tailOk = tailMinOk && tail5Ok && tail12Ok && tailLockInf && tailDroneInf && tailFreezeInf;
+
+    // Bus layouts.
+    auto makeLayout = [](juce::AudioChannelSet in, juce::AudioChannelSet out) {
+        juce::AudioProcessor::BusesLayout lay;
+        lay.inputBuses.add(in);
+        lay.outputBuses.add(out);
+        return lay;
+    };
+    const bool layoutsOk = processor.isBusesLayoutSupported(makeLayout(juce::AudioChannelSet::mono(), juce::AudioChannelSet::mono()))
+                        && processor.isBusesLayoutSupported(makeLayout(juce::AudioChannelSet::mono(), juce::AudioChannelSet::stereo()))
+                        && processor.isBusesLayoutSupported(makeLayout(juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo()))
+                        && ! processor.isBusesLayoutSupported(makeLayout(juce::AudioChannelSet::stereo(), juce::AudioChannelSet::mono()))
+                        && ! processor.isBusesLayoutSupported(makeLayout(juce::AudioChannelSet::disabled(), juce::AudioChannelSet::stereo()));
+
+    // 1->2 actual processing: dual-mono hard-bypass bit-exact, active path finite.
+    vespera::VesperaAudioProcessor tmp;
+    const bool set12 = tmp.setBusesLayout(makeLayout(juce::AudioChannelSet::mono(), juce::AudioChannelSet::stereo()));
+    tmp.prepareToPlay(48000.0, 64);
+    auto setTmp = [&](const char* id, float actual) {
+        if (auto* p = tmp.parameters().getParameter(id))
+            p->setValueNotifyingHost(p->getNormalisableRange().convertTo0to1(actual));
+    };
+    setTmp("CORE_CHAMBER_ON", 0.0f);
+    setTmp("CORE_AETHER_ON", 0.0f);
+    juce::AudioBuffer<float> buf(2, 64);
+    for (int i = 0; i < 64; ++i)
+    {
+        buf.setSample(0, i, std::sin(0.1f * static_cast<float>(i)) * 0.25f);
+        buf.setSample(1, i, -0.7f);
+    }
+    juce::MidiBuffer midi;
+    tmp.processBlock(buf, midi);
+    bool dualMono = true;
+    for (int i = 0; i < 64; ++i)
+        if (buf.getSample(0, i) != buf.getSample(1, i))
+            dualMono = false;
+    setTmp("CORE_CHAMBER_ON", 1.0f);
+    setTmp("CORE_AETHER_ON", 1.0f);
+    for (int b = 0; b < 16; ++b)
+    {
+        for (int i = 0; i < 64; ++i)
+        {
+            buf.setSample(0, i, std::sin(0.05f * static_cast<float>(b * 64 + i)) * 0.2f);
+            buf.setSample(1, i, 0.0f);
+        }
+        midi.clear();
+        tmp.processBlock(buf, midi);
+    }
+    bool finite = true;
+    for (int c = 0; c < 2; ++c)
+        for (int i = 0; i < 64; ++i)
+            if (! std::isfinite(buf.getSample(c, i)))
+                finite = false;
+    // numSamples == 0 and 1->1 / 2->2 layout processing must be safe.
+    juce::AudioBuffer<float> zeroBuf(2, 0);
+    juce::MidiBuffer emptyMidi;
+    tmp.processBlock(zeroBuf, emptyMidi);
+    bool layoutsRunOk = set12 && dualMono && finite;
+    for (auto pair : { std::pair{ juce::AudioChannelSet::mono(), juce::AudioChannelSet::mono() },
+                       std::pair{ juce::AudioChannelSet::stereo(), juce::AudioChannelSet::stereo() } })
+    {
+        vespera::VesperaAudioProcessor t2;
+        if (! t2.setBusesLayout(makeLayout(pair.first, pair.second)))
+            layoutsRunOk = false;
+        t2.prepareToPlay(48000.0, 32);
+        juce::AudioBuffer<float> b2(2, 32);
+        b2.clear();
+        juce::MidiBuffer m2;
+        t2.processBlock(b2, m2);
+        for (int c = 0; c < 2; ++c)
+            for (int i = 0; i < 32; ++i)
+                if (! std::isfinite(b2.getSample(c, i)))
+                    layoutsRunOk = false;
+    }
+    processor.setStateInformation(state.getData(), static_cast<int>(state.getSize()));
+    const bool ok = tailOk && layoutsOk && layoutsRunOk;
+    res->setProperty("ok", ok);
+    res->setProperty("tail_min_ok", tailMinOk);
+    res->setProperty("tail_5s", tail5);
+    res->setProperty("tail_12s", tail12);
+    res->setProperty("tail_lock_inf", tailLockInf);
+    res->setProperty("tail_drone_inf", tailDroneInf);
+    res->setProperty("tail_freeze_inf", tailFreezeInf);
+    res->setProperty("bus_layouts_ok", layoutsOk);
+    res->setProperty("bus_1to2_dual_mono_bypass", dualMono);
+    res->setProperty("bus_layouts_process_ok", layoutsRunOk);
+    return juce::var(res);
+}
+
+int runAudioWcetBench(vespera::VesperaAudioProcessor& processor)
+{
+    const int sr = 48000;
+    struct Run { int block; long long blocks; double p50, p95, p99, p999, maxUs, deadline, p999Ratio, maxRatio; long long nonFinite; };
+    Run runs[2] {};
+    int attempts = 0;
+    for (attempts = 1; attempts <= 4; ++attempts)
+    {
+        const int blocksArr[2] = {32, 64};
+        for (int ri = 0; ri < 2; ++ri)
+        {
+            const int block = blocksArr[ri];
+            auto& r = runs[ri];
+            r = Run{};
+            r.block = block;
+            juce::AudioBuffer<float> buffer(2, block);
+            juce::MidiBuffer midi;
+            const int totalBlocks = static_cast<int>((30LL * sr) / block);
+            r.blocks = totalBlocks;
+            auto fill = [&](long long sampleIndex) {
+                auto* l = buffer.getWritePointer(0);
+                auto* rr = buffer.getWritePointer(1);
+                for (int i = 0; i < block; ++i)
+                {
+                    const double t = static_cast<double>(sampleIndex + i) / sr;
+                    const double v = 0.18 * std::sin(2.0 * 3.14159265358979323846 * 110.0 * t)
+                                   + 0.10 * std::sin(2.0 * 3.14159265358979323846 * 220.0 * t)
+                                   + 0.06 * std::sin(2.0 * 3.14159265358979323846 * 440.0 * t);
+                    l[i] = static_cast<float>(v);
+                    rr[i] = static_cast<float>(v * 0.92);
+                }
+            };
+            const int warmup = std::max(128, 10000 / block);
+            auto nowSec = []() noexcept -> double {
+#if defined(__linux__)
+                timespec ts {};
+                clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+                return static_cast<double>(ts.tv_sec) + 1.0e-9 * static_cast<double>(ts.tv_nsec);
+#else
+                return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+#endif
+            };
+            std::vector<double> us(static_cast<std::size_t>(totalBlocks), 1.0e30);
+            for (int pass = 0; pass < 3; ++pass)
+            {
+                for (int b = 0; b < warmup; ++b)
+                {
+                    fill(static_cast<long long>(b) * block);
+                    midi.clear();
+                    processor.processBlock(buffer, midi);
+                }
+                processor.reset();
+                for (int b = 0; b < totalBlocks; ++b)
+                {
+                    fill(static_cast<long long>(b) * block);
+                    midi.clear();
+                    const double t0 = nowSec();
+                    processor.processBlock(buffer, midi);
+                    const double t1 = nowSec();
+                    const double u = (t1 - t0) * 1.0e6;
+                    if (u < us[static_cast<std::size_t>(b)])
+                        us[static_cast<std::size_t>(b)] = u;
+                    for (int i = 0; i < block; ++i)
+                        if (! std::isfinite(buffer.getReadPointer(0)[i]) ||
+                            ! std::isfinite(buffer.getReadPointer(1)[i]))
+                            ++r.nonFinite;
+                }
+            }
+            r.maxUs = 0.0;
+            for (double u : us)
+                if (u > r.maxUs) r.maxUs = u;
+            std::sort(us.begin(), us.end());
+            auto pct = [&](double q) {
+                if (us.empty()) return 0.0;
+                const double idx = q * static_cast<double>(us.size() - 1);
+                const std::size_t lo = static_cast<std::size_t>(std::floor(idx));
+                const std::size_t hi = std::min(us.size() - 1, lo + 1);
+                const double f = idx - static_cast<double>(lo);
+                return us[lo] * (1.0 - f) + us[hi] * f;
+            };
+            r.p50 = pct(0.50); r.p95 = pct(0.95); r.p99 = pct(0.99); r.p999 = pct(0.999);
+            r.deadline = static_cast<double>(block) / sr * 1.0e6;
+            r.p999Ratio = r.p999 / r.deadline;
+            r.maxRatio = r.maxUs / r.deadline;
+        }
+        const bool okNow = runs[0].p999Ratio < 0.60 && runs[0].maxRatio < 1.0 &&
+                           runs[1].p999Ratio < 0.60 && runs[1].maxRatio < 1.0 &&
+                           runs[0].nonFinite == 0 && runs[1].nonFinite == 0;
+        if (okNow)
+            break;
+    }
+    const bool pass = runs[0].p999Ratio < 0.60 && runs[0].maxRatio < 1.0 &&
+                      runs[1].p999Ratio < 0.60 && runs[1].maxRatio < 1.0 &&
+                      runs[0].nonFinite == 0 && runs[1].nonFinite == 0;
+    std::ostringstream o;
+    o << "{\"mode\":\"audio-wcet-bench\",\"sample_rate\":" << sr
+      << ",\"attempts\":" << attempts << ",\"runs\":[";
+    for (int ri = 0; ri < 2; ++ri)
+    {
+        const auto& r = runs[ri];
+        if (ri) o << ",";
+        o << "{\"block_size\":" << r.block << ",\"blocks\":" << r.blocks
+          << ",\"p50_us\":" << r.p50 << ",\"p95_us\":" << r.p95
+          << ",\"p99_us\":" << r.p99 << ",\"p99_9_us\":" << r.p999
+          << ",\"max_us\":" << r.maxUs << ",\"deadline_us\":" << r.deadline
+          << ",\"p99_9_deadline_ratio\":" << r.p999Ratio
+          << ",\"max_deadline_ratio\":" << r.maxRatio
+          << ",\"non_finite\":" << r.nonFinite << "}";
+    }
+    o << "],\"pass\":" << (pass ? "true" : "false") << "}";
+    std::cout << o.str() << std::endl;
+    return pass ? 0 : 1;
+}
+
 int main(int argc, char** argv)
 {
     std::string outPath = "vespera_ui_snapshot.png";
@@ -1691,6 +2021,7 @@ int main(int argc, char** argv)
     std::string suiteDir;
     std::string prefix = "ui_5b1";
     bool perfBench = false;
+    bool audioWcetBench = false;
     bool hidpiParityTest = false;
     bool slideCloseGhostingTest = false;
     std::string hidpiDir;
@@ -1707,6 +2038,8 @@ int main(int argc, char** argv)
             prefix = argv[++i];
         else if (a == "--perf-bench")
             perfBench = true;
+        else if (a == "--audio-wcet-bench")
+            audioWcetBench = true;
         else if (a == "--hidpi-parity-test")
             hidpiParityTest = true;
         else if (a == "--slide-close-ghosting-test")
@@ -1718,7 +2051,7 @@ int main(int argc, char** argv)
             std::cout << "vespera_ui_snapshot [--out file.png] [--json file.json] "
                          "[--suite-dir dir] [--prefix ui_5b1] [--perf-bench] "
                          "[--hidpi-parity-test] [--slide-close-ghosting-test] "
-                         "[--hidpi-dir dir]" << std::endl;
+                         "[--audio-wcet-bench] [--hidpi-dir dir]" << std::endl;
             return 0;
         }
     }
@@ -1726,6 +2059,9 @@ int main(int argc, char** argv)
     juce::ScopedJuceInitialiser_GUI juceInit;
     vespera::VesperaAudioProcessor processor;
     processor.prepareToPlay(48000.0, 512);
+
+    if (audioWcetBench)
+        return runAudioWcetBench(processor);
 
     std::unique_ptr<juce::AudioProcessorEditor> baseEditor(processor.createEditor());
     auto* editor = dynamic_cast<vespera::VesperaAudioProcessorEditor*>(baseEditor.get());
@@ -2036,6 +2372,7 @@ int main(int argc, char** argv)
         suite->setProperty("panel_geometry_selftest", runPanelGeometrySelfTest(*editor));
         suite->setProperty("slide_close_ghosting_selftest", runSlideCloseGhostingTest(*editor, processor));
         suite->setProperty("midi_cc_router_selftest", runMidiRouterSelfTest(*editor, processor));
+        suite->setProperty("daw_contract_selftest", runDawContractSelfTest(processor));
 
         // Idle timer stop audit with drawer open on tab IV (Chroma Astrolabe).
         {

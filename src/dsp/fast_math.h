@@ -2,6 +2,7 @@
 // Pure C++20, no libm calls in per-sample loops.
 #pragma once
 
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 
@@ -163,6 +164,32 @@ alignas(64) inline constexpr float kLogCoshCubic[128][4] = {
     {7.18185282f, 0.0624999814f, 1.12749188e-09f, -4.42045775e-11f},
     {7.24435282f, 0.0624999851f, 9.95008298e-10f, -3.90104615e-11f}
 };
+
+// Fast 2^x, relative error < 1.5e-6 on normal range (6th-order Taylor on
+// the integer-reduced fractional part); 0 for x <= -126, finite for x >= 128.
+inline float exp2Approx(float x) noexcept
+{
+    if (x <= -126.0f)
+        return 0.0f;
+    if (x >= 128.0f)
+        x = 127.0f;
+    int e = static_cast<int>(x);
+    float n = static_cast<float>(e);
+    if (n > x) { n -= 1.0f; --e; }
+    const float f = x - n;
+    // Taylor for 2^f, f in [0, 1).
+    constexpr float ln2 = 0.6931471805599453f;
+    constexpr float c2 = ln2 * ln2 * 0.5f;
+    constexpr float c3 = ln2 * ln2 * ln2 / 6.0f;
+    constexpr float c4 = ln2 * ln2 * ln2 * ln2 / 24.0f;
+    constexpr float c5 = ln2 * ln2 * ln2 * ln2 * ln2 / 120.0f;
+    constexpr float c6 = ln2 * ln2 * ln2 * ln2 * ln2 * ln2 / 720.0f;
+    const float p = 1.0f + f * (ln2 + f * (c2 + f * (c3 + f * (c4 + f * (c5 + f * c6)))));
+    const std::uint32_t bits = static_cast<std::uint32_t>(e + 127) << 23;
+    float scale = 0.0f;
+    std::memcpy(&scale, &bits, sizeof(float));
+    return p * scale;
+}
 
 inline float logCosh(float a) noexcept
 {

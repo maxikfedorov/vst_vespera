@@ -6,9 +6,11 @@
 #include "parameter_registry.h"
 #include "vespera_engine.h"
 
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <functional>
+#include <limits>
 
 namespace vespera
 {
@@ -32,7 +34,27 @@ public:
     bool acceptsMidi() const override { return true; }
     bool producesMidi() const override { return false; }
     bool isMidiEffect() const override { return false; }
-    double getTailLengthSeconds() const override { return 0.0; }
+    double getTailLengthSeconds() const override
+    {
+        auto raw = [this](Param p) noexcept -> float {
+            const auto idx = static_cast<std::size_t>(p);
+            const auto* ptr = rawParameters_[idx];
+            return ptr != nullptr ? ptr->load(std::memory_order_relaxed)
+                                  : kParamSpecs[idx].defaultValue;
+        };
+        const float harmony = raw(Param::CORE_HARMONY);
+        const float strMode = raw(Param::ADV_STR_MODE);
+        const float latch = raw(Param::ADV_AETHER_LATCH);
+        const float aetherOn = raw(Param::CORE_AETHER_ON);
+        const float pedal = raw(Param::CORE_PEDAL);
+        // Infinite tails: LOCK harmony, Drone strings, Momentary Freeze.
+        if (static_cast<int>(harmony + 0.5f) == 2 ||
+            static_cast<int>(strMode + 0.5f) == 2 ||
+            (static_cast<int>(latch + 0.5f) == 1 && aetherOn >= 0.5f && pedal > 0.0f))
+            return std::numeric_limits<double>::infinity();
+        const float stretch = std::clamp(raw(Param::CORE_STRETCH), 0.5f, 12.0f);
+        return std::max(2.0, static_cast<double>(stretch) * 1.25);
+    }
 
     int getNumPrograms() override { return 1; }
     int getCurrentProgram() override { return 0; }

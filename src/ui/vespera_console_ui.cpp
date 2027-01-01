@@ -4,7 +4,7 @@
 #include "vespera_look_and_feel.h"
 
 #include <cmath>
-#include <emmintrin.h>
+#include "simd_compat.h"
 
 namespace vespera
 {
@@ -201,34 +201,14 @@ void PedalFaceplate::paint(juce::Graphics& g)
             const juce::Image::BitmapData sHi(compHi, juce::Image::BitmapData::readOnly);
             juce::Image::BitmapData dOut(frameCache_, juce::Image::BitmapData::writeOnly);
             const int t = juce::jlimit(0, 256, juce::roundToInt(frac * 256.0f));
-            const int inv = 256 - t;
-            const __m128i zero = _mm_setzero_si128();
-            const __m128i vinv = _mm_set1_epi16(static_cast<short>(inv));
-            const __m128i vtt = _mm_set1_epi16(static_cast<short>(t));
             const int rowBytes = dest.getWidth() * 3;
             for (int y = 0; y < dest.getHeight(); ++y)
             {
                 const auto* a = sLo.getLinePointer(y);
                 const auto* b = sHi.getLinePointer(y);
                 auto* o = dOut.getLinePointer(y);
-                int x = 0;
-                for (; x + 16 <= rowBytes; x += 16)
-                {
-                    const __m128i va = _mm_loadu_si128(reinterpret_cast<const __m128i*>(a + x));
-                    const __m128i vb = _mm_loadu_si128(reinterpret_cast<const __m128i*>(b + x));
-                    const __m128i alo = _mm_unpacklo_epi8(va, zero);
-                    const __m128i ahi = _mm_unpackhi_epi8(va, zero);
-                    const __m128i blo = _mm_unpacklo_epi8(vb, zero);
-                    const __m128i bhi = _mm_unpackhi_epi8(vb, zero);
-                    const __m128i rlo = _mm_srli_epi16(
-                        _mm_add_epi16(_mm_mullo_epi16(alo, vinv), _mm_mullo_epi16(blo, vtt)), 8);
-                    const __m128i rhi = _mm_srli_epi16(
-                        _mm_add_epi16(_mm_mullo_epi16(ahi, vinv), _mm_mullo_epi16(bhi, vtt)), 8);
-                    _mm_storeu_si128(reinterpret_cast<__m128i*>(o + x), _mm_packus_epi16(rlo, rhi));
-                }
-                for (; x < rowBytes; ++x)
-                    o[x] = static_cast<uint8_t>((static_cast<int>(a[x]) * inv
-                                                 + static_cast<int>(b[x]) * t) >> 8);
+                vespera::simd::mix16_u8(static_cast<const uint8_t*>(a), static_cast<const uint8_t*>(b),
+                                        static_cast<uint8_t*>(o), rowBytes, t);
             }
             cachePos_ = pos;
         }

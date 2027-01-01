@@ -7,8 +7,6 @@
 #include "parameter_registry.h"
 #include "vespera_harmnet_weights.h"
 
-#include <emmintrin.h>
-
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -116,9 +114,8 @@ public:
         for (int i = 0; i < kNumLogits; ++i)
             lastLogits_[i] = 0.0f;
         lastVoicing_ = 0.0f;
-        grState_[0] = grState_[1] = 0.0f;
-        grState_[2] = grState_[3] = 0.0f;
-        grState_[4] = grState_[5] = 0.0f;
+        for (float& g : grState_)
+            g = 0.0f;
     }
 
     void setFrameCallback(FrameCallback cb, void* user) noexcept

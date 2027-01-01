@@ -380,7 +380,7 @@ void VesperaEngine::processChunk(const float* const* inputs, float* const* outpu
     }
 }
 void VesperaEngine::process(const float* const* inputs, float* const* outputs, int numChannels,
-                            int numSamples, const ParameterSnapshot& snapshot) noexcept
+                            int numSamples, const ParameterSnapshot& snapshot, bool offline) noexcept
 {
     if (! prepared_ || numSamples <= 0 || inputs == nullptr || outputs == nullptr)
         return;
@@ -442,8 +442,10 @@ void VesperaEngine::process(const float* const* inputs, float* const* outputs, i
     if (channels == 1)
         inPeakR = inPeakL;
     const bool blockSilentInput = inPeak < static_cast<float>(kSilenceLinear);
-    const bool sleepForbidden = (snapshot.choice(Param::CORE_HARMONY) == 2) ||
+    const bool sleepForbidden = offline || (snapshot.choice(Param::CORE_HARMONY) == 2) ||
         (snapshot.choice(Param::ADV_AETHER_LATCH) == 1 && snapshot.flag(Param::CORE_AETHER_ON));
+    // Offline bounce must be bit-exact/deterministic: wake immediately if asleep
+    // and never enter Zero-Idle Hibernation while offline == true.
     if (sleeping_ && sleepForbidden)
     {
         sleeping_ = false;

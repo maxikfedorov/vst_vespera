@@ -11,8 +11,17 @@ if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-# Strict SSE2 baseline (no AVX2/AVX-512, no native CPU tuning) for Linux and MinGW-w64.
-set(VESPERA_ARCH_FLAGS -O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2)
+# Platform compile policy:
+# - Linux GCC/Clang + MinGW-w64: strict SSE2 baseline, no AVX/AVX2/native.
+# - MSVC x64: /O2 /fp:precise (x64 always SSE2, no /arch:AVX*).
+# - macOS Universal (arm64;x86_64): portable -O3, no x86-only flags.
+if(MSVC)
+    set(VESPERA_ARCH_FLAGS /O2 /fp:precise /EHsc /bigobj)
+elseif(APPLE)
+    set(VESPERA_ARCH_FLAGS -O3 -fno-math-errno -ffp-contract=fast)
+else()
+    set(VESPERA_ARCH_FLAGS -O3 -fno-math-errno -ffp-contract=fast -mfpmath=sse -msse2)
+endif()
 add_compile_options(${VESPERA_ARCH_FLAGS})
 
 if(CMAKE_CROSSCOMPILING)
@@ -103,6 +112,20 @@ target_compile_options(VesperaPlugin PRIVATE ${VESPERA_ARCH_FLAGS})
 # ---------------------------------------------------------------------------
 # VST3 + Standalone plugin (NO JUCE_MODAL_LOOPS_PERMITTED).
 # ---------------------------------------------------------------------------
+# macOS builds AU + VST3 + Standalone (aumx / kAudioUnitType_MusicEffect via
+# NEEDS_MIDI_INPUT TRUE; MIDI CC preserved). Linux/Windows build VST3 + Standalone.
+if(APPLE)
+    set(VESPERA_FORMATS AU VST3 Standalone)
+else()
+    set(VESPERA_FORMATS VST3 Standalone)
+endif()
+# Native MSVC (and Apple) generate moduleinfo.json; cross-MinGW without Wine
+# cannot run moduleinfotool, so only the cross build disables the manifest.
+if(MSVC OR APPLE)
+    set(VESPERA_VST3_AUTO_MANIFEST TRUE)
+else()
+    set(VESPERA_VST3_AUTO_MANIFEST FALSE)
+endif()
 juce_add_plugin(Vespera
     COMPANY_NAME "FEDOROV"
     BUNDLE_ID "com.fedorov.vespera"
@@ -114,8 +137,8 @@ juce_add_plugin(Vespera
     PLUGIN_MANUFACTURER_CODE Fedr
     PLUGIN_CODE Vspa
     VST3_CATEGORIES "Fx"
-    FORMATS VST3 Standalone
-    VST3_AUTO_MANIFEST FALSE
+    FORMATS ${VESPERA_FORMATS}
+    VST3_AUTO_MANIFEST ${VESPERA_VST3_AUTO_MANIFEST}
 )
 target_sources(Vespera PRIVATE
     src/processor/parameter_layout.cpp
@@ -145,9 +168,10 @@ target_compile_definitions(Vespera PUBLIC
 )
 target_compile_options(Vespera PRIVATE ${VESPERA_ARCH_FLAGS})
 
-if(CMAKE_CROSSCOMPILING)
+if(WIN32)
     # Windows resource: replace JUCE's stale generated VERSIONINFO with
-    # installer/vespera.rc (7-layer DIB icon + VERSIONINFO 1.0.0.0 FEDOROV VESPERA).
+    # installer/vespera.rc (7-layer DIB icon + VERSIONINFO FEDOROV VESPERA),
+    # both for native MSVC and MinGW-w64 cross builds.
     foreach(_vespera_target Vespera_VST3 Vespera_Standalone)
         if(TARGET ${_vespera_target})
             get_target_property(_vespera_libs ${_vespera_target} LINK_LIBRARIES)
@@ -159,6 +183,10 @@ if(CMAKE_CROSSCOMPILING)
             target_include_directories(${_vespera_target} PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/installer")
         endif()
     endforeach()
+endif()
+
+if(CMAKE_CROSSCOMPILING)
+    # Strip only cross-MinGW binaries (native MSVC binaries are handled by linker).
     set(VESPERA_STRIP x86_64-w64-mingw32-strip)
     foreach(target Vespera_VST3 Vespera_Standalone)
         if(TARGET ${target})
@@ -178,16 +206,19 @@ if(NOT CMAKE_CROSSCOMPILING)
     target_compile_features(vespera_cli PRIVATE cxx_std_20)
     target_compile_options(vespera_cli PRIVATE ${VESPERA_ARCH_FLAGS})
 
-    add_executable(vespera_ui_snapshot src/cli/vespera_ui_snapshot.cpp)
-    target_link_libraries(vespera_ui_snapshot PRIVATE
-        VesperaPlugin
-        juce::juce_audio_utils
-        juce::juce_gui_extra
-    )
-    target_compile_options(vespera_ui_snapshot PRIVATE ${VESPERA_ARCH_FLAGS})
-    target_compile_definitions(vespera_ui_snapshot PRIVATE
-        JUCE_MODAL_LOOPS_PERMITTED=1
-        JUCE_DISPLAY_SPLASH_SCREEN=0
-        JUCE_REPORT_APP_USAGE=0
-    )
+    if(UNIX AND NOT APPLE)
+        # Linux GUI/QA snapshot harness only (not built on macOS/Windows).
+        add_executable(vespera_ui_snapshot src/cli/vespera_ui_snapshot.cpp)
+        target_link_libraries(vespera_ui_snapshot PRIVATE
+            VesperaPlugin
+            juce::juce_audio_utils
+            juce::juce_gui_extra
+        )
+        target_compile_options(vespera_ui_snapshot PRIVATE ${VESPERA_ARCH_FLAGS})
+        target_compile_definitions(vespera_ui_snapshot PRIVATE
+            JUCE_MODAL_LOOPS_PERMITTED=1
+            JUCE_DISPLAY_SPLASH_SCREEN=0
+            JUCE_REPORT_APP_USAGE=0
+        )
+    endif()
 endif()
